@@ -5,7 +5,7 @@ services:
   postgres:
     image: postgres:18-alpine
     container_name: medora_postgres_db
-    restart: unless-stopped
+    restart: on-failure
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin_pwd
@@ -20,7 +20,7 @@ services:
   mongodb:
     image: mongo:latest
     container_name: medora_mongodb_db
-    restart: unless-stopped
+    restart: on-failure
     environment:
       MONGO_INITDB_ROOT_USERNAME: admin
       MONGO_INITDB_ROOT_PASSWORD: admin_pwd
@@ -34,7 +34,7 @@ services:
   redis:
     image: redis:7-alpine
     container_name: medora_redis_cache
-    restart: unless-stopped
+    restart: on-failure
     command: redis-server --save 60 1 --loglevel warning
     ports:
       - "10003:6379"
@@ -46,7 +46,7 @@ services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: medora_rabbitmq_broker
-    restart: unless-stopped
+    restart: on-failure
     environment:
       RABBITMQ_DEFAULT_USER: admin
       RABBITMQ_DEFAULT_PASS: admin_pwd
