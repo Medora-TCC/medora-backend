@@ -1,0 +1,1 @@
+﻿Aqui ficam as implementações das queries do dapper (ações de SELECT)
