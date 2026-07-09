@@ -6,16 +6,23 @@ services:
   postgres-primary:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_primary
-    restart: on-failure
+    restart: on-failure:5
+    env_file: .env
     environment:
       POSTGRESQL_REPLICATION_MODE: master
-      POSTGRESQL_REPLICATION_USER: repl_user
-      POSTGRESQL_REPLICATION_PASSWORD: repl_pwd
-      POSTGRESQL_USER: admin
-      POSTGRESQL_PASSWORD: admin_pwd
-      POSTGRESQL_DATABASE: medora
+      POSTGRESQL_REPLICATION_USER: ${POSTGRES_REPL_USER}
+      POSTGRESQL_REPLICATION_PASSWORD: ${POSTGRES_REPL_PASSWORD}
+      POSTGRESQL_USER: ${POSTGRES_ADMIN_USER}
+      POSTGRESQL_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      POSTGRESQL_DATABASE: ${POSTGRES_DB}
     volumes:
       - postgres-primary-data:/bitnami/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_ADMIN_USER}", "-d", "${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - medora-network
     
@@ -24,17 +31,19 @@ services:
     image: edoburu/pgbouncer:latest
     container_name: medora_pgbouncer_primary
     restart: on-failure
+    env_file: .env
     environment:
-      DB_USER: admin
-      DB_PASSWORD: admin_pwd
-      DB_NAME: medora
+      DB_USER: ${POSTGRES_ADMIN_USER}
+      DB_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
       DB_HOST: postgres-primary
       POOL_MODE: transaction
       LISTEN_PORT: 6432
     ports:
       - "10001:6432"
     depends_on:
-      - postgres-primary
+      postgres-primary:
+        condition: service_healthy
     networks:
       - medora-network
   
@@ -42,75 +51,90 @@ services:
   postgres-replica-1:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_replica_1
-    restart: on-failure
+    restart: on-failure:5
+    env_file: .env
     environment:
       POSTGRESQL_REPLICATION_MODE: slave
-      POSTGRESQL_REPLICATION_USER: repl_user
-      POSTGRESQL_REPLICATION_PASSWORD: repl_pwd
+      POSTGRESQL_REPLICATION_USER: ${POSTGRES_REPL_USER}
+      POSTGRESQL_REPLICATION_PASSWORD: ${POSTGRES_REPL_PASSWORD}
       POSTGRESQL_MASTER_HOST: postgres-primary
-      POSTGRESQL_USER: admin
-      POSTGRESQL_PASSWORD: admin_pwd
+      POSTGRESQL_USER: ${POSTGRES_ADMIN_USER}
+      POSTGRESQL_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
     volumes:
       - postgres-replica-1-data:/bitnami/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_ADMIN_USER}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
     depends_on:
-      - postgres-primary
+      postgres-primary:
+        condition: service_healthy
     networks:
       - medora-network
   
   pgbouncer-replica-1:
     image: edoburu/pgbouncer:latest
     container_name: medora_pgbouncer_replica_1
-    restart: on-failure
+    restart: on-failure:5
+    env_file: .env
     environment:
-      DB_USER: admin
-      DB_PASSWORD: admin_pwd
-      DB_NAME: medora
-      DB_HOST: postgres-primary
+      DB_USER: ${POSTGRES_ADMIN_USER}
+      DB_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      DB_HOST: postgres-replica-1
       POOL_MODE: transaction
       LISTEN_PORT: 6432
     depends_on:
-      - postgres-replica-1
+      postgres-replica-1:
+        condition: service_healthy
     networks:
       - medora-network
     
   postgres-replica-2:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_replica_2
-    restart: on-failure
+    restart: on-failure:5
+    env_file: .env
     environment:
       POSTGRESQL_REPLICATION_MODE: slave
-      POSTGRESQL_REPLICATION_USER: repl_user
-      POSTGRESQL_REPLICATION_PASSWORD: repl_pwd
+      POSTGRESQL_REPLICATION_USER: ${POSTGRES_REPL_USER}
+      POSTGRESQL_REPLICATION_PASSWORD: ${POSTGRES_REPL_PASSWORD}
       POSTGRESQL_MASTER_HOST: postgres-primary
-      POSTGRESQL_USER: admin
-      POSTGRESQL_PASSWORD: admin_pwd
+      POSTGRESQL_USER: ${POSTGRES_ADMIN_USER}
+      POSTGRESQL_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
     volumes:
       - postgres-replica-2-data:/bitnami/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "${POSTGRES_ADMIN_USER}"]
     depends_on:
-      - postgres-primary
+      postgres-primary:
+        condition: service_healthy
     networks:
       - medora-network
 
   pgbouncer-replica-2:
     image: edoburu/pgbouncer:latest
     container_name: medora_pgbouncer_replica_2
-    restart: on-failure
+    restart: on-failure:5
+    env_file: .env
     environment:
-      DB_USER: admin
-      DB_PASSWORD: admin_pwd
-      DB_NAME: medora
-      DB_HOST: postgres-primary
+      DB_USER: ${POSTGRES_ADMIN_USER}
+      DB_PASSWORD: ${POSTGRES_ADMIN_PASSWORD}
+      DB_NAME: ${POSTGRES_DB}
+      DB_HOST: postgres-replica-2
       POOL_MODE: transaction
       LISTEN_PORT: 6432
     depends_on:
-      - postgres-replica-2
+      postgres-replica-2:
+        condition: service_healthy
     networks:
       - medora-network
     
   nginx-load-balancer-db:
     image: nginx:alpine
     container_name: medora_nginx_lb_db
-    restart: on-failure
+    restart: on-failure:5
     ports:
       - "10000:5432"
     volumes:
@@ -125,40 +149,60 @@ services:
     image: mongo:latest
     container_name: medora_mongodb_db
     restart: on-failure
+    env_file: .env
     environment:
-      MONGO_INITDB_ROOT_USERNAME: admin
-      MONGO_INITDB_ROOT_PASSWORD: admin_pwd
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
     ports:
       - "10002:27017"
     volumes:
       - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "'db.adminCommand('ping')'"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - medora-network
   
   redis:
     image: redis:7-alpine
     container_name: medora_redis_cache
-    restart: on-failure
+    restart: on-failure:5
     command: redis-server --save 60 1 --loglevel warning
     ports:
       - "10003:6379"
     volumes:
       - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     networks:
       - medora-network
     
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: medora_rabbitmq_broker
-    restart: on-failure
+    restart: on-failure:5
+    env_file: .env
     environment:
-      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: admin_pwd
     ports:
       - "10004:5672"
       - "10005:15672"
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     networks:
       - medora-network
     
