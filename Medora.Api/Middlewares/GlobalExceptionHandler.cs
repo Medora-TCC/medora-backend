@@ -1,6 +1,44 @@
-namespace Medora.Api.MiddleWares;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
 
-public class GlobalExceptionHandler
+namespace Medora.Api.Middlewares;
+
+public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IExceptionHandler
 {
-    
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    {
+
+        var problemDetails = new ProblemDetails()
+        {
+            Instance = httpContext.Request.Path,
+        };
+
+        if (exception is FluentValidation.ValidationException validationException)
+        {
+            problemDetails.Title = "Erro de validação";
+            problemDetails.Status = StatusCodes.Status400BadRequest;
+            problemDetails.Detail = "Um ou mais erros de validação ocorreram";
+            problemDetails.Extensions["Erros"] = validationException.Errors.Select(e => e.ErrorMessage);
+        }
+        else if (exception is UnauthorizedAccessException)
+        {
+            problemDetails.Title = "Acesso negado";
+            problemDetails.Status = StatusCodes.Status401Unauthorized;
+            problemDetails.Detail = "Você não tem permissão para acessar este recurso";
+        }
+        else
+        {
+            logger.LogError(exception, "Erro interno do servidor");
+            
+            problemDetails.Title = "Erro interno do servidor";
+            problemDetails.Status = StatusCodes.Status500InternalServerError;
+            problemDetails.Detail = "Ocorreu um erro inesperado. Tente novamente mais tarde.";
+        }
+
+        
+        httpContext.Response.StatusCode = problemDetails.Status.Value;
+        await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+        
+        return true;
+    }
 }

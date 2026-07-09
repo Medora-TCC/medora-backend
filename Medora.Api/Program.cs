@@ -1,4 +1,5 @@
 using Medora.Api.Configuration;
+using Medora.Api.Middlewares;
 using Medora.Application.Configuration;
 using Medora.Infrastructure.Configuration;
 using Serilog;
@@ -24,12 +25,16 @@ builder.Services.AddCors(options =>
     });
 });
 
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 app.UseSerilogRequestLogging();
 
 app.UseHttpsRedirection();
-
 app.UseCors("AllowAll");
 
 app.UseAuthentication();
