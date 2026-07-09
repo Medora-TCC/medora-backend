@@ -39,8 +39,6 @@ services:
       DB_HOST: postgres-primary
       POOL_MODE: transaction
       LISTEN_PORT: 6432
-    ports:
-      - "10001:6432"
     depends_on:
       postgres-primary:
         condition: service_healthy
@@ -107,6 +105,9 @@ services:
       - postgres-replica-2-data:/bitnami/postgresql
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "${POSTGRES_ADMIN_USER}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 20s
     depends_on:
       postgres-primary:
         condition: service_healthy
@@ -131,41 +132,26 @@ services:
     networks:
       - medora-network
     
-  nginx-load-balancer-db:
-    image: nginx:alpine
-    container_name: medora_nginx_lb_db
+  haproxy-lb-db:
+    image: haproxy:2.9-alpine
+    container_name: medora_haproxy_lb_db
     restart: on-failure:5
     ports:
       - "10000:5432"
+      - "10001:5433"
+      - "10002:8404"
     volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg
     depends_on:
-      - pgbouncer-replica-1
-      - pgbouncer-replica-2
+      pgbouncer-replica-1:
+        condition: service_started
+      pgbouncer-replica-2:
+        condition: service_started
+      pgbouncer-primary:
+        condition: service_started
     networks:
       - medora-network
-    
-  mongodb:
-    image: mongo:latest
-    container_name: medora_mongodb_db
-    restart: on-failure
-    env_file: .env
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-    ports:
-      - "10002:27017"
-    volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--eval", "'db.adminCommand('ping')'"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-    networks:
-      - medora-network
-  
+
   redis:
     image: redis:7-alpine
     container_name: medora_redis_cache
@@ -176,7 +162,7 @@ services:
     volumes:
       - redis-data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -199,6 +185,27 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - medora-network
+    
+  mongodb:
+    image: mongo:latest
+    container_name: medora_mongodb_db
+    restart: on-failure
+    env_file: .env
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    ports:
+      - "10006:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: [ "CMD", "mongosh", "--eval", "'db.adminCommand('ping')'" ]
       interval: 10s
       timeout: 5s
       retries: 5
