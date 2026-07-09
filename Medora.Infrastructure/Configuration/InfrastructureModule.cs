@@ -15,7 +15,8 @@ public static class InfrastructureModule
 {
     public static void AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration) 
     {
-        var pgConnectionString = configuration.GetConnectionString("PostgresConnection") ?? throw new InvalidOperationException("String de conexão PostgreSQL não encontrada.");
+        var pgMasterConnectionString = configuration.GetConnectionString("PostgresMasterConnection") ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
+        var pgReadOnlyConnectionString = configuration.GetConnectionString("PostgresReadOnlyConnection") ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
         var mongoConnection = configuration.GetConnectionString("MongoConnection") ?? throw new InvalidOperationException("String de conexão MongoDB não encontrada.");
         var redisConnection = configuration.GetConnectionString("RedisConnection") ?? throw new InvalidOperationException("String de conexão Redis não encontrada.");
         var rabbitHost = configuration["RabbitMQ:HostName"] ?? throw new InvalidOperationException("Hostname RabbitMQ não encontrado.");
@@ -24,12 +25,12 @@ public static class InfrastructureModule
         var rabbitPassword = configuration["RabbitMQ:Password"] ?? throw new InvalidOperationException("Senha RabbitMQ não encontrada.");
 
         // EFCore
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(pgConnectionString));
+        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(pgMasterConnectionString));
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<AppDbContext>());
         
         // Dapper
-        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgConnectionString));
+        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));
         
         // MongoDB
         services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnection));

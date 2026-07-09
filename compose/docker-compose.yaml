@@ -1,0 +1,175 @@
+name: infra-medora
+
+services:
+  
+  # Banco de dados primario
+  postgres-primary:
+    image: bitnami/postgresql:latest
+    container_name: medora_postgres_primary
+    restart: on-failure
+    environment:
+      POSTGRESQL_REPLICATION_MODE: master
+      POSTGRESQL_REPLICATION_USER: repl_user
+      POSTGRESQL_REPLICATION_PASSWORD: repl_pwd
+      POSTGRESQL_USER: admin
+      POSTGRESQL_PASSWORD: admin_pwd
+      POSTGRESQL_DATABASE: medora
+    volumes:
+      - postgres-primary-data:/bitnami/postgresql
+    networks:
+      - medora-network
+    
+  # PgBouncer primario
+  pgbouncer-primary:
+    image: edoburu/pgbouncer:latest
+    container_name: medora_pgbouncer_primary
+    restart: on-failure
+    environment:
+      DB_USER: admin
+      DB_PASSWORD: admin_pwd
+      DB_NAME: medora
+      DB_HOST: postgres-primary
+      POOL_MODE: transaction
+      LISTEN_PORT: 6432
+    ports:
+      - "10001:6432"
+    depends_on:
+      - postgres-primary
+    networks:
+      - medora-network
+  
+  # Réplicas de leitura
+  postgres-replica-1:
+    image: bitnami/postgresql:latest
+    container_name: medora_postgres_replica_1
+    restart: on-failure
+    environment:
+      POSTGRESQL_REPLICATION_MODE: slave
+      POSTGRESQL_REPLICATION_USER: repl_user
+      POSTGRESQL_REPLICATION_PASSWORD: repl_pwd
+      POSTGRESQL_MASTER_HOST: postgres-primary
+      POSTGRESQL_USER: admin
+      POSTGRESQL_PASSWORD: admin_pwd
+    volumes:
+      - postgres-replica-1-data:/bitnami/postgresql
+    depends_on:
+      - postgres-primary
+    networks:
+      - medora-network
+  
+  pgbouncer-replica-1:
+    image: edoburu/pgbouncer:latest
+    container_name: medora_pgbouncer_replica_1
+    restart: on-failure
+    environment:
+      DB_USER: admin
+      DB_PASSWORD: admin_pwd
+      DB_NAME: medora
+      DB_HOST: postgres-primary
+      POOL_MODE: transaction
+      LISTEN_PORT: 6432
+    depends_on:
+      - postgres-replica-1
+    networks:
+      - medora-network
+    
+  postgres-replica-2:
+    image: bitnami/postgresql:latest
+    container_name: medora_postgres_replica_2
+    restart: on-failure
+    environment:
+      POSTGRESQL_REPLICATION_MODE: slave
+      POSTGRESQL_REPLICATION_USER: repl_user
+      POSTGRESQL_REPLICATION_PASSWORD: repl_pwd
+      POSTGRESQL_MASTER_HOST: postgres-primary
+      POSTGRESQL_USER: admin
+      POSTGRESQL_PASSWORD: admin_pwd
+    volumes:
+      - postgres-replica-2-data:/bitnami/postgresql
+    depends_on:
+      - postgres-primary
+    networks:
+      - medora-network
+
+  pgbouncer-replica-2:
+    image: edoburu/pgbouncer:latest
+    container_name: medora_pgbouncer_replica_2
+    restart: on-failure
+    environment:
+      DB_USER: admin
+      DB_PASSWORD: admin_pwd
+      DB_NAME: medora
+      DB_HOST: postgres-primary
+      POOL_MODE: transaction
+      LISTEN_PORT: 6432
+    depends_on:
+      - postgres-replica-2
+    networks:
+      - medora-network
+    
+  nginx-load-balancer-db:
+    image: nginx:alpine
+    container_name: medora_nginx_lb_db
+    restart: on-failure
+    ports:
+      - "10000:5432"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - pgbouncer-replica-1
+      - pgbouncer-replica-2
+    networks:
+      - medora-network
+    
+  mongodb:
+    image: mongo:latest
+    container_name: medora_mongodb_db
+    restart: on-failure
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin_pwd
+    ports:
+      - "10002:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - medora-network
+  
+  redis:
+    image: redis:7-alpine
+    container_name: medora_redis_cache
+    restart: on-failure
+    command: redis-server --save 60 1 --loglevel warning
+    ports:
+      - "10003:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - medora-network
+    
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: medora_rabbitmq_broker
+    restart: on-failure
+    environment:
+      RABBITMQ_DEFAULT_USER: admin
+      RABBITMQ_DEFAULT_PASS: admin_pwd
+    ports:
+      - "10004:5672"
+      - "10005:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - medora-network
+    
+networks:
+  medora-network:
+    driver: bridge
+    
+volumes:
+  postgres-primary-data:
+  postgres-replica-1-data:
+  postgres-replica-2-data:
+  mongodb_data:
+  redis-data:
+  rabbitmq_data:
