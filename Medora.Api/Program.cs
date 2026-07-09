@@ -2,6 +2,7 @@ using Medora.Api.Configuration;
 using Medora.Api.Middlewares;
 using Medora.Application.Configuration;
 using Medora.Infrastructure.Configuration;
+using Scalar.AspNetCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,8 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiServices();
 
 builder.Services.AddControllers();
+
+builder.Services.AddOpenApi();
 
 builder.Services.AddCors(options =>
 {
@@ -33,6 +36,18 @@ var app = builder.Build();
 app.UseExceptionHandler();
 
 app.UseSerilogRequestLogging();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+
+    app.MapScalarApiReference(options =>
+    {
+        options.WithTitle("Medora Web API")
+            .WithTheme(ScalarTheme.DeepSpace)
+            .WithDefaultHttpClient(ScalarTarget.CSharp, ScalarClient.HttpClient);
+    });
+}
 
 app.UseHttpsRedirection();
 app.UseCors("AllowAll");
