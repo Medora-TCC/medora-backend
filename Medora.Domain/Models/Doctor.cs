@@ -1,0 +1,21 @@
+﻿using Medora.Domain.Interfaces;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Medora.Domain.Models;
+
+public class Doctor : IAuditable, ISoftDeletable
+{
+    public Guid Id { get; set; }
+
+    public Guid PersonId { get; set; }
+
+    public Person Person { get; set; } = null!;
+
+    public ICollection<ProfessionalRegistration> Registrations { get; private set; } = new List<ProfessionalRegistration>();
+
+    public DateTime? DeletedAt { get ; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+}
