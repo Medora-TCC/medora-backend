@@ -15,11 +15,15 @@ public class ForeignerConfiguration : IEntityTypeConfiguration<Foreigner>
 
         builder.HasKey(b => b.PersonId);
 
+        builder.HasIndex(b => new { b.PassportNumber, b.PassportIssuerCountry })
+        .IsUnique();
+
         builder.Property(b => b.BirthCountry)
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.Property(b => b.NaturalizationDate);
+        builder.Property(b => b.NaturalizationDate)
+            .HasColumnType("date");
 
         builder.Property(b => b.PassportNumber)
             .IsRequired()
