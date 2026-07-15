@@ -32,6 +32,5 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.HasQueryFilter(u => u.DeletedAt == null);
 
-
     }
 }
