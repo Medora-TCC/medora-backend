@@ -14,7 +14,7 @@ public class Foreigner : IAuditable, ISoftDeletable
 
     public string BirthCountry { get; set; } = string.Empty;
 
-    public DateOnly NaturalizationDate { get; set; }
+    public DateOnly? NaturalizationDate { get; set; }
 
     public string PassportNumber { get; private set; } = string.Empty;
 
@@ -32,9 +32,13 @@ public class Foreigner : IAuditable, ISoftDeletable
     {
 
         if (string.IsNullOrWhiteSpace(passportNumber))
-        {
-            throw new ArgumentException("Passport number cannot be null or empty.", nameof(passportNumber));
-        }
+             throw new ArgumentException("Passport number cannot be null or empty.", nameof(passportNumber));
+
+        if (string.IsNullOrWhiteSpace(passportIssuerCountry))
+            throw new ArgumentException("Passport issuer country cannot be null or empty.", nameof(passportIssuerCountry));
+
+        if (passportExpirationDate <= passportIssueDate)
+            throw new ArgumentException("The passport expiration date must be after the issue date.");
 
         PassportNumber = passportNumber;
         PassportIssuerCountry = passportIssuerCountry;

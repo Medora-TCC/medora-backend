@@ -19,22 +19,23 @@ public class ForeignerConfiguration : IEntityTypeConfiguration<Foreigner>
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.Property(b => b.NaturalizationDate)
-            .IsRequired();
+        builder.Property(b => b.NaturalizationDate);
 
         builder.Property(b => b.PassportNumber)
             .IsRequired()
-            .HasMaxLength(100);
+            .HasMaxLength(20);
 
         builder.Property(b => b.PassportIssuerCountry)
             .IsRequired()
             .HasMaxLength(100);
 
         builder.Property(b => b.PassportIssueDate)
-            .IsRequired();
+            .IsRequired()
+            .HasColumnType("date");
 
         builder.Property(b => b.PassportExpirationDate)
-            .IsRequired();
+            .IsRequired()
+            .HasColumnType("date");
 
         builder.HasOne(b => b.Person)
             .WithOne(p => p.Foreigner)
