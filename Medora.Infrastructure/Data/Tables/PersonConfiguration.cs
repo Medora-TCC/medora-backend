@@ -84,8 +84,10 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
 
         builder.HasOne(p => p.User)
             .WithOne(u => u.Person)
-            .HasForeignKey<Person>(p => p.UserId);
-            
+            .HasForeignKey<Person>(p => p.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
+        
+        builder.HasQueryFilter(p => p.DeletedAt == null);
 
     }
 }

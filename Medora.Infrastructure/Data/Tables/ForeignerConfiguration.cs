@@ -43,7 +43,9 @@ public class ForeignerConfiguration : IEntityTypeConfiguration<Foreigner>
 
         builder.HasOne(b => b.Person)
             .WithOne(p => p.Foreigner)
-            .HasForeignKey<Foreigner>(b => b.PersonId);
+            .HasForeignKey<Foreigner>(b => b.PersonId)
+            .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasQueryFilter(b => b.DeletedAt == null);
     }
 }

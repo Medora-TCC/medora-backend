@@ -20,5 +20,11 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
                .HasForeignKey<Doctor>(x => x.PersonId)
                .OnDelete(DeleteBehavior.Restrict);
 
+        builder.HasMany(d => d.ProfessionalRegistration)
+            .WithOne(pr => pr.Doctor)
+            .HasForeignKey(pr => pr.DoctorId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasQueryFilter(d => d.DeletedAt == null);
     }
 }
