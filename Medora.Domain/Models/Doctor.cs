@@ -13,7 +13,7 @@ public class Doctor : IAuditable, ISoftDeletable
 
     public Person Person { get; set; } = null!;
 
-    public ICollection<ProfessionalRegistration> Registrations { get; private set; } = new List<ProfessionalRegistration>();
+    public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; private set; } = new List<ProfessionalRegistration>();
 
     public DateTime? DeletedAt { get ; set; }
     public DateTime CreatedAt { get; set; }

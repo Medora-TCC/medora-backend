@@ -62,8 +62,8 @@ public class Person : ISoftDeletable, IAuditable
     public void SetRg(string rg, string rgIssuer, string rgIssuerState, DateOnly rgIssueDate)
     {
         RG = rg;
-        RGIssuer = rgIssuer;
-        RGIssuerState = rgIssuerState;
+        RGIssuer = rgIssuer.ToUpper().Trim();
+        RGIssuerState = rgIssuerState.ToUpper().Trim();
         RGIssueDate = rgIssueDate;
     }
 
