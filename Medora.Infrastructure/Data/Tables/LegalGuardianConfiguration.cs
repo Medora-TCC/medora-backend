@@ -15,6 +15,9 @@ public class LegalGuardianConfiguration : IEntityTypeConfiguration<LegalGuardian
 
         builder.HasKey(lg => lg.Id);
 
+        builder.Property(lg => lg.Id)
+               .UseIdentityColumn();
+
         builder.Property(lg => lg.FullName)
             .IsRequired()
             .HasMaxLength(200);
