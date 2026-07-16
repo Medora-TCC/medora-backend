@@ -16,8 +16,9 @@ public class Person : ISoftDeletable, IAuditable
 
     public Foreigner? Foreigner { get; private set; }
 
-    public Doctor Doctor { get; set; } = null!;
+    public Doctor? Doctor { get; set; }
 
+    public Patient? Patient { get; set; }
 
     public required string FullName { get; set; }
 
