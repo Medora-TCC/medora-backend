@@ -15,6 +15,7 @@ public class Doctor : IAuditable, ISoftDeletable
 
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; private set; } = new List<ProfessionalRegistration>();
 
+    public ICollection<RqeDoctor> RqeDoctors { get; private set; } = new List<RqeDoctor>();
     public DateTime? DeletedAt { get ; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
