@@ -18,7 +18,7 @@ public class Patient : IAuditable, ISoftDeletable
     public void SetCnsNumber(string? cnsNumber)
     {
         
-        if (cnsNumber == null)
+        if (cnsNumber is null)
             throw new ArgumentNullException("The CNS number cannot be null.");
 
         string treated = cnsNumber.Trim();
