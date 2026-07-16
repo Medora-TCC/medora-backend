@@ -15,6 +15,9 @@ public class RqeDoctorConfiguration : IEntityTypeConfiguration<RqeDoctor>
 
         builder.HasKey(r => r.Id);
 
+        builder.Property(r => r.Id)
+            .UseIdentityColumn();
+
         builder.HasIndex(r => new { r.DoctorId, r.SpecialtyId })
             .IsUnique();
 

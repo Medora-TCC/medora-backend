@@ -15,6 +15,9 @@ public class SpecialtyConfiguration : IEntityTypeConfiguration<Specialty>
 
         builder.HasKey(s => s.Id);
 
+        builder.Property(s => s.Id)
+           .UseIdentityColumn();
+
         builder.HasIndex(s => s.Name)
             .IsUnique();
 
