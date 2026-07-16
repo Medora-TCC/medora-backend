@@ -22,12 +22,15 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
 
     public int? SlotDurationMinutes { get; private set; }
 
+    public RuleType RuleType { get; private set; }
+
     public void SetConfiguration(
         int? dayOfWeek,
         DateOnly? specificDate,
         TimeOnly startTime,
         TimeOnly endTime,
-        int? slotDurationMinutes)
+        int? slotDurationMinutes,
+        RuleType ruleType)
     {
         if (specificDate is null)
             throw new ArgumentException("SpecificDate must be provided.");
@@ -45,9 +48,10 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         StartTime = startTime;
         EndTime = endTime;
         SlotDurationMinutes = slotDurationMinutes;
+        RuleType = ruleType;
     }
 
-    public RuleType RuleType { get; set; }
+    
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
