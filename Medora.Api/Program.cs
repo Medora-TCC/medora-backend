@@ -1,3 +1,4 @@
+using System.Security.Authentication;
 using System.Threading.RateLimiting;
 using Medora.Api.Configuration;
 using Medora.Api.Middlewares;
@@ -21,12 +22,20 @@ builder.Services.AddControllers();
 
 builder.Services.AddOpenApi();
 
+builder.WebHost.ConfigureKestrel(options =>
+    {
+        options.ConfigureHttpsDefaults(httpsOptions =>
+        {
+            httpsOptions.SslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13;
+        });
+    });
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Politica", policy =>
     {
         // TODO: Configurar URLs da aplicação
-        policy.WithOrigins("https://")
+        policy.WithOrigins("https://localhost:7069", "http://localhost:5262")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Content-Type", "Authorization")
             .AllowCredentials()
@@ -88,8 +97,9 @@ builder.Services.AddProblemDetails();
 var app = builder.Build();
 
 app.UseExceptionHandler();
-
 app.UseSerilogRequestLogging();
+app.UseHsts();
+app.UseHttpsRedirection();
 
 if (app.Environment.IsDevelopment())
 {
@@ -106,17 +116,18 @@ if (app.Environment.IsDevelopment())
 app.Use(async (context, next) =>
 {
     context.Response.Headers.Append("Content-Security-Policy",
-    "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'"
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
         );
+    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+    context.Response.Headers.Append("X-Frame-Options", "DENY");
+    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+    context.Response.Headers.Append("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
     
     await next();
 });
 
 app.UseCors("Politica");
 app.UseRateLimiter();
-app.UseHttpsRedirection();
-app.UseHsts();
-
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
