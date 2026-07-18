@@ -8,7 +8,7 @@ namespace Medora.Domain.Models;
 
 public class Appointment : IAuditable, ISoftDeletable
 {
-    public Guid Id { get; set; }
+    public long Id { get; set; }
 
     public Guid PatientId { get; set; }
 
