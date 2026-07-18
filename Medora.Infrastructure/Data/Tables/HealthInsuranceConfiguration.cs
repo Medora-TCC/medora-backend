@@ -32,5 +32,6 @@ internal class HealthInsuranceConfiguration : IEntityTypeConfiguration<HealthIns
         builder.Property(h => h.Abbreviation)
             .HasMaxLength(30);
 
+
     }
 }
