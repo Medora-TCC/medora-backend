@@ -10,9 +10,14 @@ internal class DoctorHealthInsuranceConfiguration : IEntityTypeConfiguration<Doc
 {
     public void Configure(EntityTypeBuilder<DoctorHealthInsurance> builder)
     {
+        builder.ToTable("DoctorHealthInsurances");
+        
         builder.HasKey(dh => dh.Id);
 
-        builder.HasIndex(dh => new { dh.DoctorId, dh.HealthInsuranceId });
+        builder.Property(dh => dh.Id).UseIdentityColumn();
+
+        builder.HasIndex(dh => new { dh.DoctorId, dh.HealthInsuranceId })
+            .IsUnique();
 
         builder.Property(dh => dh.ProviderCode)
             .IsRequired()
@@ -26,7 +31,13 @@ internal class DoctorHealthInsuranceConfiguration : IEntityTypeConfiguration<Doc
             .WithMany()
             .HasForeignKey(dh => dh.DoctorId)
             .OnDelete(DeleteBehavior.Restrict);
-            
+
+        builder.HasOne(dh => dh.HealthInsurance)
+            .WithMany()
+            .HasForeignKey(dh => dh.HealthInsuranceId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasQueryFilter(dh => dh.DeletedAt == null);
 
     }
 }

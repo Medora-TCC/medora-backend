@@ -16,6 +16,9 @@ internal class HealthInsuranceConfiguration : IEntityTypeConfiguration<HealthIns
 
         builder.HasIndex(h => h.AnsCode)
             .IsUnique();
+        
+        builder.HasIndex(h => h.AnsCode)
+            .IsUnique();
 
         builder.Property(h => h.AnsCode)
             .IsRequired()
@@ -32,6 +35,7 @@ internal class HealthInsuranceConfiguration : IEntityTypeConfiguration<HealthIns
         builder.Property(h => h.Abbreviation)
             .HasMaxLength(30);
 
+        builder.HasQueryFilter(h => h.DeletedAt == null);
 
     }
 }
