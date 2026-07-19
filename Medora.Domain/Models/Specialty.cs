@@ -7,7 +7,7 @@ namespace Medora.Domain.Models;
 
 public class Specialty : IAuditable, ISoftDeletable
 {
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public string Name { get; private set; } = string.Empty;
 

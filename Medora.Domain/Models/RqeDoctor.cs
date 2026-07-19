@@ -7,7 +7,7 @@ namespace Medora.Domain.Models;
 
 public class RqeDoctor : IAuditable, ISoftDeletable
 {
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public Guid DoctorId { get; set; }
 

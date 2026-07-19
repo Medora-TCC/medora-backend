@@ -8,7 +8,7 @@ namespace Medora.Domain.Models;
 
 public class AuditLog
 {
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public Guid UserId { get; set; }
     
@@ -30,7 +30,7 @@ public class AuditLog
 
     public string IpAddress { get; set; } = string.Empty;
 
-    public DateTime CreatedAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
 
     public void GenerateLog(
         Guid userId,
@@ -68,6 +68,6 @@ public class AuditLog
         NewValues = newValues.Trim();
         IpAddress = ipAddress.Trim();
         UserAgent = userAgent.Trim();
-        CreatedAt = DateTime.UtcNow;
+        CreatedAt = DateTimeOffset.UtcNow.ToUniversalTime();
     }
 }

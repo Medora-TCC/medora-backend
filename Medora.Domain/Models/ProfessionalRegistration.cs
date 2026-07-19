@@ -8,7 +8,7 @@ namespace Medora.Domain.Models;
 
 public class ProfessionalRegistration : IAuditable, ISoftDeletable
 {
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public Guid DoctorId { get; set; }
 

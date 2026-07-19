@@ -9,13 +9,13 @@ namespace Medora.Domain.Models;
 public class LegalGuardian : IAuditable, ISoftDeletable
 {
 
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public Guid PatientId { get; set; }
 
     public Patient Patient { get; set; } = null!;
 
-    public string FullName { get; private set; }
+    public string FullName { get; private set; } = string.Empty;
 
     public string CPF { get; private set; } = string.Empty;
 
@@ -40,9 +40,9 @@ public class LegalGuardian : IAuditable, ISoftDeletable
     }
     public void Deactivate()
     {
-        InactiveAt = DateTime.UtcNow;
+        InactiveAt = DateTimeOffset.UtcNow.ToUniversalTime();
     }
-    public DateTime? InactiveAt { get; set; }
+    public DateTimeOffset? InactiveAt { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }

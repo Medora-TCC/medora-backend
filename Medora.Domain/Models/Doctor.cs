@@ -7,7 +7,7 @@ namespace Medora.Domain.Models;
 
 public class Doctor : IAuditable, ISoftDeletable
 {
-    public Guid Id { get; set; }
+    public Guid Id { get; private set; } = Guid.NewGuid();
 
     public Guid PersonId { get; set; }
 

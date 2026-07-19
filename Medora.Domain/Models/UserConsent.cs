@@ -18,7 +18,7 @@ public class UserConsent : IAuditable, ISoftDeletable
 
     public ConsentTerm Term { get; set; } = null!;
 
-    public DateTime AcceptedAt { get; set; }
+    public  DateTimeOffset AcceptedAt { get; set; }
 
     public string IpAddress { get; private set; } = string.Empty;  
 
@@ -33,7 +33,7 @@ public class UserConsent : IAuditable, ISoftDeletable
         TermId = termId;
         IpAddress = ipAddress.Trim();
         UserAgent = userAgent.Trim();
-        AcceptedAt = DateTime.UtcNow;
+        AcceptedAt = DateTimeOffset.UtcNow.ToUniversalTime();
     }
 
     public void RevokeConsent()

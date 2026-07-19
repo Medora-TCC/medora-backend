@@ -8,7 +8,7 @@ namespace Medora.Domain.Models;
 public class MedicalRecord : IAuditable, ISoftDeletable
 {
     
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public long AppointmentId { get; set; }
 
@@ -26,7 +26,7 @@ public class MedicalRecord : IAuditable, ISoftDeletable
 
     public bool IsFinalized { get; private set; } = false;
 
-    public DateTime? FinalizedAt { get; private set; }
+    public DateTimeOffset? FinalizedAt { get; private set; }
 
     public void SetAlltextFromMedicalRecord(string contentJson)
     {
@@ -45,7 +45,7 @@ public class MedicalRecord : IAuditable, ISoftDeletable
             return;
 
         IsFinalized = true;
-        FinalizedAt = DateTime.UtcNow;
+        FinalizedAt = DateTimeOffset.UtcNow.ToUniversalTime();
     }
 
     public DateTime CreatedAt { get; set; }

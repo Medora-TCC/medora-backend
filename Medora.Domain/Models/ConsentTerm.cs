@@ -7,7 +7,7 @@ namespace Medora.Domain.Models;
 
 public class ConsentTerm : IAuditable, ISoftDeletable
 {
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public string Title { get; private set; } = string.Empty;
 

@@ -8,7 +8,7 @@ namespace Medora.Domain.Models;
 public class Foreigner : IAuditable, ISoftDeletable
 {
 
-    public Guid PersonId { get; set; }
+    public required Guid PersonId { get; set; }
 
     public Person Person { get; set; } = null!;
 

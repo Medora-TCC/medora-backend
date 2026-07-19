@@ -7,7 +7,7 @@ namespace Medora.Domain.Models;
 
 public class DoctorHealthInsurance : IAuditable, ISoftDeletable
 {
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public required Guid DoctorId { get; set; }
 

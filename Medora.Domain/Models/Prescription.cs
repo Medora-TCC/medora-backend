@@ -8,7 +8,7 @@ namespace Medora.Domain.Models;
 
 public class Prescription : IAuditable, ISoftDeletable
 {
-    public long Id { get; set; }
+    public long Id { get; private set; }
 
     public long MedicalRecordId { get; set; }
 
@@ -30,7 +30,7 @@ public class Prescription : IAuditable, ISoftDeletable
 
     public SignatureType SignatureType { get; private set; } = SignatureType.None;
 
-    public DateTime SignedAt { get; private set; }
+    public DateTimeOffset SignedAt { get; private set; }
 
     public bool IsDispensed { get; private set; }
 
@@ -60,7 +60,7 @@ public class Prescription : IAuditable, ISoftDeletable
         PdfFilePath = pdfFilePath.Trim();
         DocumentHash = documentHash.Trim();
         SignatureType = signatureType;
-        SignedAt = DateTime.UtcNow;
+        SignedAt = DateTimeOffset.UtcNow.ToUniversalTime();
         ExpirationDate = expirationDate.ToUniversalTime();
     }
 
