@@ -14,7 +14,7 @@ public class AuditLog
     
     public User User { get; set; } = null!;
 
-    public Guid RecordId { get; set; }
+    public string RecordId { get; set; }
 
     public string Category { get; private set; } = string.Empty;
 
@@ -34,7 +34,7 @@ public class AuditLog
 
     public void GenerateLog(
         Guid userId,
-        Guid recordId,
+        string recordId,
         string category,
         ActionLog action,
         TableName tableName,
@@ -52,12 +52,11 @@ public class AuditLog
         if (tableName == TableName.None)
             throw new ArgumentException("The table name cannot be none.");
 
-        if (!string.IsNullOrWhiteSpace(oldValues))
-            throw new ArgumentException("The old values cannot be empty.");
+        if (action == ActionLog.Update && string.IsNullOrWhiteSpace(oldValues))
+            throw new ArgumentException("Updates must have old values.");
 
-        if (!string.IsNullOrWhiteSpace(newValues))
-            throw new ArgumentException("The new values cannot be empty.");
-
+        if (action != ActionLog.Delete && string.IsNullOrWhiteSpace(newValues))
+            throw new ArgumentException("Creates and Updates must have new values.");
 
         UserId = userId;
         RecordId = recordId;
