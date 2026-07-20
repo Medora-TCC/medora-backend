@@ -24,6 +24,8 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
 
     public RuleType RuleType { get; private set; }
 
+    public AvailabilityType Type { get; private set; }
+
     public void SetConfiguration(
         int? dayOfWeek,
         DateOnly? specificDate,

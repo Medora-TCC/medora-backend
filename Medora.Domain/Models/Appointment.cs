@@ -24,18 +24,21 @@ public class Appointment : IAuditable, ISoftDeletable
 
     public AppointmentStatus Status { get; private set; }
 
+    public AvailabilityType Type { get; private set; }
+
     public string? LocationAddress { get; private set; }
 
     public void SetAppointmentDetails(
         DateTimeOffset startDateTime,
         DateTimeOffset endDateTime,
         AppointmentStatus status,
+        AvailabilityType type,
         string locationAddress)
     {
-        if (string.IsNullOrWhiteSpace(locationAddress))
+        if (type == AvailabilityType.Presencial && string.IsNullOrWhiteSpace(locationAddress))
             throw new ArgumentException("Location address cannot be null or empty.");
 
-        if (startDateTime.ToUniversalTime() < DateTime.UtcNow)
+        if (startDateTime.ToUniversalTime() < DateTimeOffset.UtcNow)
             throw new ArgumentException("Start date and time cannot be earlier than the current date and time.");
 
         if (startDateTime >= endDateTime)
@@ -44,6 +47,7 @@ public class Appointment : IAuditable, ISoftDeletable
         StartDateTime = startDateTime.ToUniversalTime();
         EndDateTime = endDateTime.ToUniversalTime();
         Status = status;
+        Type = type;
         LocationAddress = string.IsNullOrWhiteSpace(locationAddress)
             ? null
             : locationAddress.Trim();

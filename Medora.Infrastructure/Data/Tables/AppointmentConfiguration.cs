@@ -17,6 +17,11 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
 
         builder.HasIndex(a => new { a.DoctorId, a.StartDateTime });
 
+        builder.Property(a => a.Type)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(50);
+
         builder.Property(a => a.StartDateTime)
             .IsRequired();
 

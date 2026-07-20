@@ -18,6 +18,11 @@ public class DoctorScheduleConfiguration : IEntityTypeConfiguration<DoctorSchedu
         builder.Property(d => d.Id)
             .UseIdentityColumn();
 
+        builder.Property(d => d.Type)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(100);
+
         builder.Property(d => d.SpecificDate)
             .IsRequired()
             .HasColumnType("date");
