@@ -34,8 +34,8 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Politica", policy =>
     {
-        // TODO: Configurar URLs da aplicação
-        policy.WithOrigins("https://localhost:7069", "http://localhost:5262")
+        // TODO: Configurar URLs da aplicação ao finalizar desenvolvimento
+        policy.AllowAnyOrigin()
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Content-Type", "Authorization")
             .AllowCredentials()
