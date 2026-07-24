@@ -1,4 +1,5 @@
-﻿using Medora.Domain.Interfaces;
+﻿using Medora.Domain.Enums;
+using Medora.Domain.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,6 +13,8 @@ public class Doctor : IAuditable, ISoftDeletable
     public Guid PersonId { get; set; }
 
     public Person Person { get; set; } = null!;
+
+    public DoctorStatus Status { get; set; }
 
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; private set; } = new List<ProfessionalRegistration>();
 

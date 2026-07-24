@@ -17,9 +17,6 @@ internal class HealthInsuranceConfiguration : IEntityTypeConfiguration<HealthIns
         builder.HasIndex(h => h.AnsCode)
             .IsUnique();
         
-        builder.HasIndex(h => h.AnsCode)
-            .IsUnique();
-
         builder.Property(h => h.AnsCode)
             .IsRequired()
             .HasMaxLength(20);

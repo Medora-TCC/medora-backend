@@ -14,7 +14,8 @@ internal class DoctorHealthInsuranceConfiguration : IEntityTypeConfiguration<Doc
         
         builder.HasKey(dh => dh.Id);
 
-        builder.Property(dh => dh.Id).UseIdentityColumn();
+        builder.Property(dh => dh.Id)
+            .UseIdentityColumn();
 
         builder.HasIndex(dh => new { dh.DoctorId, dh.HealthInsuranceId })
             .IsUnique();
