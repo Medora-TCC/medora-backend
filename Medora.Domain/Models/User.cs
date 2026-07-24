@@ -15,6 +15,8 @@ public class User : IAuditable, ISoftDeletable
 
     public bool IsActive { get; set; } = true;
 
+    public bool IsEmailVerified { get; set; } = false;
+
     public Person Person { get; set; } = null!;
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
