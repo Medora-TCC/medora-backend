@@ -2,10 +2,12 @@
 using Medora.Application.Interfaces.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Medora.Api.Controllers;
 
 [ApiController]
+[EnableRateLimiting("Login")]
 [Route("api/auth")]
 // [ValidateAntiForgeryToken] TODO: retirar 
 public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, IConfiguration config) : ControllerBase
