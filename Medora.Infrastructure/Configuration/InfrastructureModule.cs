@@ -1,7 +1,9 @@
 ﻿using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Application.Interfaces.Security;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.EF;
+using Medora.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,5 +52,9 @@ public static class InfrastructureModule
             };
             return factory.CreateConnectionAsync().GetAwaiter().GetResult();
         });
+        
+        // Services
+        services.AddScoped<IJwtService, JwtService>();
+        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
     }
 }

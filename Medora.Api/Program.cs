@@ -24,7 +24,7 @@ builder.Host.UseSerilog((context, config) =>
 
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
-builder.Services.AddApiServices();
+builder.Services.AddApiServices(builder.Configuration);
 
 builder.Services.AddControllers();
 
