@@ -7,7 +7,7 @@ namespace Medora.Domain.Models;
 
 public class TeleAppointment : IAuditable, ISoftDeletable
 {
-    public required Guid AppointmentId { get; set; } = Guid.NewGuid();
+    public required long AppointmentId { get; set; }
 
     public Appointment Appointment { get; set; } = null!;
 
