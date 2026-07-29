@@ -56,5 +56,6 @@ public static class InfrastructureModule
         // Services
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+        services.AddScoped<IHashService, HashService>();
     }
 }
