@@ -9,7 +9,7 @@ namespace Medora.Api.Controllers;
 [ApiController]
 [EnableRateLimiting("Login")]
 [Route("api/auth")]
-// [ValidateAntiForgeryToken] TODO: retirar 
+
 public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, IConfiguration config) : ControllerBase
 {
     
@@ -30,6 +30,7 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
         Response.Cookies.Delete("refreshToken");
     }
     
+    [AllowAnonymous]
     [HttpPost("login")]
     // TODO: Adicionar LoginDTO
     public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
@@ -38,7 +39,8 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
 
         return Ok();
     }
-
+    
+    [AllowAnonymous]
     [HttpPost("refresh")]
     // TODO: Adicionar RefreshDTO
     public async Task<IActionResult> Refresh([FromBody] RefreshDTO dto)
@@ -47,14 +49,14 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
         
         return Ok();
     }
-    
+
     [Authorize]
-    [HttpDelete("sessions")]
-    public async Task<IActionResult> RevogarSessoes(string tokenId)
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        var removido = await refreshToken.RevogarAsync(userId, tokenId);
+        await refreshToken.RevogarTodosAsync(userId);
         
-        return removido ? NoContent() : NotFound();
+        return NoContent();
     }
 }
