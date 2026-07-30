@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using Medora.Application.DTOs.Auth;
 using Medora.Application.Interfaces.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,7 +44,7 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
     [AllowAnonymous]
     [HttpPost("refresh")]
     // TODO: Adicionar RefreshDTO
-    public async Task<IActionResult> Refresh([FromBody] RefreshDTO dto)
+    public async Task<IActionResult> Refresh([FromBody] RefreshDto dto)
     {
         // TODO: Lógica
         
