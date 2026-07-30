@@ -27,7 +27,9 @@ public static class InfrastructureModule
         var rabbitPassword = configuration["RabbitMQ:Password"] ?? throw new InvalidOperationException("Senha RabbitMQ não encontrada.");
 
         // EFCore
-        services.AddDbContext<AppDbContext>(options => options.UseNpgsql(pgMasterConnectionString));
+        services.AddDbContext<AppDbContext>(options =>
+        options.UseNpgsql(pgMasterConnectionString,
+        b => b.MigrationsAssembly("Medora.Infrastructure")));
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<AppDbContext>());
         

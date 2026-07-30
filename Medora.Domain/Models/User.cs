@@ -1,0 +1,24 @@
+﻿using Medora.Domain.Interfaces;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Medora.Domain.Models;
+
+public class User : IAuditable, ISoftDeletable
+{
+    public Guid Id { get; private set; } = Guid.NewGuid();
+
+    public string Email { get; set; } = string.Empty;
+
+    public string HashedPassword { get; set; } = string.Empty;
+
+    public bool IsActive { get; set; } = true;
+
+    public bool IsEmailVerified { get; set; } = false;
+
+    public Person Person { get; set; } = null!;
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
+}

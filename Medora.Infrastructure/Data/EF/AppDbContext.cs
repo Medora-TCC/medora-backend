@@ -1,20 +1,95 @@
 ﻿using Medora.Application.Interfaces.Data;
+using Medora.Domain.Interfaces;
+using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Medora.Infrastructure.Data.EF;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
 {
+    public DbSet<Appointment> Appointments { get; set; }
     
-    // public DbSet<>
+    public DbSet<AuditLog> AuditLogs { get; set; }
+
+    public DbSet<ConsentTerm> ConsentTerms { get; set; }
+
+    public DbSet<Doctor> Doctors { get; set; }
+
+    public DbSet<DoctorHealthInsurance> DoctorHealthInsurances { get; set; }
+
+    public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
+
+    public DbSet<Foreigner> Foreigners { get; set; }
+
+    public DbSet<HealthInsurance> HealthInsurances { get; set; }
+
+    public DbSet<LegalGuardian> LegalGuardians { get; set; }
+
+    public DbSet<MedicalRecord> MedicalRecords { get; set; }
+
+    public DbSet<Notification> Notifications { get; set; }
+
+    public DbSet<Patient> Patients { get; set; }
+
+    public DbSet<Person> People { get; set; }
+
+    public DbSet<Prescription> Prescriptions { get; set; }
+    
+    public DbSet<ProfessionalRegistration> ProfessionalRegistrations { get; set; }
+
+    public DbSet<Role> Roles { get; set; }
+
+    public DbSet<RqeDoctor> RqeDoctors { get; set; }
+
+    public DbSet<Specialty> Specialties { get; set; }
+
+    public DbSet<TeleAppointment> TeleAppointments { get; set; }
+
+    public DbSet<User> Users { get; set; }
+    
+    public DbSet<UserConsent> UserConsents { get; set; }
+    public DbSet<UserRole> UserRoles { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
-    
+
     public async Task<bool> CommitAsync()
     {
         return await SaveChangesAsync() > 0;
+    }
+
+    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        var entries = ChangeTracker.Entries<IAuditable>();
+
+        foreach (var entry in entries)
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Property(x => x.CreatedAt).CurrentValue = DateTime.UtcNow;
+                entry.Property(x => x.UpdatedAt).CurrentValue = DateTime.UtcNow;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Property(x => x.CreatedAt).IsModified = false;
+                entry.Property(x => x.UpdatedAt).CurrentValue = DateTime.UtcNow;
+            }
+        }
+
+        var softDeleteEntries = ChangeTracker.Entries<ISoftDeletable>();
+
+        foreach (var entry in softDeleteEntries)
+        {
+            if (entry.State == EntityState.Deleted)
+            {
+                entry.State = EntityState.Modified;
+                entry.Property(x => x.DeletedAt).CurrentValue = DateTime.UtcNow;
+            }
+        }
+
+        return base.SaveChangesAsync(cancellationToken);
     }
 }
