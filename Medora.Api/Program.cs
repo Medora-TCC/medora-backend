@@ -34,34 +34,17 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Politica", policy =>
     {
-        // TODO: Configurar URLs da aplicação ao finalizar desenvolvimento
-        policy.AllowAnyOrigin()
+        policy.WithOrigins("https://localhost:7069")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Content-Type", "Authorization")
             .AllowCredentials()
-            .SetPreflightMaxAge(TimeSpan.FromHours(1));;
+            .SetPreflightMaxAge(TimeSpan.FromHours(1));
     });
 });
 
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("Admin", policy => policy.RequireRole("Admin")); 
-});
-
-builder.Services.AddAntiforgery(options =>
-{
-    options.HeaderName = "X-CSRF-TOKEN";
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.SameSite = SameSiteMode.Strict;
-});
-
-builder.Services.ConfigureApplicationCookie(options =>
-{
-    options.Cookie.SameSite = SameSiteMode.Strict;
-    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-    options.Cookie.HttpOnly = true;
-    options.ExpireTimeSpan = TimeSpan.FromHours(1);
-    options.SlidingExpiration = true;
 });
 
 builder.Services.AddRateLimiter(options =>
@@ -124,11 +107,16 @@ string csp = app.Environment.IsDevelopment()
 
 app.Use(async (context, next) =>
 {
-    context.Response.Headers.Append("Content-Security-Policy", csp);
-    context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
-    context.Response.Headers.Append("X-Frame-Options", "DENY");
-    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
-    context.Response.Headers.Append("Permissions-Policy", "camera=(self), microphone=(self), geolocation=()");
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["Content-Security-Policy"] = csp;
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+        context.Response.Headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()";
+        
+        return Task.CompletedTask;
+    });
     
     await next();
 });
@@ -137,7 +125,6 @@ app.UseCors("Politica");
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseAntiforgery();
 
 app.MapControllers();
 
