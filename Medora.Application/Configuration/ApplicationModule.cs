@@ -20,7 +20,7 @@ public static class ApplicationModule
         // Login
         services.AddScoped<LoginUseCase>();
         //Refresh
-        services.AddScoped<RefreshTokenUseCase>();
+        services.AddScoped<RefreshUseCase>();
         //Logout
         services.AddScoped<LogoutUseCase>();
     }

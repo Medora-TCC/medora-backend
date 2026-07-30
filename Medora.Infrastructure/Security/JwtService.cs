@@ -10,7 +10,7 @@ namespace Medora.Infrastructure.Security;
 
 public class JwtService(IConfiguration config) : IJwtService
 {
-    public string GerarAcessToken(string userId)
+    public string GerarAcessToken(string userId, string role = "user")
     {
         var secret = config["Jwt:Secret"]!;
         var issuer = config["Jwt:Issuer"]!;
@@ -19,16 +19,17 @@ public class JwtService(IConfiguration config) : IJwtService
         
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        // TODO: buscar permissões no banco de dados quando implementado e adicionar nas claims
+        
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, userId),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim(ClaimTypes.Role, role)
         };
         
         var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes), signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
+    
 }

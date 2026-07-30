@@ -2,7 +2,6 @@
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
-using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -13,7 +12,7 @@ namespace Medora.Api.Controllers;
 [EnableRateLimiting("Login")]
 [Route("api/auth")]
 
-public class AuthController(IConfiguration config, LoginUseCase loginUseCase, RefreshTokenUseCase refreshTokenUseCase, LogoutUseCase logoutUseCase) : ControllerBase
+public class AuthController(IConfiguration config, LoginUseCase loginUseCase, RefreshUseCase refreshUseCase, LogoutUseCase logoutUseCase) : ControllerBase
 {
     
     private void WriteRefreshTokenCookie(string tokenId)
@@ -35,10 +34,8 @@ public class AuthController(IConfiguration config, LoginUseCase loginUseCase, Re
     
     [AllowAnonymous]
     [HttpPost("login")]
-    // TODO: Adicionar LoginDTO
     public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginInput loginInput)
     {
-        // TODO: Lógica
         var output = await loginUseCase.Login(loginInput);
 
         WriteRefreshTokenCookie(output.RefreshToken);
@@ -48,7 +45,7 @@ public class AuthController(IConfiguration config, LoginUseCase loginUseCase, Re
     
     [AllowAnonymous]
     [HttpPost("refresh")]
-    public async Task<IActionResult> Refresh()
+    public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshInput input)
     {
         Request.Cookies.TryGetValue("refreshToken", out var token);
 
@@ -57,7 +54,11 @@ public class AuthController(IConfiguration config, LoginUseCase loginUseCase, Re
             throw new UnauthorizedAccessException();
         }
         
-        return Ok();
+        input.RefreshToken = token;
+
+        var output = await refreshUseCase.Refresh(input);
+        
+        return Ok(output);
     }
 
     [Authorize]
