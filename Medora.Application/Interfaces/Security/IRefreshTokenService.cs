@@ -2,11 +2,11 @@
 
 public interface IRefreshTokenService
 {
-    Task<string> CriarAsync(string userId);
+    Task<string> CreateAsync(string userId);
     
-    Task<(bool valido, string? userId)> RotacionarAsync(string userId, string token);
+    Task<(bool valid, string? newToken)> RotateAsync(string userId, string token);
     
-    Task<bool> RevogarAsync(string userId, string tokenId);
+    Task<bool> RevokeAsync(string userId, string tokenId);
     
-    Task RevogarTodosAsync(string userId);
+    Task RevokeAllAsync(string userId);
 }

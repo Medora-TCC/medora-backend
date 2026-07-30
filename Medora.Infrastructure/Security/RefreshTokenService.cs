@@ -13,47 +13,47 @@ public class RefreshTokenService(IConnectionMultiplexer redis, IConfiguration co
     private TimeSpan Ttl =>
         TimeSpan.FromHours(int.TryParse(config["Jwt:RefreshTokenExpirationHours"], out var hours) ? hours : 1);
 
-    public async Task<string> CriarAsync(string userId)
+    public async Task<string> CreateAsync(string userId)
     {
         var tokenId = Guid.NewGuid().ToString();
-        var chave = Chave(userId, tokenId);
+        var key = Key(userId, tokenId);
 
         // TODO: Verificar necessidade de adição de um DTO específico
         var payload = JsonSerializer.Serialize(
             new { userId, exp = DateTime.UtcNow.Add(Ttl) });
 
-        await _redisDb.StringSetAsync(chave, payload, Ttl, When.NotExists);
+        await _redisDb.StringSetAsync(key, payload, Ttl, When.NotExists);
 
         return tokenId;
     }
 
-    public async Task<(bool valido, string? userId)> RotacionarAsync(string userId, string token)
+    public async Task<(bool valid, string? newToken)> RotateAsync(string userId, string token)
     {
-        var chave = Chave(userId, token);
-        var valor = await _redisDb.StringGetAsync(chave);
+        var key = Key(userId, token);
+        var value = await _redisDb.StringGetAsync(key);
 
-        if (valor.IsNullOrEmpty)
+        if (value.IsNullOrEmpty)
         {
-            await RevogarTodosAsync(userId);
+            await RevokeAllAsync(userId);
             return (false, null);
         }
 
-        await _redisDb.KeyDeleteAsync(chave);
-        var novoToken = await CriarAsync(userId);
+        await _redisDb.KeyDeleteAsync(key);
+        var newToken = await CreateAsync(userId);
 
-        return (true, novoToken);
+        return (true, newToken);
     }
 
-    public async Task<bool> RevogarAsync(string userId, string tokenId) =>
-        await _redisDb.KeyDeleteAsync(Chave(userId, tokenId));
+    public async Task<bool> RevokeAsync(string userId, string tokenId) =>
+        await _redisDb.KeyDeleteAsync(Key(userId, tokenId));
 
-    public async Task RevogarTodosAsync(string userId)
+    public async Task RevokeAllAsync(string userId)
     {
-        var chaves = _redisSrv.Keys(pattern: $"refresh:{userId}:*").ToArray();
-        if (chaves.Length > 0)
-            await _redisDb.KeyDeleteAsync(chaves);
+        var keys = _redisSrv.Keys(pattern: $"refresh:{userId}:*").ToArray();
+        if (keys.Length > 0)
+            await _redisDb.KeyDeleteAsync(keys);
     }
 
-    private static string Chave(string userId, string tokenId)
+    private static string Key(string userId, string tokenId)
         => $"refresh:{userId}:{tokenId}";
 }

@@ -14,7 +14,7 @@ namespace Medora.Api.Controllers;
 public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, IConfiguration config) : ControllerBase
 {
     
-    private void EscreverRefreshTokenCookie(string tokenId)
+    private void WriteRefreshTokenCookie(string tokenId)
     {
         Response.Cookies.Append("refreshToken", tokenId, new CookieOptions
         {
@@ -26,7 +26,7 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
         });
     }
 
-    private void DeletarRefreshTokenCookie()
+    private void DeleteRefreshTokenCookie()
     {
         Response.Cookies.Delete("refreshToken");
     }
@@ -43,10 +43,14 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
     
     [AllowAnonymous]
     [HttpPost("refresh")]
-    // TODO: Adicionar RefreshDTO
-    public async Task<IActionResult> Refresh([FromBody] RefreshDto dto)
+    public async Task<IActionResult> Refresh()
     {
-        // TODO: Lógica
+        Request.Cookies.TryGetValue("refreshToken", out var token);
+
+        if (token == null)
+        {
+            throw new UnauthorizedAccessException();
+        }
         
         return Ok();
     }
@@ -56,7 +60,9 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
     public async Task<IActionResult> Logout()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        await refreshToken.RevogarTodosAsync(userId);
+        await refreshToken.RevokeAllAsync(userId);
+        
+        DeleteRefreshTokenCookie();
         
         return NoContent();
     }
