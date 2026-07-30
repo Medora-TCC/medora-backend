@@ -1,6 +1,8 @@
 ﻿using System.Security.Claims;
-using Medora.Application.DTOs.Auth;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.UseCases.Auth.Login;
+using Medora.Application.UseCases.Auth.Logout;
+using Medora.Application.UseCases.Auth.RefreshToken;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -11,7 +13,7 @@ namespace Medora.Api.Controllers;
 [EnableRateLimiting("Login")]
 [Route("api/auth")]
 
-public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, IConfiguration config) : ControllerBase
+public class AuthController(IConfiguration config, LoginUseCase loginUseCase, RefreshTokenUseCase refreshTokenUseCase, LogoutUseCase logoutUseCase) : ControllerBase
 {
     
     private void WriteRefreshTokenCookie(string tokenId)
@@ -34,11 +36,14 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
     [AllowAnonymous]
     [HttpPost("login")]
     // TODO: Adicionar LoginDTO
-    public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
+    public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginInput loginInput)
     {
         // TODO: Lógica
+        var output = await loginUseCase.Login(loginInput);
 
-        return Ok();
+        WriteRefreshTokenCookie(output.RefreshToken);
+        
+        return Ok(output);
     }
     
     [AllowAnonymous]
@@ -60,7 +65,8 @@ public class AuthController(IJwtService jwt, IRefreshTokenService refreshToken, 
     public async Task<IActionResult> Logout()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        await refreshToken.RevokeAllAsync(userId);
+
+        await logoutUseCase.Logout(new LogoutInput(userId));
         
         DeleteRefreshTokenCookie();
         
