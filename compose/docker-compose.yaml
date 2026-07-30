@@ -7,6 +7,8 @@ services:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_primary
     restart: on-failure:5
+    ports:
+      - "10007:5432"
     env_file: .env
     environment:
       POSTGRESQL_REPLICATION_MODE: master
