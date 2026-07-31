@@ -10,7 +10,7 @@ namespace Medora.Infrastructure.Security;
 
 public class JwtService(IConfiguration config) : IJwtService
 {
-    public string GerarAcessToken(string userId, string role = "user")
+    public string GenerateAccessToken(string userId, string role = "user")
     {
         var secret = config["Jwt:Secret"]!;
         var issuer = config["Jwt:Issuer"]!;

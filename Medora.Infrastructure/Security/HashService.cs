@@ -10,7 +10,7 @@ public class HashService : IHashService
         return PasswordHash.ArgonHashString(password, PasswordHash.StrengthArgon.Moderate);
     }
 
-    public bool VerifyPassword(string password, string hashedPassword)
+    public bool VerifyPassword(string hashedPassword, string password)
     {
         return PasswordHash.ArgonHashStringVerify(hashedPassword, password);
     }

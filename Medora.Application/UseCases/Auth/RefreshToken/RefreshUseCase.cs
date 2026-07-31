@@ -1,8 +1,9 @@
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Security;
 
 namespace Medora.Application.UseCases.Auth.RefreshToken;
 
-public class RefreshUseCase(IRefreshTokenService refreshTokenService, IJwtService jwtService)
+public class RefreshUseCase(IRefreshTokenService refreshTokenService, IJwtService jwtService, IUserQueries userQueries)
 {
     public async Task<RefreshOutput> Refresh(RefreshInput input)
     {
@@ -12,9 +13,9 @@ public class RefreshUseCase(IRefreshTokenService refreshTokenService, IJwtServic
         {
             throw new UnauthorizedAccessException();
         }
-        // TODO: buscar role no repository
+        var userRole = await userQueries.GetUserRoles(input.UserId);
         
-        var accessToken = jwtService.GerarAcessToken(input.UserId);
+        var accessToken = jwtService.GenerateAccessToken(input.UserId, userRole?.RoleName!);
 
         return new RefreshOutput(accessToken, refresh.newToken);
     }

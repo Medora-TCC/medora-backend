@@ -17,11 +17,9 @@ public static class ApplicationModule
         
         // UseCases
         
-        // Login
+        // Auth
         services.AddScoped<LoginUseCase>();
-        //Refresh
         services.AddScoped<RefreshUseCase>();
-        //Logout
         services.AddScoped<LogoutUseCase>();
     }
 }

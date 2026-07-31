@@ -60,6 +60,7 @@ builder.Services.AddRateLimiter(options =>
     options.AddSlidingWindowLimiter("Login", config =>
         {
             config.PermitLimit = 5;
+            config.SegmentsPerWindow = 1;
             config.Window = TimeSpan.FromMinutes(15);
         }
     );
@@ -84,8 +85,8 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
+app.UseExceptionHandler();
 app.UseHsts();
 app.UseHttpsRedirection();
 
