@@ -38,8 +38,8 @@ builder.Services.AddCors(options =>
         policy.AllowAnyOrigin()
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Content-Type", "Authorization")
-            .AllowCredentials()
-            .SetPreflightMaxAge(TimeSpan.FromHours(1));;
+            .SetPreflightMaxAge(TimeSpan.FromHours(1));
+
     });
 });
 
