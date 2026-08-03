@@ -4,14 +4,13 @@ using Npgsql;
 
 namespace Medora.Infrastructure.Data.Dapper;
 
-public class PgSqlConnectionFactory(string readOnlyConnectionString) : ISqlConnectionFactory
+public class PgSqlConnectionFactory(string connectionString) : ISqlConnectionFactory
 {
-    private readonly string _readOnlyConnectionString = readOnlyConnectionString;
+    private readonly string _connectionString = connectionString;
     
     public IDbConnection CreateConnection()
     {
-        var connection = new NpgsqlConnection(_readOnlyConnectionString);
-        connection.Open();
+        var connection = new NpgsqlConnection(_connectionString);
         return connection;
     }
 }

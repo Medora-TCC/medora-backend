@@ -7,6 +7,8 @@ services:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_primary
     restart: on-failure:5
+    ports:
+      - "10007:5432"
     env_file: .env
     environment:
       POSTGRESQL_REPLICATION_MODE: master
@@ -39,6 +41,7 @@ services:
       DB_HOST: postgres-primary
       POOL_MODE: transaction
       LISTEN_PORT: 6432
+      AUTH_TYPE: scram-sha-256
     depends_on:
       postgres-primary:
         condition: service_healthy
@@ -83,6 +86,7 @@ services:
       DB_HOST: postgres-replica-1
       POOL_MODE: transaction
       LISTEN_PORT: 6432
+      AUTH_TYPE: scram-sha-256
     depends_on:
       postgres-replica-1:
         condition: service_healthy
@@ -126,6 +130,7 @@ services:
       DB_HOST: postgres-replica-2
       POOL_MODE: transaction
       LISTEN_PORT: 6432
+      AUTH_TYPE: scram-sha-256
     depends_on:
       postgres-replica-2:
         condition: service_healthy
