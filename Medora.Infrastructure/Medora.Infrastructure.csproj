@@ -23,7 +23,9 @@
     <PackageReference Include="Polly" Version="8.7.0" />
     <PackageReference Include="QuestPDF" Version="2026.7.0" />
     <PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
+    <PackageReference Include="Sodium.Core" Version="1.4.1" />
     <PackageReference Include="StackExchange.Redis" Version="3.0.11" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.21.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.9" />
   </ItemGroup>
 

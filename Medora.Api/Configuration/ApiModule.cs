@@ -1,11 +1,12 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Medora.Api.Configuration;
 
 public static class ApiModule
 {
-    public static void AddApiServices(this IServiceCollection services)
+    public static void AddApiServices(this IServiceCollection services, IConfiguration config)
     {
         services.AddAuthentication(options =>
             {
@@ -13,9 +14,21 @@ public static class ApiModule
             })
             .AddJwtBearer(options =>
             {
+                var secret = config["Jwt:Secret"] ?? throw new InvalidOperationException("Jwt secret não configurado.");
+                var validIssuer = config["Jwt:Issuer"] ??
+                                  throw new InvalidOperationException("Jwt issuer não configurado.");
+                var validAudience = config["Jwt:Audience"] ??
+                                    throw new InvalidOperationException("Jwt audience não configurado.");
+
                 options.TokenValidationParameters = new TokenValidationParameters()
                 {
-                    /* ... */
+                    ValidateIssuer = true,
+                    ValidateAudience = true,
+                    ValidateLifetime = true,
+                    ValidateIssuerSigningKey = true,
+                    ValidIssuer = validIssuer,
+                    ValidAudience = validAudience,
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret))
                 };
             });
     }
