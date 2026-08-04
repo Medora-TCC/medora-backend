@@ -5,6 +5,7 @@
     <File Path="compose/docker-compose.yaml" />
     <File Path="compose/haproxy.cfg" />
   </Folder>
+  <Project Path="Medora.Api.Tests/Medora.Api.Tests.csproj" />
   <Project Path="Medora.Api/Medora.Api.csproj" />
   <Project Path="Medora.Application/Medora.Application.csproj" Id="09a0ebfc-a92b-4bd4-8542-44ca33e58b0e" />
   <Project Path="Medora.Domain/Medora.Domain.csproj" Id="75988b0f-a6ba-474c-ab86-57353f8bb585" />
