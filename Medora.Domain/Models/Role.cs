@@ -10,7 +10,7 @@ public class Role : IAuditable, ISoftDeletable
     public long Id { get; private set; }
 
     public string Name { get; private set; } = string.Empty;
-
+  
     public void SetRoleName(string name)
     {
         if (string.IsNullOrWhiteSpace(name))

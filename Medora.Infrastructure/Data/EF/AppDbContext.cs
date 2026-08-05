@@ -7,6 +7,8 @@ namespace Medora.Infrastructure.Data.EF;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
 {
+
+    public DbSet<Address> Addresses { get; set; }
     public DbSet<Appointment> Appointments { get; set; }
     
     public DbSet<AuditLog> AuditLogs { get; set; }
@@ -48,8 +50,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users { get; set; }
     
     public DbSet<UserConsent> UserConsents { get; set; }
-    public DbSet<UserRole> UserRoles { get; set; }
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

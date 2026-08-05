@@ -9,6 +9,9 @@ public class User : IAuditable, ISoftDeletable
 {
     public Guid Id { get; private set; } = Guid.NewGuid();
 
+    public long RoleId { get; private set; }
+    public Role Role { get; private set; } = null!;
+
     public string Email { get; set; } = string.Empty;
 
     public string HashedPassword { get; set; } = string.Empty;

@@ -28,6 +28,5 @@ public class UserConsentConfiguration : IEntityTypeConfiguration<UserConsent>
             .WithMany()
             .HasForeignKey(uc => uc.TermId)
             .OnDelete(DeleteBehavior.Restrict);
-
     }
 }
