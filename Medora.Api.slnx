@@ -4,6 +4,7 @@
     <File Path="compose/.env" />
     <File Path="compose/docker-compose.yaml" />
     <File Path="compose/haproxy.cfg" />
+    <File Path="README.md" />
   </Folder>
   <Project Path="Medora.Api.Tests/Medora.Api.Tests.csproj" />
   <Project Path="Medora.Api/Medora.Api.csproj" />

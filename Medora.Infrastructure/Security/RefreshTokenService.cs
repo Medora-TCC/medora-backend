@@ -1,5 +1,6 @@
 ﻿using System.Text.Json;
 using Medora.Application.Interfaces.Security;
+using Medora.Infrastructure.Security.Models;
 using Microsoft.Extensions.Configuration;
 using StackExchange.Redis;
 
@@ -18,9 +19,8 @@ public class RefreshTokenService(IConnectionMultiplexer redis, IConfiguration co
         var tokenId = Guid.NewGuid().ToString();
         var key = Key(userId, tokenId);
 
-        // TODO: Verificar necessidade de adição de um DTO específico
         var payload = JsonSerializer.Serialize(
-            new { userId, exp = DateTime.UtcNow.Add(Ttl) });
+            new RefreshTokenPayload(userId, DateTime.UtcNow.Add(Ttl)));
 
         await _redisDb.StringSetAsync(key, payload, Ttl, When.NotExists);
 

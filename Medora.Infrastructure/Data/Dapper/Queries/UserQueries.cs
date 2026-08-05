@@ -14,24 +14,25 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         const string sql = """
                            SELECT u."Id", 
                            u."Email", 
-                           u."HashedPassword"
+                           u."HashedPassword",
+                           r."Name"
                            FROM "Users" u
+                           INNER JOIN "Roles" r ON u."RoleId" = r."Id"
                            WHERE u."Email" = @Email
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<UserCredentialsQuery>(sql, new { Email = email });
     }
-
-    // TODO: verificar sobre unicidade de Role por usuário ou planejar uma forma de retornar a role correta dependendo da origem da requisição (mobile/web)
-    public async Task<UserRolesQuery?> GetUserRoles(string userId)
+    
+    public async Task<UserRolesQuery?> GetUserRole(string userId)
     {
         using  var connection = connectionFactory.CreateConnection();
 
         const string sql = """
                            SELECT r."Name" as RoleName
-                           FROM "UserRoles" ur
-                           INNER JOIN "Roles" r ON ur."RoleId" = r."Id"
-                           WHERE ur."UserId" = @UserId
+                           FROM "Users" u
+                           INNER JOIN "Roles" r ON u."RoleId" = r."Id"
+                           WHERE u."UserId" = @UserId
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<UserRolesQuery>(sql, new { UserId = userId });

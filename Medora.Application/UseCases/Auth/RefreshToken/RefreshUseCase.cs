@@ -13,7 +13,7 @@ public class RefreshUseCase(IRefreshTokenService refreshTokenService, IJwtServic
         {
             throw new UnauthorizedAccessException();
         }
-        var userRole = await userQueries.GetUserRoles(input.UserId);
+        var userRole = await userQueries.GetUserRole(input.UserId);
         
         var accessToken = jwtService.GenerateAccessToken(input.UserId, userRole?.RoleName!);
 
