@@ -1,4 +1,4 @@
-﻿using Medora.Application.Interfaces.Security;
+﻿using Medora.Application.Interfaces.Services.Security;
 using Sodium;
 
 namespace Medora.Infrastructure.Security;

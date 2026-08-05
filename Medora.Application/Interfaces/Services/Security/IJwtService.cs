@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
 
-namespace Medora.Application.Interfaces.Security;
+namespace Medora.Application.Interfaces.Services.Security;
 
 public interface IJwtService
 {

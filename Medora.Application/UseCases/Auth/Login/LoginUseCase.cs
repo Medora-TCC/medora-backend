@@ -1,5 +1,5 @@
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Security;
 
 namespace Medora.Application.UseCases.Auth.Login;
 

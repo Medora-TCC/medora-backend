@@ -1,5 +1,5 @@
 ﻿using System.Text.Json;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Security.Models;
 using Microsoft.Extensions.Configuration;
 using StackExchange.Redis;
