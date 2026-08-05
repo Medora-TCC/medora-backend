@@ -20,8 +20,6 @@ public class ProfessionalRegistration : IAuditable, ISoftDeletable
 
     public string CouncilState { get; private set; } = string.Empty;
 
-    public string CboCode { get; private set; } = string.Empty;
-
     public void SetRegistration(
         CouncilType councilType,
         string councilNumber,
@@ -40,7 +38,6 @@ public class ProfessionalRegistration : IAuditable, ISoftDeletable
         CouncilType = councilType;
         CouncilNumber = councilNumber.Trim();
         CouncilState = councilState.Trim().ToUpper();
-        CboCode = cboCode.Trim();
     }
 
     public DateTime CreatedAt { get; set; }
