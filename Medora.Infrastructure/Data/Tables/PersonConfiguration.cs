@@ -26,7 +26,7 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
             .HasMaxLength(200);
 
         builder.Property(p => p.IsMotherUnknown)
-            .IsRequired();
+            .IsRequired(false);
 
         builder.Property(p => p.MothersName)
             .HasMaxLength(200);
@@ -41,7 +41,7 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
             .HasMaxLength(20);
 
         builder.Property(p => p.Gender)
-            .IsRequired()
+            .IsRequired(false)
             .HasMaxLength(150);
 
         builder.Property(p => p.Race)
@@ -53,7 +53,7 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
             .HasMaxLength(150);
 
         builder.Property(p => p.BirthState)
-            .IsRequired()
+            .IsRequired(false)
             .HasColumnType("char(2)");
 
         builder.Property(p => p.Phone)
