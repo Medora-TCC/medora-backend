@@ -14,7 +14,7 @@ public class LoginUseCase(IJwtService jwtService, IRefreshTokenService refreshTo
             throw new UnauthorizedAccessException();
         }
 
-        var role = await userQueries.GetUserRoles(credentials.Id);
+        var role = await userQueries.GetUserRole(credentials.Id);
 
         var accessToken = jwtService.GenerateAccessToken(credentials.Id, role?.RoleName!);
         var refreshToken = await refreshTokenService.CreateAsync(credentials.Id);
