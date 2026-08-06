@@ -5,8 +5,8 @@ namespace Medora.Application.UseCases.Communications;
 
 public class SendEmailUseCase(IEmailService emailService)
 {
-    public async Task SendEmail(SendEmailMessage message)
+    public async Task SendEmail(SendEmailMessage data)
     {
-        await emailService.SendEmailAsync(message);
+        await emailService.SendEmailAsync(data);
     }
 }

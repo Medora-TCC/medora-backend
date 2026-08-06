@@ -4,5 +4,5 @@ namespace Medora.Application.Interfaces.Services.Communication;
 
 public interface IEmailService
 {
-    Task<bool> SendEmailAsync(SendEmailMessage message);
+    Task<bool> SendEmailAsync(SendEmailMessage data);
 }
