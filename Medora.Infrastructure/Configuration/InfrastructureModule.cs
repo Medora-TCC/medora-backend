@@ -48,7 +48,7 @@ public static class InfrastructureModule
 
         // Dapper
         services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));
-        
+
         // Queries
         services.AddScoped<IUserQueries, UserQueries>();
 
@@ -75,7 +75,9 @@ public static class InfrastructureModule
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IHashService, HashService>();
-        
+
+        services.AddScoped<IEmailService, MailPitEmailService>();
+
         // Publisher
         services.AddScoped<IMessageBus, RabbitMqPublisher>();
     }

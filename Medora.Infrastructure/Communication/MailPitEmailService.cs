@@ -5,14 +5,14 @@ using MimeKit;
 
 namespace Medora.Infrastructure.Communication;
 
-public class EmailService : IEmailService
+public class MailPitEmailService : IEmailService
 {
     private const string Host = "localhost";
     private const int Port = 10008;
     private const string Username = "";
     private const string Password = "";
     
-    internal async Task<bool> SendAsync(MimeMessage message)
+    private async Task<bool> SendAsync(MimeMessage message)
     {
         using var smtp = new SmtpClient();
         
