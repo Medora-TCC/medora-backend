@@ -1,0 +1,16 @@
+﻿using Medora.Application.Interfaces.Data.EF;
+using Medora.Domain.Models;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Medora.Infrastructure.Data.EF.Repositories;
+
+internal class PersonRepository(AppDbContext context) : IPersonRepository
+{
+    public async Task Register(Person person)
+    {
+        await context.AddAsync(person);
+    }
+
+}

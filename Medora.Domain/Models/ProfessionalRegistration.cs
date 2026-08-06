@@ -23,14 +23,10 @@ public class ProfessionalRegistration : IAuditable, ISoftDeletable
     public void SetRegistration(
         CouncilType councilType,
         string councilNumber,
-        string councilState,
-        string cboCode)
+        string councilState)
     {
         if (string.IsNullOrEmpty(councilNumber) || string.IsNullOrEmpty(councilState))
             throw new ArgumentException("Council number, and state cannot be null or empty.");
-
-        if (string.IsNullOrWhiteSpace(cboCode))
-            throw new ArgumentException("The CBO code is required for professional practice.");
 
         if (councilState.Length is not 2)
             throw new ArgumentException("The council state must be a valid two-letter abbreviation.");
