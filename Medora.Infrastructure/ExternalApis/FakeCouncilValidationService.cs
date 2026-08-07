@@ -1,0 +1,70 @@
+﻿using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.UseCases.Doctors.Register;
+using Medora.Domain.Models;
+using MongoDB.Bson;
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Text.Json;
+
+namespace Medora.Infrastructure.ExternalApis;
+
+public class FakeCouncilValidationService : ICouncilValidationService
+{
+    public async Task<CrmRqeResponse> ValidateCrmAndRqeAsync(string inscription, string name, string uf)
+    {
+        await Task.Delay(500);
+
+        var multipleRqesJson = @"
+                {
+                  ""code"": 200,
+                  ""data"": [
+                    {
+                      ""nome"": ""Roberto Silva Medora"",
+                      ""inscricao"": ""12345"",
+                      ""inscricao_tipo"": ""Principal"",
+                      ""primeira_inscricao_uf_data"": ""SP"",
+                      ""outras_inscricoes"": ""PR - 54321; SC - 98765"",
+                      ""situacao"": ""Regular"",
+                      ""especialidade_lista"": [
+                        ""CARDIOLOGIA - RQE Nº: 8888"",
+                        ""CLÍNICA MÉDICA - RQE Nº: 9999"",
+                        ""MEDICINA INTENSIVA - RQE Nº: 7777""
+                      ]
+                    }
+                  ]
+                }";
+
+        var cfmResponse = JsonSerializer.Deserialize<CfmApiResponse>(multipleRqesJson);
+        var data = cfmResponse!.Data.FirstOrDefault();
+
+        return TreatedJsonCrmRqe(data!);
+    }
+
+    private CrmRqeResponse TreatedJsonCrmRqe(CfmDoctorData data)
+    {
+        var specialties = data.Specialties![0]!.Split(",");
+        List<string> rqes = new List<string>();
+        foreach (var specialty in specialties)
+        {
+            if (string.IsNullOrEmpty(specialty))
+                return null!;
+
+            specialty.Replace("- RQE Nº: ", ";");
+
+            rqes.Add(specialty);
+        }
+        var inscriptions = data.OthersInscriptions!.Split(";");
+        List<string> crms = new List<string>();
+        foreach (var inscription in inscriptions)
+        {
+            if (string.IsNullOrEmpty(inscription))
+                return null!;
+
+            crms.Add(inscription);
+        }
+        bool isValid = data.Situation == "Regular" ? true : false;
+
+        return new CrmRqeResponse(crms.AsEnumerable(), rqes.AsEnumerable(), isValid);
+    }
+}
