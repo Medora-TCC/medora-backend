@@ -35,9 +35,9 @@ public static class ApiModule
                 {
                     OnMessageReceived = context =>
                     {
-                        if (context.Request.Cookies.ContainsKey("mfa_auth"))
+                        if (context.Request.Cookies.ContainsKey("mfa-auth"))
                         {
-                            context.Token = context.Request.Cookies["mfa_auth"];
+                            context.Token = context.Request.Cookies["mfa-auth"];
                         }
                         return Task.CompletedTask;
                     }

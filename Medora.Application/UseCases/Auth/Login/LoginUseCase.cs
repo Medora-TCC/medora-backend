@@ -5,7 +5,7 @@ namespace Medora.Application.UseCases.Auth.Login;
 
 public class LoginUseCase(IJwtService jwtService, IRefreshTokenService refreshTokenService, IHashService hashService, IUserQueries userQueries)
 {
-    public async Task<(LoginOutput?, string?)> Login(LoginInput input, string pc)
+    public async Task<(LoginOutput?, string?)> Login(LoginInput input, string? deviceId)
     {
         var credentials = await userQueries.GetUserCredentials(input.Email) ?? throw new UnauthorizedAccessException();
 

@@ -19,7 +19,7 @@ public class AuthController(
 {
     private void WriteRefreshTokenCookie(string tokenId)
     {
-        Response.Cookies.Append("refreshToken", tokenId, new CookieOptions
+        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
@@ -31,7 +31,7 @@ public class AuthController(
 
     private void WriteMfaTokenCookie(string token)
     {
-        Response.Cookies.Append("mfa_auth", token, new CookieOptions
+        Response.Cookies.Append("mfa-auth", token, new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
@@ -42,14 +42,16 @@ public class AuthController(
 
     private void DeleteRefreshTokenCookie()
     {
-        Response.Cookies.Delete("refreshToken");
+        Response.Cookies.Delete("refresh-token");
     }
 
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginInput loginInput)
     {
-        var (output, mfaToken) = await loginUseCase.Login(loginInput);
+        Request.Cookies.TryGetValue("trusted-device-id", out var deviceId);
+
+        var (output, mfaToken) = await loginUseCase.Login(loginInput, deviceId);
 
         if (mfaToken != null)
         {
@@ -66,11 +68,11 @@ public class AuthController(
     [HttpPost("refresh")]
     public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshInput input)
     {
-        Request.Cookies.TryGetValue("refreshToken", out var token);
+        Request.Cookies.TryGetValue("refresh-token", out var token);
 
-        if (token == null) throw new UnauthorizedAccessException();
+        if (token == null && input.RefreshToken == null) throw new UnauthorizedAccessException();
 
-        var output = await refreshUseCase.Refresh(input, token);
+        var output = await refreshUseCase.Refresh(input, token ?? input.RefreshToken!);
 
         return Ok(output);
     }
