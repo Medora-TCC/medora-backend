@@ -11,12 +11,11 @@ public class MailPitEmailService : IEmailService
 {
     private const string Host = "localhost";
     private const int Port = 10008;
-    private const string Username = "";
-    private const string Password = "";
 
     public async Task<bool> SendEmailAsync(SendEmailMessage data)
     {
-        var templatePath = Path.Combine(Directory.GetCurrentDirectory(), "Templates", $"{data.TemplateName}.html");
+        var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+        var templatePath = Path.Combine(baseDir, "Templates", $"{data.TemplateName}.html");
 
         if (!File.Exists(templatePath))
             throw new FileNotFoundException($"Template {data.TemplateName} não encontrado.");
@@ -43,7 +42,6 @@ public class MailPitEmailService : IEmailService
         using var smtp = new SmtpClient();
 
         await smtp.ConnectAsync(Host, Port, SecureSocketOptions.None);
-        await smtp.AuthenticateAsync(Username, Password);
 
         await smtp.SendAsync(message);
         await smtp.DisconnectAsync(true);

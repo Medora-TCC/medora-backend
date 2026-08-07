@@ -30,6 +30,18 @@ public static class ApiModule
                     ValidAudience = validAudience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret))
                 };
+                
+                options.Events = new JwtBearerEvents
+                {
+                    OnMessageReceived = context =>
+                    {
+                        if (context.Request.Cookies.ContainsKey("mfa_auth"))
+                        {
+                            context.Token = context.Request.Cookies["mfa_auth"];
+                        }
+                        return Task.CompletedTask;
+                    }
+                };
             });
     }
 }
