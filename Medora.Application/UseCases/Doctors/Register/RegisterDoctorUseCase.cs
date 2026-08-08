@@ -17,6 +17,7 @@ public class RegisterDoctorUseCase(
     IPersonRepository personRepository,
     IDoctorRepository doctorRepository,
     IProfessionalRegistrationRepository professionalRegRepository,
+    ISpecialtyQueries specialtyQueries,
     IRqeDoctorsRepository rqeDoctorsRepository,
     IHashService hashService)
 {
@@ -28,8 +29,6 @@ public class RegisterDoctorUseCase(
         if (await userQueries.GetUserCredentials(dto.Email) is not null)
             throw new AccessViolationException("Usuário já cadastrado, " +
                 "por favor logue em sua conta ou tente com outro Email");
-
-        // TODO: Validar CRM e rqe no começo pra ter maior desempenho
 
         var crmRqes = await councilValidation.ValidateCrmAndRqeAsync(
             dto.Crm.Trim(),
@@ -48,6 +47,9 @@ public class RegisterDoctorUseCase(
 
         await userRepository.Register(user);
         var birth = DateOnly.FromDateTime(dto.BirthDate);
+        
+        
+
         var person = new Person
         {
             FullName = dto.FullName,
@@ -57,7 +59,26 @@ public class RegisterDoctorUseCase(
             Phone = dto.Phone
         };
 
-        person.SetIdentity(dto.Cpf, dto.Nationality, null);
+        if (dto.Nationality is not "BR")
+        {
+            Foreigner foreigner = new Foreigner
+            {
+                PersonId = person.Id,
+                BirthCountry = dto.Foreigner.BirthCountry,
+            };
+
+            foreigner.SetPassportDetails(
+                dto.Foreigner.PassportNumber,
+                dto.Foreigner.PassportIssuerCountry,
+                dto.Foreigner.PassportIssueDate,
+                dto.Foreigner.PassportExpirationDate
+                );
+            
+            person.SetIdentity(dto.Cpf, dto.Nationality, foreigner);
+        }else
+        {
+            person.SetIdentity(dto.Cpf, dto.Nationality, null);
+        }
         await personRepository.Register(person);
 
         var doctor = new Doctor
@@ -73,6 +94,38 @@ public class RegisterDoctorUseCase(
         professionalRegistration.DoctorId = doctor.Id;
 
         await professionalRegRepository.Register(professionalRegistration);
+
+        foreach (var crm in crmRqes.Crms)
+        {
+            var crmSplited = crm.Split("-");
+
+            string crmState = crmSplited[0].Trim();
+            string crmNumber = crmSplited[1].Trim();
+            professionalRegistration.SetRegistration(CouncilType.CRM, crmNumber, crmState);
+        }
+
+        var specialtyNames = crmRqes.Rqes.Select(r => r.Split(";")[0].Trim()).ToList();
+
+        var specialtiesMap = await specialtyQueries.GetSpecialtiesIdsByNames(specialtyNames);
+
+        foreach (var rqe in crmRqes.Rqes)
+        {
+            var rqesSplited = rqe.Split(";");
+            string specialtyName = rqesSplited[0].Trim();
+            string rqeNumber = rqesSplited[1].Trim();
+
+            if (specialtiesMap.TryGetValue(specialtyName, out long specialtyId))
+            {
+                var rqeDoctor = new RqeDoctor { SpecialtyId = specialtyId };
+                rqeDoctor.SetRqeCode(rqeNumber);
+
+                doctor.RqeDoctors.Add(rqeDoctor);
+            }
+            else
+            {
+                
+            }
+        }
 
     }
 }
