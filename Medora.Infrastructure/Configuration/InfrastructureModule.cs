@@ -76,6 +76,7 @@ public static class InfrastructureModule
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IHashService, HashService>();
+        services.AddScoped<ITrustedDeviceService, TrustedDeviceService>();
 
         services.AddScoped<IEmailService, MailPitEmailService>();
 
