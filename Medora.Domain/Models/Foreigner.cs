@@ -12,13 +12,13 @@ public class Foreigner : IAuditable, ISoftDeletable
 
     public Person Person { get; set; } = null!;
 
-    public string BirthCountry { get; set; } = string.Empty;
+    public required string BirthCountry { get; set; }
 
     public DateOnly? NaturalizationDate { get; set; }
 
-    public string PassportNumber { get; private set; } = string.Empty;
+    public string? PassportNumber { get; private set; }
 
-    public string PassportIssuerCountry { get; private set; } = string.Empty;
+    public string? PassportIssuerCountry { get; private set; }
 
     public DateOnly PassportIssueDate { get; private set; }
 

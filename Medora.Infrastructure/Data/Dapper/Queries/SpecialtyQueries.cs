@@ -10,14 +10,17 @@ namespace Medora.Infrastructure.Data.Dapper.Queries;
 
 public class SpecialtyQueries(ISqlConnectionFactory connectionFactory) : ISpecialtyQueries
 {
-    public async Task<long> GetSpecialtyIdByName(string name)
+    private record SpecialtyMappingDto(long Id, string Name);
+    public async Task<IDictionary<string, long>> GetSpecialtiesIdsByNames(IEnumerable<string> names)
     {
         using var connection = connectionFactory.CreateConnection();
 
+        const string sql = @"
+            SELECT ""Id"", ""Name"" 
+            FROM ""Specialties"" 
+            WHERE ""Name"" = ANY(@Names)";
 
-        const string sql = $"SELECT \"{nameof(Specialty.Id)}\" " +
-            $"FROM \"Specialties\"  WHERE $\"{nameof(Specialty.Name)} = @Name";
-        
-        return await connection.QueryFirstAsync<long>(sql, new {Name = name});
+        var results = await connection.QueryAsync<SpecialtyMappingDto>(sql, new { Names = names.ToArray() });
+        return results.ToDictionary(x => x.Name, x => x.Id);
     }
 }

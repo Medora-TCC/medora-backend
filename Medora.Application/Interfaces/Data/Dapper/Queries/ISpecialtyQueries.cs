@@ -7,5 +7,5 @@ namespace Medora.Application.Interfaces.Data.Dapper.Queries;
 
 public interface ISpecialtyQueries
 {
-    Task<long> GetSpecialtyIdByName(string name);
+    Task<IDictionary<string, long>> GetSpecialtiesIdsByNames(IEnumerable<string> names);
 }
