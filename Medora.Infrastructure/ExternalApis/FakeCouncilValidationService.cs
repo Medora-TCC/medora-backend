@@ -1,5 +1,5 @@
 ﻿using Medora.Application.Interfaces.ExternalApis;
-using Medora.Application.UseCases.Doctors.Register;
+using Medora.Application.UseCases.Doctors.Register.CrmRqeData;
 using Medora.Domain.Models;
 using MongoDB.Bson;
 using System;

@@ -1,4 +1,4 @@
-﻿using Medora.Application.UseCases.Doctors.Register;
+﻿using Medora.Application.UseCases.Doctors.Register.CrmRqeData;
 using System;
 using System.Collections.Generic;
 using System.Text;

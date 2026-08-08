@@ -2,6 +2,7 @@
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Security;
+using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using System;

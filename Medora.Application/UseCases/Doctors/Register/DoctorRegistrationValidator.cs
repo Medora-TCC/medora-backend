@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using System;
 using System.Collections.Generic;
 using System.Text;

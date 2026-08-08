@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.Json.Serialization;
 
-namespace Medora.Application.UseCases.Doctors.Register;
+namespace Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 
 public record DoctorRegistration
 {

@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace Medora.Application.UseCases.Doctors.Register;
+namespace Medora.Application.UseCases.Doctors.Register.CrmRqeData;
 
 public record CrmRqeResponse(
     IEnumerable<string> Crms,
