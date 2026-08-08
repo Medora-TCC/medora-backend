@@ -1,4 +1,5 @@
 ﻿using Medora.Domain.Enums;
+using Medora.Domain.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -28,4 +29,6 @@ public record DoctorRegistration
     public required string RqeNumber { get; init; }
     public required string Crm { get; init; }
     public required string CrmState { get; init; }
+
+    public GetForeigner Foreigner { get; init; } = null!;
 }
