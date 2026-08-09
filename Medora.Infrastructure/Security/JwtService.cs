@@ -1,7 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using JwtRegisteredClaimNames = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames;
@@ -25,6 +25,27 @@ public class JwtService(IConfiguration config) : IJwtService
             new Claim(ClaimTypes.NameIdentifier, userId),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim(ClaimTypes.Role, role)
+        };
+        
+        var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes), signingCredentials: creds);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+
+    public string GenerateMfaIntermediateToken(string userId)
+    {
+        var secret = config["Jwt:Secret"]!;
+        var issuer = config["Jwt:Issuer"]!;
+        var audience = config["Jwt:Audience"]!;
+        var expMinutes = 10;
+        
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, userId),
+            new Claim("MfaScope", "Intermediate"),
         };
         
         var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes), signingCredentials: creds);

@@ -1,7 +1,10 @@
 ﻿using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Communication;
+using Medora.Application.Interfaces.Services.Security;
+using Medora.Infrastructure.Communication;
+using Medora.Infrastructure.Communication.Email;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
@@ -46,7 +49,7 @@ public static class InfrastructureModule
 
         // Dapper
         services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));
-        
+
         // Queries
         services.AddScoped<IUserQueries, UserQueries>();
 
@@ -73,5 +76,11 @@ public static class InfrastructureModule
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IHashService, HashService>();
+        services.AddScoped<ITrustedDeviceService, TrustedDeviceService>();
+
+        services.AddScoped<IEmailService, MailPitEmailService>();
+
+        // Publisher
+        services.AddScoped<IMessageBus, RabbitMqPublisher>();
     }
 }

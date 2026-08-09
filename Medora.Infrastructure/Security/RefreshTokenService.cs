@@ -1,5 +1,5 @@
 ﻿using System.Text.Json;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Security.Models;
 using Microsoft.Extensions.Configuration;
 using StackExchange.Redis;
@@ -49,9 +49,25 @@ public class RefreshTokenService(IConnectionMultiplexer redis, IConfiguration co
 
     public async Task RevokeAllAsync(string userId)
     {
-        var keys = _redisSrv.Keys(pattern: $"refresh:{userId}:*").ToArray();
-        if (keys.Length > 0)
-            await _redisDb.KeyDeleteAsync(keys);
+        var pattern = $"refresh:{userId}:*";
+        var batchSize = 100;
+        var batch = new List<RedisKey>(batchSize);
+
+        await foreach (var key in _redisSrv.KeysAsync(pattern: pattern))
+        {
+            batch.Add(key);
+
+            if (batch.Count >= batchSize)
+            {
+                await _redisDb.KeyDeleteAsync([.. batch]);
+                batch.Clear();
+            }
+        }
+        
+        if (batch.Count > 0)
+        {
+            await _redisDb.KeyDeleteAsync(batch.ToArray());
+        }
     }
 
     private static string Key(string userId, string tokenId)

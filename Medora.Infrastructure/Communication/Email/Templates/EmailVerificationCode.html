@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seu código de verificação</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        table {
+            border-collapse: collapse;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        .header {
+            background-color: #4F46E5; /* Cor principal da sua marca */
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            color: #ffffff;
+            margin: 0;
+            font-size: 24px;
+        }
+        .body-content {
+            padding: 40px 30px;
+            color: #333333;
+            line-height: 1.6;
+        }
+        .body-content h2 {
+            font-size: 20px;
+            color: #111827;
+            margin-top: 0;
+        }
+        .code-container {
+            text-align: center;
+            margin: 35px 0;
+        }
+        .code-display {
+            display: inline-block;
+            font-size: 36px;
+            font-weight: bold;
+            letter-spacing: 8px; /* Espaçamento para facilitar a leitura */
+            color: #4F46E5;
+            background-color: #EEF2FF; /* Fundo suave combinando com a cor principal */
+            padding: 20px 30px;
+            border-radius: 8px;
+            border: 1px solid #C7D2FE;
+        }
+        .footer {
+            background-color: #f9fafb;
+            padding: 20px 30px;
+            text-align: center;
+            font-size: 13px;
+            color: #6B7280;
+            border-top: 1px solid #e5e7eb;
+        }
+        .footer a {
+            color: #4F46E5;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f4f7f6;">
+        <tr>
+            <td align="center">
+                <div class="container">
+                    <div class="header">
+                        <h1>{{ app_name }}</h1>
+                    </div>
+                    
+                    <div class="body-content">
+                        <h2>Olá, {{ user.first_name }},</h2>
+
+                        {{ if action_type == "signup" }}
+                        <p>Obrigado por criar uma conta no <strong>{{ app_name }}</strong>. Para concluir seu cadastro e ativar sua conta, insira o código de verificação abaixo:</p>
+
+                        {{ else if action_type == "mfa" }}
+                        <p>Detectamos uma tentativa de login na sua conta do <strong>{{ app_name }}</strong>. Para confirmar que é realmente você, insira o código de verificação abaixo:</p>
+
+                        {{ else if action_type == "password_reset" }}
+                        <p>Recebemos um pedido para redefinir a sua senha no <strong>{{ app_name }}</strong>. Insira o código de verificação abaixo para continuar:</p>
+
+                        {{ else }}
+                        <p>Use o código de verificação abaixo para confirmar sua solicitação no <strong>{{ app_name }}</strong>:</p>
+                        {{ end }}
+                        
+                        <div class="code-container">
+                            <div class="code-display">{{ verification_code }}</div>
+                        </div>
+                        
+                        <p>Este código é válido por <strong>{{ expiration_time_minutes }} minutos</strong>. Não compartilhe este código com ninguém.</p>
+                        
+                        <p>Se você não solicitou este código ou não se cadastrou no {{ app_name }}, pode ignorar este email com segurança.</p>
+                    </div>
+                    
+                    <div class="footer">
+                        <p>Precisa de ajuda? Entre em contato com o nosso suporte através do email <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+                        <p>&copy; {{ date.now.year }} {{ app_name }}. Todos os direitos reservados.</p>
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

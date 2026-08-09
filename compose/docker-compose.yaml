@@ -48,7 +48,7 @@ services:
     networks:
       - medora-network
   
-  # Réplicas de leitura
+  # Réplica de leitura 1
   postgres-replica-1:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_replica_1
@@ -74,6 +74,7 @@ services:
     networks:
       - medora-network
   
+  # PgBouncer replica 1
   pgbouncer-replica-1:
     image: edoburu/pgbouncer:latest
     container_name: medora_pgbouncer_replica_1
@@ -93,6 +94,7 @@ services:
     networks:
       - medora-network
     
+    # Replica 2
   postgres-replica-2:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_replica_2
@@ -118,6 +120,7 @@ services:
     networks:
       - medora-network
 
+  #PgBouncer replica 2
   pgbouncer-replica-2:
     image: edoburu/pgbouncer:latest
     container_name: medora_pgbouncer_replica_2
@@ -137,6 +140,7 @@ services:
     networks:
       - medora-network
     
+  # Load balancer do DB
   haproxy-lb-db:
     image: haproxy:2.9-alpine
     container_name: medora_haproxy_lb_db
@@ -157,6 +161,7 @@ services:
     networks:
       - medora-network
 
+  # Cache redis
   redis:
     image: redis:7-alpine
     container_name: medora_redis_cache
@@ -175,6 +180,7 @@ services:
     networks:
       - medora-network
     
+  # Mensageria RabbitMQ
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: medora_rabbitmq_broker
@@ -197,10 +203,12 @@ services:
     networks:
       - medora-network
     
+    
+  # MongoDB  
   mongodb:
     image: mongo:latest
     container_name: medora_mongodb_db
-    restart: on-failure
+    restart: on-failure:5
     env_file: .env
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
@@ -217,7 +225,18 @@ services:
       start_period: 20s
     networks:
       - medora-network
-    
+  
+  # Servidor SMTP fake
+  mailtpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    restart: on-failure:5
+    ports:
+      - "10008:1025" # Porta que recebe os emails
+      - "10009:8025" # Interface web
+    environment:
+      MP_MAP_MESSAGES: 500
+
 networks:
   medora-network:
     driver: bridge
