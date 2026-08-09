@@ -1,21 +1,36 @@
-﻿using Medora.Application.Interfaces.Services.Security;
+﻿using System.Security.Cryptography;
+using Medora.Application.Interfaces.Services.Security;
 using StackExchange.Redis;
 
 namespace Medora.Infrastructure.Security;
 
-public class TrustedDeviceService(IConnectionMultiplexer redis) : ITrustedDeviceService
+public class TrustedDeviceService(IConnectionMultiplexer redis, IHashService hashService) : ITrustedDeviceService
 {
     private readonly IDatabase _redisDb = redis.GetDatabase();
     private readonly IServer _redisSrv = redis.GetServer(redis.GetEndPoints().First());
 
-    public Task<string> TrustDeviceAsync(string userId)
+    public async Task<string> TrustDeviceAsync(string userId)
     {
-        throw new NotImplementedException();
+        var randomBytes = new byte[32];
+        
+        using var rng = RandomNumberGenerator.Create();
+        rng.GetBytes(randomBytes);
+        
+        var deviceToken = Convert.ToHexString(randomBytes);
+        var hashedToken = hashService.HashString(deviceToken);
+        var key = Key(userId, hashedToken);
+
+        await _redisDb.StringSetAsync(key, "", TimeSpan.FromDays(7), When.NotExists);
+
+        return deviceToken;
     }
 
-    public Task<bool> VerifyTrustedDeviceAsync(string userId, string token)
+    public async Task<bool> VerifyTrustedDeviceAsync(string userId, string token)
     {
-        throw new NotImplementedException();
+        var hashedToken = hashService.HashString(token);
+        var key = Key(userId, hashedToken);
+        
+        return await _redisDb.KeyExpireAsync(key, TimeSpan.FromDays(7));
     }
 
     public async Task RevokeAllAsync(string userId)

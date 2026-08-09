@@ -10,5 +10,5 @@ namespace Medora.Api.Controllers;
 [Route("api/mfa")]
 public class MfaController : ControllerBase
 {
-    
+
 }
