@@ -1,7 +1,7 @@
 using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.UseCases.Auth.Queries;
+using Medora.Application.UseCases.Auth.QueryResult;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
