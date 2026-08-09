@@ -1,4 +1,5 @@
-﻿using Medora.Application.Interfaces.Onboarding;
+﻿using Medora.Application.UseCases.Doctors.Register;
+using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Medora.Api.Controllers;
@@ -7,15 +8,15 @@ namespace Medora.Api.Controllers;
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
 public class DoctorController(
-    IDoctorService doctorService): ControllerBase
+    RegisterDoctorUseCase registerDoctor): ControllerBase
 {
 
-    //[ProducesResponseType(typeof(DoctorSummaryDto), StatusCodes.Status200OK)]
-    //public async Task<IActionResult> RegisterDoctor([FromBody] DoctorRegistration dto)
-    //{
+    [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RegisterDoctor([FromBody] DoctorRegistration dto)
+    {
 
-    //    doctorService.Register(dto);
-        
-    //    return Ok("Doctor Registered successful");
-    //}
+        await registerDoctor.Register(dto);
+
+        return Ok("Doctor Registered successful");
+    }
 }
