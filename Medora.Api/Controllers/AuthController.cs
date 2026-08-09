@@ -56,7 +56,7 @@ public class AuthController(
         if (mfaToken != null)
         {
             WriteMfaTokenCookie(mfaToken);
-            return Accepted();
+            return Accepted(mfaToken);
         }
 
         WriteRefreshTokenCookie(output!.RefreshToken);
