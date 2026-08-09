@@ -14,15 +14,10 @@ namespace Medora.Application.UseCases.Doctors.Register;
 public class RegisterDoctorUseCase(
     IUserQueries userQueries,
     ICouncilValidationService councilValidation,
-    IUserRepository userRepository,
-    IPersonRepository personRepository,
     IDoctorRepository doctorRepository,
-    IProfessionalRegistrationRepository professionalRegRepository,
     ISpecialtyQueries specialtyQueries,
-    IRqeDoctorsRepository rqeDoctorsRepository,
     IHashService hashService)
 {
-    private static readonly HttpClient client = new HttpClient();
 
     public async Task Register(DoctorRegistration dto)
     {
@@ -46,10 +41,7 @@ public class RegisterDoctorUseCase(
             IsEmailVerified = false
         };
 
-        await userRepository.Register(user);
         var birth = DateOnly.FromDateTime(dto.BirthDate);
-        
-        
 
         var person = new Person
         {
@@ -57,7 +49,8 @@ public class RegisterDoctorUseCase(
             BirthDate = DateOnly.FromDateTime(dto.BirthDate),
             Sex = dto.Sex,
             Race = dto.Race,
-            Phone = dto.Phone
+            Phone = dto.Phone,
+            User = user,
         };
 
         if (dto.Nationality is not "BR")
@@ -80,30 +73,42 @@ public class RegisterDoctorUseCase(
         {
             person.SetIdentity(dto.Cpf, dto.Nationality, null);
         }
-        await personRepository.Register(person);
 
         var doctor = new Doctor
         {
             PersonId = person.Id,
+            Person = person,
+            RqeDoctors = new List<RqeDoctor>()
         };
 
-        await doctorRepository.Register(doctor);
-
         var professionalRegistration = new ProfessionalRegistration();
-
+        List<ProfessionalRegistration> professionalRegistrations = new List<ProfessionalRegistration>();
+        
         professionalRegistration.SetRegistration(CouncilType.CRM, dto.Crm, dto.CrmState);
         professionalRegistration.DoctorId = doctor.Id;
 
-        await professionalRegRepository.Register(professionalRegistration);
-
+        professionalRegistrations.Add(professionalRegistration);
         foreach (var crm in crmRqes.Crms)
         {
             var crmSplited = crm.Split("-");
 
             string crmState = crmSplited[0].Trim();
             string crmNumber = crmSplited[1].Trim();
+            
+            professionalRegistration = new ProfessionalRegistration
+            {
+                DoctorId = doctor.Id,
+            };
+
             professionalRegistration.SetRegistration(CouncilType.CRM, crmNumber, crmState);
+            professionalRegistrations.Add(professionalRegistration);
+
         }
+
+        doctor.ProfessionalRegistration = professionalRegistrations;
+
+        await doctorRepository.Register(doctor);
+
 
         var specialtyNames = crmRqes.Rqes.Select(r => r.Split(";")[0].Trim()).ToList();
 
@@ -121,10 +126,13 @@ public class RegisterDoctorUseCase(
                 rqeDoctor.SetRqeCode(rqeNumber);
 
                 doctor.RqeDoctors.Add(rqeDoctor);
+                doctor.Status = DoctorStatus.Approved;
             }
             else
             {
-                
+                //TODO: NAO APROVADO, COLCOAR COMO PEDING e adicionar no logs para o admin aprovar manualmente, caso seja falha do cfm
+
+                doctor.Status = DoctorStatus.Pending;
             }
         }
 
