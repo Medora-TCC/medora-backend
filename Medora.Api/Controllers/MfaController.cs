@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Medora.Api.Controllers;
 
 [ApiController]
-[EnableRateLimiting("Login")]
+// [EnableRateLimiting("Login")]
 [Authorize(Policy = "MfaOnly")]
 [Route("api/mfa")]
 public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase, ITrustedDeviceService trustedDeviceService) : ControllerBase

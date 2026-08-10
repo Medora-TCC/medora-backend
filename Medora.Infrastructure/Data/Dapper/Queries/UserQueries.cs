@@ -12,12 +12,10 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         using var connection = connectionFactory.CreateConnection();
 
         const string sql = """
-                           SELECT u."Id", 
+                           SELECT u."Id"::text as "Id", 
                            u."Email", 
-                           u."HashedPassword",
-                           r."Name"
+                           u."HashedPassword"
                            FROM "Users" u
-                           INNER JOIN "Roles" r ON u."RoleId" = r."Id"
                            WHERE u."Email" = @Email
                            """;
 
@@ -45,7 +43,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         const string sql = """
                            SELECT (u."TwoFactorSecretKey" IS NOT NULL) AS "UseAuthenticationApp"
                            FROM "Users" u
-                           WHERE u."UserId" = @UserId
+                           WHERE u."Id"::text = @UserId
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { UserId = userId });
