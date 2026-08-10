@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using FluentValidation;
+using Medora.Application.Helpers;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
@@ -14,22 +15,21 @@ public static class ApplicationModule
 {
     public static void AddApplicationServices(this IServiceCollection services)
     {
-        services.AddAutoMapper(config => { },Assembly.GetExecutingAssembly());
+        services.AddAutoMapper(_ => { },Assembly.GetExecutingAssembly());
         
         services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-        
-        // UseCases
         
         // Auth
         services.AddScoped<LoginUseCase>();
         services.AddScoped<RefreshUseCase>();
         services.AddScoped<LogoutUseCase>();
         
+        // Communications
+        services.AddScoped<SendEmailUseCase>();
+        
         // Mfa
         services.AddScoped<InitiateMfaUseCase>();
         services.AddScoped<VerifyMfaUseCase>();
-        
-        // Communications
-        services.AddScoped<SendEmailUseCase>();
+        services.AddScoped<SendVerificationEmailHelper>();
     }
 }
