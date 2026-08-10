@@ -3,6 +3,7 @@ using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Messages;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.Mfa.InitiateMfa;
 
@@ -22,7 +23,7 @@ public class InitiateMfaUseCase(IMessageBus messageBus, IUserQueries userQueries
         
         var code = secureNumber.ToString().PadLeft(6, '0');
         
-        await redisService.SetAsync($"mfa:{userId}", code, TimeSpan.FromMinutes(15));
+        await redisService.SetAsync($"mfa:{userId}", code, TimeSpan.FromMinutes(15), CacheCondition.Always);
 
         await messageBus.PublishAsync("email_queue",
             new SendEmailMessage(email, "Código de verificação - Medora", "EmailVerificationCode",
