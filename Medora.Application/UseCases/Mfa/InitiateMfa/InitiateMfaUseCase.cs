@@ -30,8 +30,8 @@ public class InitiateMfaUseCase(IMessageBus messageBus, IUserQueries userQueries
                 new Dictionary<string, string>
                 {
                     ["action_type"] = "mfa",
-                    ["user_first_name"] = "Teste",
                     ["verification_code"] = code,
+                    ["email"] = email,
                     ["expiration_time_minutes"] = "15",
                     ["support_email"] = "suporte@medora.com.br"
                 }));
