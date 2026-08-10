@@ -23,10 +23,15 @@
     <PackageReference Include="Polly" Version="8.7.0" />
     <PackageReference Include="QuestPDF" Version="2026.7.0" />
     <PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
+    <PackageReference Include="Scriban" Version="7.2.6" />
     <PackageReference Include="Sodium.Core" Version="1.4.1" />
     <PackageReference Include="StackExchange.Redis" Version="3.0.11" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.21.0" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.9" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Communication\Email\Templates\" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -34,5 +39,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Communication\Email\Templates\**\*.html">
+      <Link>Templates\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
 
 </Project>

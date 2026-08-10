@@ -1,16 +1,13 @@
 ﻿using System.Text.Json;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Data;
+using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Security.Models;
 using Microsoft.Extensions.Configuration;
-using StackExchange.Redis;
 
 namespace Medora.Infrastructure.Security;
 
-public class RefreshTokenService(IConnectionMultiplexer redis, IConfiguration config) : IRefreshTokenService
+public class RefreshTokenService(IRedisService redisService, IConfiguration config) : IRefreshTokenService
 {
-    private readonly IDatabase _redisDb = redis.GetDatabase();
-    private readonly IServer _redisSrv = redis.GetServer(redis.GetEndPoints().First());
-
     private TimeSpan Ttl =>
         TimeSpan.FromHours(int.TryParse(config["Jwt:RefreshTokenExpirationHours"], out var hours) ? hours : 1);
 
@@ -22,7 +19,7 @@ public class RefreshTokenService(IConnectionMultiplexer redis, IConfiguration co
         var payload = JsonSerializer.Serialize(
             new RefreshTokenPayload(userId, DateTime.UtcNow.Add(Ttl)));
 
-        await _redisDb.StringSetAsync(key, payload, Ttl, When.NotExists);
+        await redisService.SetAsync(key, payload, Ttl);
 
         return tokenId;
     }
@@ -30,28 +27,28 @@ public class RefreshTokenService(IConnectionMultiplexer redis, IConfiguration co
     public async Task<(bool valid, string? newToken)> RotateAsync(string userId, string token)
     {
         var key = Key(userId, token);
-        var value = await _redisDb.StringGetAsync(key);
+        var value = await redisService.GetAsync(key);
 
-        if (value.IsNullOrEmpty)
+        if (value is null)
         {
             await RevokeAllAsync(userId);
             return (false, null);
         }
 
-        await _redisDb.KeyDeleteAsync(key);
+        await redisService.KeyDeleteAsync(key);
         var newToken = await CreateAsync(userId);
 
         return (true, newToken);
     }
 
     public async Task<bool> RevokeAsync(string userId, string tokenId) =>
-        await _redisDb.KeyDeleteAsync(Key(userId, tokenId));
+        await redisService.KeyDeleteAsync(Key(userId, tokenId));
 
     public async Task RevokeAllAsync(string userId)
     {
-        var keys = _redisSrv.Keys(pattern: $"refresh:{userId}:*").ToArray();
-        if (keys.Length > 0)
-            await _redisDb.KeyDeleteAsync(keys);
+        var pattern = $"refresh:{userId}:*";
+        
+        await redisService.RevokeAllAsync(pattern);
     }
 
     private static string Key(string userId, string tokenId)

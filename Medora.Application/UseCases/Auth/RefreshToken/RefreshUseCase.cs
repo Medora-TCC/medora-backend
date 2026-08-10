@@ -1,13 +1,13 @@
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Security;
 
 namespace Medora.Application.UseCases.Auth.RefreshToken;
 
 public class RefreshUseCase(IRefreshTokenService refreshTokenService, IJwtService jwtService, IUserQueries userQueries)
 {
-    public async Task<RefreshOutput> Refresh(RefreshInput input)
+    public async Task<RefreshOutput> Refresh(RefreshInput input, string refreshToken)
     {
-        var refresh = await refreshTokenService.RotateAsync(input.UserId, input.RefreshToken!);
+        var refresh = await refreshTokenService.RotateAsync(input.UserId, refreshToken);
 
         if (!refresh.valid || refresh.newToken == null)
         {

@@ -11,53 +11,69 @@ namespace Medora.Api.Controllers;
 [ApiController]
 [EnableRateLimiting("Login")]
 [Route("api/auth")]
-
-public class AuthController(IConfiguration config, LoginUseCase loginUseCase, RefreshUseCase refreshUseCase, LogoutUseCase logoutUseCase) : ControllerBase
+public class AuthController(
+    IConfiguration config,
+    LoginUseCase loginUseCase,
+    RefreshUseCase refreshUseCase,
+    LogoutUseCase logoutUseCase) : ControllerBase
 {
-    
     private void WriteRefreshTokenCookie(string tokenId)
     {
-        Response.Cookies.Append("refreshToken", tokenId, new CookieOptions
+        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
         {
-            HttpOnly  = true,               
-            Secure    = true,               
-            SameSite  = SameSiteMode.Strict,
-            Expires   = DateTimeOffset.UtcNow.AddDays(
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(
                 config.GetValue<int>("Jwt:RefreshTokenExpirationDays"))
+        });
+    }
+
+    private void WriteMfaTokenCookie(string token)
+    {
+        Response.Cookies.Append("mfa-auth", token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddMinutes(15)
         });
     }
 
     private void DeleteRefreshTokenCookie()
     {
-        Response.Cookies.Delete("refreshToken");
+        Response.Cookies.Delete("refresh-token");
     }
-    
+
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginInput loginInput)
     {
-        var output = await loginUseCase.Login(loginInput);
+        Request.Cookies.TryGetValue("trusted-device-id", out var deviceId);
 
-        WriteRefreshTokenCookie(output.RefreshToken);
-        
+        var (output, mfaToken) = await loginUseCase.Login(loginInput, deviceId);
+
+        if (mfaToken != null)
+        {
+            WriteMfaTokenCookie(mfaToken);
+            return Accepted(mfaToken);
+        }
+
+        WriteRefreshTokenCookie(output!.RefreshToken);
+
         return Ok(output);
     }
-    
+
     [AllowAnonymous]
     [HttpPost("refresh")]
     public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshInput input)
     {
-        Request.Cookies.TryGetValue("refreshToken", out var token);
+        Request.Cookies.TryGetValue("refresh-token", out var token);
 
-        if (token == null)
-        {
-            throw new UnauthorizedAccessException();
-        }
-        
-        input.RefreshToken = token;
+        if (token == null && input.RefreshToken == null) throw new UnauthorizedAccessException();
 
-        var output = await refreshUseCase.Refresh(input);
-        
+        var output = await refreshUseCase.Refresh(input, token ?? input.RefreshToken!);
+
         return Ok(output);
     }
 
@@ -68,9 +84,9 @@ public class AuthController(IConfiguration config, LoginUseCase loginUseCase, Re
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
         await logoutUseCase.Logout(new LogoutInput(userId));
-        
+
         DeleteRefreshTokenCookie();
-        
+
         return NoContent();
     }
 }

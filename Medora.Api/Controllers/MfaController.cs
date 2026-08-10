@@ -1,0 +1,44 @@
+using System.Security.Claims;
+using Medora.Application.Interfaces.Services.Security;
+using Medora.Application.UseCases.Mfa.InitiateMfa;
+using Medora.Application.UseCases.Mfa.VerifyMfa;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Medora.Api.Controllers;
+
+[ApiController]
+// [EnableRateLimiting("Login")]
+[Authorize(Policy = "MfaOnly")]
+[Route("api/mfa")]
+public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase, ITrustedDeviceService trustedDeviceService) : ControllerBase
+{
+    
+    private void WriteTrustedDeviceCookie(string tokenId)
+    {
+        Response.Cookies.Append("trusted-device-id", tokenId, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+        });
+    }
+    
+    [HttpPost]
+    public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+        var email = User.FindFirstValue(ClaimTypes.Email) ?? throw new UnauthorizedAccessException();
+        
+        var output = await initiateMfaUseCase.InitiateMfa(userId, email);
+        
+        return Ok(output);
+    }
+
+    [HttpPost("verify")]
+    public async Task<IActionResult> VerifyMfaCode()
+    {
+        return Ok();
+    }
+}

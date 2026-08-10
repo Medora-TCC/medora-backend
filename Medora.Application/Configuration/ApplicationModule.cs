@@ -3,6 +3,9 @@ using FluentValidation;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
+using Medora.Application.UseCases.Communications;
+using Medora.Application.UseCases.Mfa.InitiateMfa;
+using Medora.Application.UseCases.Mfa.VerifyMfa;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Medora.Application.Configuration;
@@ -21,5 +24,12 @@ public static class ApplicationModule
         services.AddScoped<LoginUseCase>();
         services.AddScoped<RefreshUseCase>();
         services.AddScoped<LogoutUseCase>();
+        
+        // Mfa
+        services.AddScoped<InitiateMfaUseCase>();
+        services.AddScoped<VerifyMfaUseCase>();
+        
+        // Communications
+        services.AddScoped<SendEmailUseCase>();
     }
 }
