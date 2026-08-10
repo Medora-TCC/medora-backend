@@ -6,5 +6,5 @@ public interface IJwtService
 {
     string GenerateAccessToken(string userId, string role = "user");
 
-    string GenerateMfaIntermediateToken(string userId);
+    string GenerateMfaIntermediateToken(string userId, string email);
 }

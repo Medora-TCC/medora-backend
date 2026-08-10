@@ -16,7 +16,7 @@ public class LoginUseCase(IJwtService jwtService, IRefreshTokenService refreshTo
         
         if (!(await trustedDeviceService.VerifyTrustedDeviceAsync(credentials.Id, deviceId)))
         {
-            var mfaToken = jwtService.GenerateMfaIntermediateToken(credentials.Id);
+            var mfaToken = jwtService.GenerateMfaIntermediateToken(credentials.Id, input.Email);
 
             return (null, mfaToken);
         }
