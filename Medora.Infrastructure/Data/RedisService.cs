@@ -1,4 +1,5 @@
 ﻿using Medora.Application.Interfaces.Data;
+using Medora.Domain.Enums;
 using StackExchange.Redis;
 
 namespace Medora.Infrastructure.Data;
@@ -8,9 +9,17 @@ public class RedisService(IConnectionMultiplexer redis): IRedisService
     private readonly IDatabase _redisDb = redis.GetDatabase();
     private readonly IServer _redisSrv = redis.GetServer(redis.GetEndPoints().First());
     
-    public async Task<bool> SetAsync(string key, string value, TimeSpan? expiry = null)
+    public async Task<bool> SetAsync(string key, string value, TimeSpan? expiry = null, CacheCondition? condition = CacheCondition.NotExists)
     {
-        return await _redisDb.StringSetAsync(key, value, expiry, When.NotExists);
+        var redisWhen = condition switch
+        {
+            CacheCondition.Always => When.Always,
+            CacheCondition.Exists => When.Exists,
+            CacheCondition.NotExists => When.NotExists,
+            _ => When.Always
+        };
+        
+        return await _redisDb.StringSetAsync(key, value, expiry, redisWhen);
     }
 
     public async Task<string?> GetAsync(string key)
