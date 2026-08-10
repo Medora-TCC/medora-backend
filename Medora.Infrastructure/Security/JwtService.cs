@@ -37,7 +37,7 @@ public class JwtService(IConfiguration config) : IJwtService
         var secret = config["Jwt:Secret"]!;
         var issuer = config["Jwt:Issuer"]!;
         var audience = config["Jwt:Audience"]!;
-        var expMinutes = 10;
+        var expMinutes = 15;
         
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

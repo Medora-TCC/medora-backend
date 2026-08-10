@@ -36,7 +36,7 @@ public class AuthController(
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.UtcNow.AddMinutes(10)
+            Expires = DateTimeOffset.UtcNow.AddMinutes(15)
         });
     }
 
@@ -56,7 +56,6 @@ public class AuthController(
         if (mfaToken != null)
         {
             WriteMfaTokenCookie(mfaToken);
-            Console.WriteLine("MFA Token: " + mfaToken);
             return Accepted(mfaToken);
         }
 
