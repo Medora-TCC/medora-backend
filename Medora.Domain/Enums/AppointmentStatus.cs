@@ -2,7 +2,7 @@
 
 public enum AppointmentStatus
 {
-    None,
+    Available,
     Scheduled,
     Confirmed,
     Completed,
