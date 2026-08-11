@@ -345,6 +345,13 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<TimeOnly>("StartTime")
                         .HasColumnType("time");
 
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("America/Sao_Paulo");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(100)

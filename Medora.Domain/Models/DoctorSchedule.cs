@@ -27,6 +27,10 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
 
     public AvailabilityType Type { get; }
 
+    public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
+
+    public const string DefaultTimeZoneId = "America/Sao_Paulo";
+
     public Doctor Doctor { get; set; } = null!;
 
     public void SetConfiguration(
@@ -34,10 +38,14 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         TimeOnly startTime,
         TimeOnly endTime,
         int? slotDurationMinutes,
-        RuleType ruleType)
+        RuleType ruleType,
+        string timeZoneId)
     {
         if (specificDate is null)
             throw new ArgumentException("SpecificDate must be provided.");
+
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+            throw new ArgumentException("TimeZoneId must be provided.");
 
         if (SlotDurationMinutes is null)
             throw new ArgumentException("Slot duration minutes must be provided.");
@@ -53,5 +61,6 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         EndTime = endTime;
         SlotDurationMinutes = slotDurationMinutes;
         RuleType = ruleType;
+        TimeZoneId = timeZoneId;
     }
 }
