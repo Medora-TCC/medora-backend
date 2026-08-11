@@ -64,7 +64,7 @@ public static class InfrastructureModule
         // RabbitMQ
         services.AddSingleton<IConnection>(_ =>
         {
-            var factory = new ConnectionFactory()
+            var factory = new ConnectionFactory
             {
                 HostName = rabbitHost,
                 Port = int.Parse(rabbitPort),
@@ -79,6 +79,7 @@ public static class InfrastructureModule
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IHashService, HashService>();
         services.AddScoped<ITrustedDeviceService, TrustedDeviceService>();
+        services.AddScoped<IOtpService, OtpNetService>();
 
         services.AddScoped<IEmailService, MailPitEmailService>();
 

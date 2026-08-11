@@ -14,7 +14,7 @@ namespace Medora.Api.Controllers;
 [Route("api/mfa")]
 public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase) : ControllerBase
 {
-    
+    // Função para registrar o token de confiança do dispositivo nos cookies da response
     private void WriteTrustedDeviceCookie(string tokenId)
     {
         Response.Cookies.Append("trusted-device-id", tokenId, new CookieOptions
@@ -42,6 +42,11 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
         
         var output = await verifyMfaUseCase.Verify(input, userId);
+
+        if (output.TrustedDeviceToken is not null)
+        {
+            WriteTrustedDeviceCookie(output.TrustedDeviceToken);
+        }        
         
         return Ok(output);
     }

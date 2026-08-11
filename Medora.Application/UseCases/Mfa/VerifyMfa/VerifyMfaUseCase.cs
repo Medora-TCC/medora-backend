@@ -6,10 +6,12 @@ namespace Medora.Application.UseCases.Mfa.VerifyMfa;
 
 public class VerifyMfaUseCase(
     ITrustedDeviceService trustedDeviceService,
+    IOtpService otpService,
+    IRedisService redisService,
     IUserQueries userQueries,
     IJwtService jwtService,
-    IRefreshTokenService refreshTokenService,
-    IRedisService redisService)
+    IRefreshTokenService refreshTokenService)
+
 {
     public async Task<VerifyMfaOutput> Verify(VerifyMfaInput input, string userId)
     {
@@ -18,27 +20,26 @@ public class VerifyMfaUseCase(
 
         if (useAuthenticationApp)
         {
-            // TODO: Implementar MFA com Authentication App
+
+            var userSecretKey = await userQueries.GetUserTotpSecretKey(userId) ??
+                                throw new UnauthorizedAccessException();
+
+            if (!otpService.VerifyMfaCode(userSecretKey, input.Code)) throw new UnauthorizedAccessException();
         }
-
-        var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new UnauthorizedAccessException();
-
-        if (code != input.Code)
+        else
         {
-            throw new UnauthorizedAccessException();
+            var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new UnauthorizedAccessException();
+
+            if (code != input.Code) throw new UnauthorizedAccessException();
         }
 
         var deviceId = string.Empty;
 
-        if (input.RememberDevice)
-        {
-            deviceId = await trustedDeviceService.TrustDeviceAsync(userId);
-        }
-        
+        if (input.RememberDevice) deviceId = await trustedDeviceService.TrustDeviceAsync(userId);
+
         var accessToken = jwtService.GenerateAccessToken(userId);
         var refreshToken = await refreshTokenService.CreateAsync(userId);
-        
-        return new VerifyMfaOutput( accessToken, refreshToken,deviceId != string.Empty ? deviceId : null );
-        
+
+        return new VerifyMfaOutput(accessToken, refreshToken, deviceId != string.Empty ? deviceId : null);
     }
 }

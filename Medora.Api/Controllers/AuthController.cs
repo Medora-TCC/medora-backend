@@ -17,6 +17,7 @@ public class AuthController(
     RefreshUseCase refreshUseCase,
     LogoutUseCase logoutUseCase) : ControllerBase
 {
+    // Função para registrar o refresh token nos cookies da response
     private void WriteRefreshTokenCookie(string tokenId)
     {
         Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
@@ -29,6 +30,7 @@ public class AuthController(
         });
     }
 
+    // Função para registrar o mfa token nos cookies da response
     private void WriteMfaTokenCookie(string token)
     {
         Response.Cookies.Append("mfa-auth", token, new CookieOptions
@@ -40,6 +42,7 @@ public class AuthController(
         });
     }
 
+    // Função para deletar o refresh token dos cookies da response
     private void DeleteRefreshTokenCookie()
     {
         Response.Cookies.Delete("refresh-token");

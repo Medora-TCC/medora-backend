@@ -30,7 +30,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT r."Name" as RoleName
                            FROM "Users" u
                            INNER JOIN "Roles" r ON u."RoleId" = r."Id"
-                           WHERE u."UserId" = @UserId
+                           WHERE u."Id"::text = @UserId
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<UserRolesQuery>(sql, new { UserId = userId });
@@ -47,5 +47,18 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { UserId = userId });
+    }
+
+    public async Task<string?> GetUserTotpSecretKey(string userId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = """
+                           SELECT u."TwoFactorSecretKey"
+                           FROM "Users" u
+                           Where u."Id"::text = @UserId
+                           """;
+        
+        return await connection.QueryFirstOrDefaultAsync<string?>(sql, new { UserId = userId });
     }
 }
