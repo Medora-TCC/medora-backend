@@ -12,7 +12,7 @@ namespace Medora.Api.Controllers;
 // [EnableRateLimiting("Login")]
 [Authorize(Policy = "MfaOnly")]
 [Route("api/mfa")]
-public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase, ITrustedDeviceService trustedDeviceService) : ControllerBase
+public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase) : ControllerBase
 {
     
     private void WriteTrustedDeviceCookie(string tokenId)
@@ -37,8 +37,12 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
     }
 
     [HttpPost("verify")]
-    public async Task<IActionResult> VerifyMfaCode()
+    public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaInput input)
     {
-        return Ok();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+        
+        var output = await verifyMfaUseCase.Verify(input, userId);
+        
+        return Ok(output);
     }
 }
