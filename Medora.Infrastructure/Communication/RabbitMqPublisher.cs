@@ -13,8 +13,6 @@ public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
         
         await QueueConfig(channel);
 
-        await channel.QueueDeclareAsync(queue: queueName, durable: true, exclusive: false, autoDelete: false, arguments: null);
-
         var json = JsonSerializer.Serialize(message);
         var body = Encoding.UTF8.GetBytes(json);
 

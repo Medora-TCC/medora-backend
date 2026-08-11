@@ -3,7 +3,7 @@ using Medora.Application.Interfaces.Services.Security;
 
 namespace Medora.Application.UseCases.Auth.Login;
 
-public class LoginUseCase(IJwtService jwtService, IRefreshTokenService refreshTokenService, IHashService hashService, IUserQueries userQueries)
+public class LoginUseCase(IJwtService jwtService, IRefreshTokenService refreshTokenService, IHashService hashService, IUserQueries userQueries, ITrustedDeviceService trustedDeviceService)
 {
     public async Task<(LoginOutput?, string?)> Login(LoginInput input, string? deviceId)
     {
@@ -14,11 +14,9 @@ public class LoginUseCase(IJwtService jwtService, IRefreshTokenService refreshTo
             throw new UnauthorizedAccessException();
         }
         
-        // TODO: verificação de confiabilidade da máquina
-
-        if (false)
+        if (!(await trustedDeviceService.VerifyTrustedDeviceAsync(credentials.Id, deviceId)))
         {
-            var mfaToken = jwtService.GenerateMfaIntermediateToken(credentials.Id);
+            var mfaToken = jwtService.GenerateMfaIntermediateToken(credentials.Id, input.Email);
 
             return (null, mfaToken);
         }

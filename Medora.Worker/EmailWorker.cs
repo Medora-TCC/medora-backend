@@ -9,7 +9,7 @@ namespace Medora.Worker;
 
 public class EmailWorker(ILogger<EmailWorker> logger, IServiceProvider serviceProvider, IConnection connection) : BackgroundService
 {
-    protected override async Task<Task> ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("Worker emails iniciado");
         
@@ -46,6 +46,7 @@ public class EmailWorker(ILogger<EmailWorker> logger, IServiceProvider servicePr
                 }
                 catch (Exception ex)
                 {
+                    logger.LogError(ex, "Erro ao processar email");
                     await channel.BasicNackAsync(deliveryTag: ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: stoppingToken);
                 }
                 
@@ -53,8 +54,15 @@ public class EmailWorker(ILogger<EmailWorker> logger, IServiceProvider servicePr
         };
         
         await channel.BasicConsumeAsync(queue: "email_queue", autoAck: false, consumer: consumer, cancellationToken: stoppingToken);
-
-        return Task.CompletedTask;
+        
+        try
+        {
+            await Task.Delay(Timeout.Infinite, stoppingToken);
+        }
+        catch (TaskCanceledException)
+        {
+            logger.LogInformation("Worker emails desligando...");
+        }
     }
     
     private async Task QueueConfig(IChannel channel)

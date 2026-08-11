@@ -5,6 +5,7 @@ using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Communication;
 using Medora.Infrastructure.Communication.Email;
+using Medora.Infrastructure.Data;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
@@ -58,6 +59,7 @@ public static class InfrastructureModule
 
         // Redis
         services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnection));
+        services.AddScoped<IRedisService, RedisService>();
 
         // RabbitMQ
         services.AddSingleton<IConnection>(_ =>

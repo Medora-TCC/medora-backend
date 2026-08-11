@@ -17,8 +17,13 @@ public class HashService : IHashService
         return PasswordHash.ArgonHashStringVerify(hashedPassword, password);
     }
 
-    public string HashString(string text)
+    public string HashString(string? text)
     {
+
+        if (text is null)
+        {
+            return string.Empty;
+        }
         using var sha256Hash = SHA256.Create();
         
         var bytes = sha256Hash.ComputeHash(Encoding.UTF8.GetBytes(text));

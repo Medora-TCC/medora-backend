@@ -78,23 +78,23 @@
             <td align="center">
                 <div class="container">
                     <div class="header">
-                        <h1>{{ app_name }}</h1>
+                        <h1>Medora</h1>
                     </div>
                     
                     <div class="body-content">
-                        <h2>Olá, {{ user.first_name }},</h2>
+                        <h2>Olá, {{ user_first_name }},</h2>
 
                         {{ if action_type == "signup" }}
-                        <p>Obrigado por criar uma conta no <strong>{{ app_name }}</strong>. Para concluir seu cadastro e ativar sua conta, insira o código de verificação abaixo:</p>
+                        <p>Obrigado por criar uma conta no <strong>Medora</strong>. Para concluir seu cadastro e ativar sua conta, insira o código de verificação abaixo:</p>
 
                         {{ else if action_type == "mfa" }}
-                        <p>Detectamos uma tentativa de login na sua conta do <strong>{{ app_name }}</strong>. Para confirmar que é realmente você, insira o código de verificação abaixo:</p>
+                        <p>Detectamos uma tentativa de login na sua conta do <strong>Medora</strong>. Para confirmar que é realmente você, insira o código de verificação abaixo:</p>
 
                         {{ else if action_type == "password_reset" }}
-                        <p>Recebemos um pedido para redefinir a sua senha no <strong>{{ app_name }}</strong>. Insira o código de verificação abaixo para continuar:</p>
+                        <p>Recebemos um pedido para redefinir a sua senha no <strong>Medora</strong>. Insira o código de verificação abaixo para continuar:</p>
 
                         {{ else }}
-                        <p>Use o código de verificação abaixo para confirmar sua solicitação no <strong>{{ app_name }}</strong>:</p>
+                        <p>Use o código de verificação abaixo para confirmar sua solicitação no <strong>Medora</strong>:</p>
                         {{ end }}
                         
                         <div class="code-container">
@@ -103,7 +103,7 @@
                         
                         <p>Este código é válido por <strong>{{ expiration_time_minutes }} minutos</strong>. Não compartilhe este código com ninguém.</p>
                         
-                        <p>Se você não solicitou este código ou não se cadastrou no {{ app_name }}, pode ignorar este email com segurança.</p>
+                        <p>Se você não solicitou este código ou não se cadastrou no Medora, pode ignorar este email com segurança.</p>
                     </div>
                     
                     <div class="footer">

@@ -32,12 +32,12 @@ public class JwtService(IConfiguration config) : IJwtService
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
-    public string GenerateMfaIntermediateToken(string userId)
+    public string GenerateMfaIntermediateToken(string userId, string email)
     {
         var secret = config["Jwt:Secret"]!;
         var issuer = config["Jwt:Issuer"]!;
         var audience = config["Jwt:Audience"]!;
-        var expMinutes = 10;
+        var expMinutes = 15;
         
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -45,6 +45,7 @@ public class JwtService(IConfiguration config) : IJwtService
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, userId),
+            new Claim(ClaimTypes.Email, email),
             new Claim("MfaScope", "Intermediate"),
         };
         
