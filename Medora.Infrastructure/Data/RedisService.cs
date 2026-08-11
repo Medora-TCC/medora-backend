@@ -24,7 +24,9 @@ public class RedisService(IConnectionMultiplexer redis): IRedisService
 
     public async Task<string?> GetAsync(string key)
     {
-        return await _redisDb.StringGetAsync(key);
+        var value =  await _redisDb.StringGetAsync(key);
+
+        return value.HasValue ? value.ToString() : null;
     }
 
     public async Task<bool> KeyExpireAsync(string key, TimeSpan expiry)
