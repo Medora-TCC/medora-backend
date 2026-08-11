@@ -13,12 +13,12 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
 
         const string sql = """
                            SELECT
-                               ds."Id" || '-' || to_char(slot_local, 'HH24:MI') AS "Id",
+                               ds."Id" AS "ScheduleId",
+                               slot_local::time AS "SlotTime",
                                a."Id" AS "AppointmentId",
                                slot_local AT TIME ZONE ds."TimeZoneId" AS "StartDateTime",
                                (slot_local + make_interval(mins => ds."SlotDurationMinutes"))
                                    AT TIME ZONE ds."TimeZoneId" AS "EndDateTime",
-                               to_char(slot_local, 'HH24:MI') AS "Time",
                                a."Status" AS "Status",
                                ds."Type" AS "Type",
                                a."PatientId" AS "PatientId",
