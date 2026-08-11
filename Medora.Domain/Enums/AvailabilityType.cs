@@ -1,11 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Medora.Domain.Enums;
+﻿namespace Medora.Domain.Enums;
 
 public enum AvailabilityType
 {
+    InPerson,
     Online,
-    Presencial
+    Any
 }

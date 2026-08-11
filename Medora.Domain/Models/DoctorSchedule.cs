@@ -1,33 +1,35 @@
 ﻿using Medora.Domain.Enums;
 using Medora.Domain.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Domain.Models;
 
 public class DoctorSchedule : IAuditable, ISoftDeletable
 {
-    public long Id { get; private set; }
+    public long Id { get; }
 
     public Guid DoctorId { get; set; }
-
-    public Doctor Doctor { get; set; } = null!;
 
     public DateOnly? SpecificDate { get; private set; }
 
     public TimeOnly StartTime { get; private set; }
 
     public TimeOnly EndTime { get; private set; }
+    
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+    
+    public DateTime? DeletedAt { get; set; }
 
     public int? SlotDurationMinutes { get; private set; }
 
     public RuleType RuleType { get; private set; }
 
-    public AvailabilityType Type { get; private set; }
+    public AvailabilityType Type { get; }
+
+    public Doctor Doctor { get; set; } = null!;
 
     public void SetConfiguration(
-        int? dayOfWeek,
         DateOnly? specificDate,
         TimeOnly startTime,
         TimeOnly endTime,
@@ -52,9 +54,4 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         SlotDurationMinutes = slotDurationMinutes;
         RuleType = ruleType;
     }
-
-    
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-    public DateTime? DeletedAt { get; set; }
 }
