@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Medora.Domain.Enums;
+﻿namespace Medora.Domain.Enums;
 
 public enum AppointmentStatus
 {
@@ -12,5 +8,4 @@ public enum AppointmentStatus
     Completed,
     Canceled,
     Absent
-
 }
