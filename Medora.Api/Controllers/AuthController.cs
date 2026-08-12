@@ -87,6 +87,8 @@ public class AuthController(
         if (token == null && input.RefreshToken == null) throw new UnauthorizedAccessException();
 
         var output = await refreshUseCase.Refresh(input, token ?? input.RefreshToken!);
+        
+        WriteRefreshTokenCookie(output.RefreshToken);
 
         return Ok(output);
     }
