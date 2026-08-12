@@ -14,7 +14,7 @@ public class RefreshTokenService(IRedisService redisService, IConfiguration conf
     public async Task<string> CreateAsync(string userId)
     {
         var tokenId = Guid.NewGuid().ToString();
-        var key = Key(userId, tokenId);
+        var key = Key(tokenId);
 
         var payload = JsonSerializer.Serialize(
             new RefreshTokenPayload(userId, DateTime.UtcNow.Add(Ttl)));
@@ -24,25 +24,27 @@ public class RefreshTokenService(IRedisService redisService, IConfiguration conf
         return tokenId;
     }
 
-    public async Task<(bool valid, string? newToken)> RotateAsync(string userId, string token)
+    public async Task<(bool valid, string? newToken, string? userId)> RotateAsync(string token)
     {
-        var key = Key(userId, token);
+        var key = Key(token);
         var value = await redisService.GetAsync(key);
 
         if (value is null)
         {
-            await RevokeAllAsync(userId);
-            return (false, null);
+            await RevokeAsync(token);
+            return (false, null, null);
         }
+        
+        var payload = JsonSerializer.Deserialize<RefreshTokenPayload>(value) ?? throw new UnauthorizedAccessException();
 
         await redisService.KeyDeleteAsync(key);
-        var newToken = await CreateAsync(userId);
+        var newToken = await CreateAsync(payload.UserId);
 
-        return (true, newToken);
+        return (true, newToken, payload.UserId);
     }
 
-    public async Task<bool> RevokeAsync(string userId, string tokenId) =>
-        await redisService.KeyDeleteAsync(Key(userId, tokenId));
+    public async Task<bool> RevokeAsync(string tokenId) =>
+        await redisService.KeyDeleteAsync(Key(tokenId));
 
     public async Task RevokeAllAsync(string userId)
     {
@@ -51,6 +53,6 @@ public class RefreshTokenService(IRedisService redisService, IConfiguration conf
         await redisService.RevokeAllAsync(pattern);
     }
 
-    private static string Key(string userId, string tokenId)
-        => $"refresh:{userId}:{tokenId}";
+    private static string Key(string tokenId)
+        => $"refresh:{tokenId}";
 }
