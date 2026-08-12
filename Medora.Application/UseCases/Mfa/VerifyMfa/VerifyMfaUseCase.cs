@@ -31,6 +31,8 @@ public class VerifyMfaUseCase(
             var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new UnauthorizedAccessException();
 
             if (code != input.Code) throw new UnauthorizedAccessException();
+
+            await redisService.KeyDeleteAsync($"mfa:{userId}");
         }
 
         var deviceId = string.Empty;
