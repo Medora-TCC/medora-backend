@@ -59,7 +59,18 @@ public class AuthController(
         if (mfaToken != null)
         {
             WriteMfaTokenCookie(mfaToken);
-            return Accepted(mfaToken);
+
+            var details = new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "MFA necessário",
+                Type = "mfa_required",
+                Detail = "Credenciais aceitas, mas MFA necessário"
+            };
+            
+            details.Extensions.Add("mfa_token", mfaToken);
+            
+            return StatusCode(StatusCodes.Status403Forbidden, details);
         }
 
         WriteRefreshTokenCookie(output!.RefreshToken);
