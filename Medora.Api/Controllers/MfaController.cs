@@ -40,8 +40,10 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
     public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaInput input)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+        var userAgent = Request.Headers.UserAgent.ToString();
+        var ipAddress = Request.HttpContext.Connection.RemoteIpAddress?.ToString();
         
-        var output = await verifyMfaUseCase.Verify(input, userId);
+        var output = await verifyMfaUseCase.Verify(input, userId, userAgent, ipAddress);
 
         if (output.TrustedDeviceToken is not null)
         {
