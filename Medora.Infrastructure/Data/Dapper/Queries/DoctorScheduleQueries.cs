@@ -19,7 +19,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                slot_local AT TIME ZONE ds."TimeZoneId" AS "StartDateTime",
                                (slot_local + make_interval(mins => ds."SlotDurationMinutes"))
                                    AT TIME ZONE ds."TimeZoneId" AS "EndDateTime",
-                               a."Status" AS "Status",
+                               COALESCE(a."Status", 'Available') AS "Status",
                                ds."Type" AS "Type",
                                a."PatientId" AS "PatientId",
                                pe."FullName" AS "PatientName"
