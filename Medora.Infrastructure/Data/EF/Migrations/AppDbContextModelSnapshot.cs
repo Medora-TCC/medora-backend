@@ -633,7 +633,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<string>("BirthCity")
-                        .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
@@ -641,7 +640,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("date");
 
                     b.Property<string>("BirthState")
-                        .IsRequired()
                         .HasColumnType("char(2)");
 
                     b.Property<string>("CPF")
@@ -659,11 +657,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<string>("Gender")
-                        .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
-                    b.Property<bool>("IsMotherUnknown")
+                    b.Property<bool?>("IsMotherUnknown")
                         .HasColumnType("boolean");
 
                     b.Property<string>("MothersName")
@@ -680,11 +677,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("char(13)");
 
                     b.Property<string>("Phone2")
-                        .IsRequired()
                         .HasColumnType("char(13)");
 
                     b.Property<string>("RG")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
@@ -692,12 +687,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("date");
 
                     b.Property<string>("RGIssuer")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
                     b.Property<string>("RGIssuerState")
-                        .IsRequired()
                         .HasColumnType("char(2)");
 
                     b.Property<string>("Race")
@@ -711,7 +704,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("character varying(20)");
 
                     b.Property<string>("SocialName")
-                        .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
@@ -809,10 +801,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("bigint");
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
-
-                    b.Property<string>("CboCode")
-                        .IsRequired()
-                        .HasColumnType("char(6)");
 
                     b.Property<string>("CouncilNumber")
                         .IsRequired()

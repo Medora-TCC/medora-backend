@@ -22,7 +22,7 @@ public class Person : ISoftDeletable, IAuditable
 
     public required string FullName { get; set; }
 
-    public string SocialName { get; set; } = string.Empty;
+    public string? SocialName { get; set; }
 
     public required DateOnly BirthDate { get; set; }
 
@@ -52,11 +52,11 @@ public class Person : ISoftDeletable, IAuditable
         Foreigner = foreigner;
     }
 
-    public string RG { get; private set; } = string.Empty;
+    public string? RG { get; private set; }
 
-    public string RGIssuer { get; private set; } = string.Empty;
+    public string? RGIssuer { get; private set; }
 
-    public string RGIssuerState { get; private set; } = string.Empty;
+    public string? RGIssuerState { get; private set; }
 
     public DateOnly? RGIssueDate { get; private set; }
 
@@ -76,7 +76,7 @@ public class Person : ISoftDeletable, IAuditable
         RGIssueDate = null;
     }
 
-    public string BirthCity { get; private set; } = string.Empty;
+    public string? BirthCity { get; private set; }
 
     public string? BirthState { get; private set; }
 
@@ -102,17 +102,17 @@ public class Person : ISoftDeletable, IAuditable
 
     public required Sex Sex { get; set; }
 
-    public string Gender { get; set; } = string.Empty;
+    public string? Gender { get; set; }
 
     public required Race Race { get; set; } = Race.None;
 
-    public required bool IsMotherUnknown { get; set; }
+    public bool? IsMotherUnknown { get; set; }
 
     public string? MothersName { get; set; }
 
     public required string Phone { get; set; }
 
-    public string Phone2 { get; set; } = string.Empty;
+    public string? Phone2 { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

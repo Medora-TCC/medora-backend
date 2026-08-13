@@ -31,10 +31,6 @@ public class ProfessionalRegistrationConfiguration : IEntityTypeConfiguration<Pr
             .IsRequired()
             .HasColumnType("char(2)");
 
-        builder.Property(p => p.CboCode)
-            .IsRequired()
-            .HasColumnType("char(6)");
-
         builder.HasQueryFilter(p => p.DeletedAt == null);
 
     }
