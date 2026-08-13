@@ -25,6 +25,11 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         });
     }
     
+    private void DeleteMfaIntermediateTokenCookie()
+    {
+        Response.Cookies.Delete("mfa-auth");
+    }
+    
     [HttpPost]
     public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess()
     {
@@ -48,7 +53,9 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         if (output.TrustedDeviceToken is not null)
         {
             WriteTrustedDeviceCookie(output.TrustedDeviceToken);
-        }        
+        }  
+        
+        DeleteMfaIntermediateTokenCookie();
         
         return Ok(output);
     }
