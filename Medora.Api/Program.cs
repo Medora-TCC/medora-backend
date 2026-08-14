@@ -48,6 +48,14 @@ builder.Services.AddCors(options =>
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("Admin", policy => policy.RequireRole("Admin")); 
+    
+    options.AddPolicy("StandardAccess", policy => 
+        policy.RequireAuthenticatedUser()
+            .RequireAssertion(context => !context.User.HasClaim(c => c.Type == "MfaScope")));
+    
+    options.AddPolicy("MfaOnly", policy => 
+        policy.RequireAuthenticatedUser()
+            .RequireClaim("MfaScope", "Intermediate"));
 });
 
 builder.Services.AddRateLimiter(options =>

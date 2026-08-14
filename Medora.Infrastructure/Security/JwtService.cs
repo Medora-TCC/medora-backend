@@ -1,7 +1,7 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using JwtRegisteredClaimNames = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames;
@@ -16,20 +16,43 @@ public class JwtService(IConfiguration config) : IJwtService
         var issuer = config["Jwt:Issuer"]!;
         var audience = config["Jwt:Audience"]!;
         int.TryParse(config["Jwt:AccessTokenExpirationMinutes"], out int expMinutes);
-        
+
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-        
+
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, userId),
             new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new Claim(ClaimTypes.Role, role)
         };
-        
-        var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes), signingCredentials: creds);
+
+        var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes),
+            signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
-    
+
+    public string GenerateMfaIntermediateToken(string userId, string email)
+    {
+        var secret = config["Jwt:Secret"]!;
+        var issuer = config["Jwt:Issuer"]!;
+        var audience = config["Jwt:Audience"]!;
+        var expMinutes = 15;
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var claims = new[]
+        {
+            new Claim(ClaimTypes.NameIdentifier, userId),
+            new Claim(ClaimTypes.Email, email),
+            new Claim("MfaScope", "Intermediate"),
+        };
+
+        var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes),
+            signingCredentials: creds);
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
 }

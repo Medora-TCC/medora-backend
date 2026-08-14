@@ -2,6 +2,5 @@
 
 public record RefreshInput
 {
-    public required string UserId { init; get; }
-    public string? RefreshToken { get; set; }
+    public string? RefreshToken { get;  init; }
 };

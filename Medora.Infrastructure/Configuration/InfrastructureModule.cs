@@ -1,7 +1,11 @@
 ﻿using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Communication;
+using Medora.Application.Interfaces.Services.Security;
+using Medora.Infrastructure.Communication;
+using Medora.Infrastructure.Communication.Email;
+using Medora.Infrastructure.Data;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
@@ -33,6 +37,13 @@ public static class InfrastructureModule
         services.AddScoped<IJwtService, JwtService>();
         services.AddScoped<IRefreshTokenService, RefreshTokenService>();
         services.AddScoped<IHashService, HashService>();
+        services.AddScoped<IRedisService, RedisService>();
+        services.AddScoped<ITrustedDeviceService, TrustedDeviceService>();
+        services.AddScoped<IOtpService, OtpNetService>();
+        services.AddScoped<IEmailService, MailPitEmailService>();
+
+        // Publisher
+        services.AddScoped<IMessageBus, RabbitMqPublisher>();
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
@@ -51,7 +62,8 @@ public static class InfrastructureModule
         var pgReadOnlyConnectionString = configuration.GetConnectionString("PostgresReadOnlyConnection") 
             ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
 
-        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));
+        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));  
+
     }
 
     private static void AddMongo(this IServiceCollection services, IConfiguration configuration)
@@ -83,7 +95,7 @@ public static class InfrastructureModule
 
         services.AddSingleton<IConnection>(_ =>
         {
-            var factory = new ConnectionFactory()
+            var factory = new ConnectionFactory
             {
                 HostName = rabbitHost,
                 Port = int.Parse(rabbitPort),
