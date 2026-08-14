@@ -17,9 +17,17 @@ public class TeleAppointmentConfiguration : IEntityTypeConfiguration<TeleAppoint
             .IsRequired()
             .HasMaxLength(500);
 
+        builder.HasIndex(t => t.MeetingCode)
+            .IsUnique();
+
         builder.Property(t => t.Platform)
             .IsRequired()
             .HasMaxLength(100);
+
+        builder.Property(t => t.MeetingCode)
+            .IsRequired()
+            .HasMaxLength(12)
+            .HasColumnType("varchar(12)");
 
         builder.Property(t => t.IsTermDoctorAccepted)
             .IsRequired();
