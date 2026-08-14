@@ -1,3 +1,4 @@
+using System.Globalization;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 
@@ -14,10 +15,9 @@ public class GetDoctorDailyScheduleUseCase(IDoctorScheduleQueries doctorSchedule
 
     private static DailyScheduleSlotOutput ToOutput(AppointmentScheduleQuery slot) =>
         new(
-            slot.ScheduleId,
+            slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture),
             slot.StartDateTime,
             slot.EndDateTime,
-            slot.SlotTime.ToString("HH:mm"),
             slot.Status,
             slot.Type,
             slot.PatientId,
