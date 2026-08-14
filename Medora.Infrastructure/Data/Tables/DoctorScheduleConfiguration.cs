@@ -38,6 +38,11 @@ public class DoctorScheduleConfiguration : IEntityTypeConfiguration<DoctorSchedu
         builder.Property(d => d.SlotDurationMinutes)
             .IsRequired();
 
+        builder.Property(d => d.TimeZoneId)
+            .IsRequired()
+            .HasMaxLength(64)
+            .HasDefaultValue(DoctorSchedule.DefaultTimeZoneId);
+
         builder.Property(d => d.RuleType)
             .IsRequired()
             .HasConversion<string>()

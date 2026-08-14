@@ -35,7 +35,7 @@ public class Appointment : IAuditable, ISoftDeletable
         AvailabilityType type,
         string locationAddress)
     {
-        if (type == AvailabilityType.Presencial && string.IsNullOrWhiteSpace(locationAddress))
+        if (type == AvailabilityType.InPerson && string.IsNullOrWhiteSpace(locationAddress))
             throw new ArgumentException("Location address cannot be null or empty.");
 
         if (startDateTime.ToUniversalTime() < DateTimeOffset.UtcNow)

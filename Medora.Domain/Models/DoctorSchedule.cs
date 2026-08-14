@@ -1,41 +1,51 @@
 ﻿using Medora.Domain.Enums;
 using Medora.Domain.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Domain.Models;
 
 public class DoctorSchedule : IAuditable, ISoftDeletable
 {
-    public long Id { get; private set; }
+    public long Id { get; }
 
     public Guid DoctorId { get; set; }
-
-    public Doctor Doctor { get; set; } = null!;
 
     public DateOnly? SpecificDate { get; private set; }
 
     public TimeOnly StartTime { get; private set; }
 
     public TimeOnly EndTime { get; private set; }
+    
+    public DateTime CreatedAt { get; set; }
+
+    public DateTime UpdatedAt { get; set; }
+    
+    public DateTime? DeletedAt { get; set; }
 
     public int? SlotDurationMinutes { get; private set; }
 
     public RuleType RuleType { get; private set; }
 
-    public AvailabilityType Type { get; private set; }
+    public AvailabilityType Type { get; }
+
+    public string TimeZoneId { get; private set; } = DefaultTimeZoneId;
+
+    public const string DefaultTimeZoneId = "America/Sao_Paulo";
+
+    public Doctor Doctor { get; set; } = null!;
 
     public void SetConfiguration(
-        int? dayOfWeek,
         DateOnly? specificDate,
         TimeOnly startTime,
         TimeOnly endTime,
         int? slotDurationMinutes,
-        RuleType ruleType)
+        RuleType ruleType,
+        string timeZoneId)
     {
         if (specificDate is null)
             throw new ArgumentException("SpecificDate must be provided.");
+
+        if (string.IsNullOrWhiteSpace(timeZoneId))
+            throw new ArgumentException("TimeZoneId must be provided.");
 
         if (SlotDurationMinutes is null)
             throw new ArgumentException("Slot duration minutes must be provided.");
@@ -51,10 +61,6 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         EndTime = endTime;
         SlotDurationMinutes = slotDurationMinutes;
         RuleType = ruleType;
+        TimeZoneId = timeZoneId;
     }
-
-    
-    public DateTime CreatedAt { get; set; }
-    public DateTime UpdatedAt { get; set; }
-    public DateTime? DeletedAt { get; set; }
 }

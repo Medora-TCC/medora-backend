@@ -4,6 +4,7 @@ using Medora.Application.Helpers;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
+using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Application.UseCases.Communications;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
 using Medora.Application.UseCases.Mfa.VerifyMfa;
@@ -23,6 +24,9 @@ public static class ApplicationModule
         services.AddScoped<LoginUseCase>();
         services.AddScoped<RefreshUseCase>();
         services.AddScoped<LogoutUseCase>();
+
+        // DoctorSchedule
+        services.AddScoped<GetDoctorDailyScheduleUseCase>();
         
         // Communications
         services.AddScoped<SendEmailUseCase>();
