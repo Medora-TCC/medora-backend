@@ -46,9 +46,6 @@ public class Appointment : IAuditable, ISoftDeletable
         EndDateTime = endDateTime.ToUniversalTime();
         Status = status;
         Type = type;
-        LocationAddress = string.IsNullOrWhiteSpace(locationAddress)
-            ? null
-            : locationAddress.Trim();
     }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

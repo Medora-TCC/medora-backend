@@ -105,10 +105,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTimeOffset>("EndDateTime")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("LocationAddress")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uuid");
 
