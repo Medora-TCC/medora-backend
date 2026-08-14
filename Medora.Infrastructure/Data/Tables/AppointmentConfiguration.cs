@@ -33,10 +33,6 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .HasConversion<string>()
             .HasMaxLength(50);
 
-        builder.Property(a => a.LocationAddress)
-            .IsRequired(false)
-            .HasMaxLength(256);
-
         builder.HasOne(a => a.Patient)
             .WithMany()
             .HasForeignKey(a => a.PatientId)

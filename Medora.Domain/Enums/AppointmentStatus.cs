@@ -12,5 +12,4 @@ public enum AppointmentStatus
     Completed,
     Canceled,
     Absent
-
 }

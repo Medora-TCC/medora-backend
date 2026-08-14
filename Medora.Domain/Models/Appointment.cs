@@ -26,8 +26,6 @@ public class Appointment : IAuditable, ISoftDeletable
 
     public AvailabilityType Type { get; private set; }
 
-    public string? LocationAddress { get; private set; }
-
     public void SetAppointmentDetails(
         DateTimeOffset startDateTime,
         DateTimeOffset endDateTime,
