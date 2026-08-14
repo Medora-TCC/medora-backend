@@ -12,7 +12,7 @@ public class User : IAuditable, ISoftDeletable
     public long RoleId { get; private set; }
     public Role Role { get; private set; } = null!;
 
-    public string? TwoFactorSecretKey { get; set; }
+    public string? TotpSecret { get; set; }
 
     //public bool TwoFactorEnabled { get; private set; } = false;
 
