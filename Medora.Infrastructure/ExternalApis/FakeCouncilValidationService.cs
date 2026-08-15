@@ -50,9 +50,9 @@ public class FakeCouncilValidationService : ICouncilValidationService
             if (string.IsNullOrEmpty(specialty))
                 return null!;
 
-            specialty.Replace("- RQE Nº: ", ";");
+            var spe = specialty.Replace("- RQE Nº: ", ";");
 
-            rqes.Add(specialty);
+            rqes.Add(spe);
         }
         var inscriptions = data.OthersInscriptions!.Split(";");
         List<string> crms = new List<string>();

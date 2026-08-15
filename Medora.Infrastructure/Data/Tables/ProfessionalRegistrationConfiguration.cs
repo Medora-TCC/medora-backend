@@ -18,6 +18,9 @@ public class ProfessionalRegistrationConfiguration : IEntityTypeConfiguration<Pr
         builder.HasIndex(p => new { p.CouncilType, p.CouncilNumber, p.CouncilState })
             .IsUnique();
 
+        builder.Property(p => p.Id)
+            .UseIdentityColumn();
+
         builder.Property(p => p.CouncilType)
             .IsRequired()
             .HasConversion<string>()
