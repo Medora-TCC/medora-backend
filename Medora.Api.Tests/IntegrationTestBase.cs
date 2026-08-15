@@ -1,8 +1,8 @@
 ﻿using Medora.Infrastructure.Data.EF;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-
-namespace Medora.Api.Tests;
+using Npgsql;
 
 public abstract class IntegrationTestBase : IAsyncLifetime
 {
@@ -12,6 +12,8 @@ public abstract class IntegrationTestBase : IAsyncLifetime
     public async Task InitializeAsync()
     {
         _factory = new CustomWebAppFactory();
+        await _factory.InitializeAsync();
+
         Client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
@@ -20,7 +22,22 @@ public abstract class IntegrationTestBase : IAsyncLifetime
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
-        await db.Database.EnsureCreatedAsync();
+        var retries = 5;
+        while (retries > 0)
+        {
+            try
+            {
+                await db.Database.MigrateAsync();
+                break;
+            }
+            catch (NpgsqlException)
+            {
+                retries--;
+                if (retries == 0) throw;
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+        }
+
         await SeedAsync(db);
     }
 
