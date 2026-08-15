@@ -4,11 +4,15 @@ using Medora.Application.UseCases.DoctorSchedule.Queries;
 
 namespace Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 
-public class GetDoctorDailyScheduleUseCase(IDoctorScheduleQueries doctorScheduleQueries)
+public class GetDoctorDailyScheduleUseCase(
+    IDoctorScheduleQueries doctorScheduleQueries,
+    IDoctorQueries doctorQueries)
 {
     public async Task<List<DailyScheduleSlotOutput>> GetDoctorDailySchedule(GetDoctorDailyScheduleInput input)
     {
-        var slots = await doctorScheduleQueries.GetDoctorDailySchedule(input.DoctorId, input.Date);
+        var doctorId = await doctorQueries.GetDoctorIdByUserId(input.UserId) ?? throw new UnauthorizedAccessException();
+
+        var slots = await doctorScheduleQueries.GetDoctorDailySchedule(doctorId, input.Date);
 
         return [.. slots.Select(ToOutput)];
     }

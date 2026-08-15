@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Domain.Enums;
@@ -13,10 +14,19 @@ public class DoctorScheduleController(
     GetDoctorDailyScheduleUseCase getDoctorDailyScheduleUseCase,
     GetDoctorAvailableSlotsUseCase getDoctorAvailableSlotsUseCase) : ControllerBase
 {
+    // TODO: acho que isso vai parar em outro lugar dps, mas por agora deixa aqui
+    private Guid CurrentUserId =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            ? userId
+            : throw new UnauthorizedAccessException();
+
+    /// <summary>
+    /// Endpoint para o <strong>MÉDICO</strong> saber do seu dia.
+    /// </summary>
     [HttpGet("daily")]
-    public async Task<ActionResult<List<DailyScheduleSlotOutput>>> GetDailySchedule([FromQuery] Guid doctorId, [FromQuery] DateOnly date)
+    public async Task<ActionResult<List<DailyScheduleSlotOutput>>> GetDailySchedule([FromQuery] DateOnly date)
     {
-        var output = await getDoctorDailyScheduleUseCase.GetDoctorDailySchedule(new GetDoctorDailyScheduleInput(doctorId, date));
+        var output = await getDoctorDailyScheduleUseCase.GetDoctorDailySchedule(new GetDoctorDailyScheduleInput(CurrentUserId, date));
 
         return Ok(output);
     }
