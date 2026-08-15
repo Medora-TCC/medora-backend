@@ -26,7 +26,6 @@ public record DoctorRegistration
     public bool? IsMotherUnknown { get; init; }
     public string? MothersName { get; init; }
 
-    public required string RqeNumber { get; init; }
     public required string Crm { get; init; }
     public required string CrmState { get; init; }
 

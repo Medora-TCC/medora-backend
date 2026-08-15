@@ -21,9 +21,14 @@ public class DoctorRegistrationValidator : AbstractValidator<DoctorRegistration>
         RuleFor(d => d.Email)
             .NotEmpty().WithMessage("O e-mail é obrigatório.")
             .EmailAddress().WithMessage("O e-mail deve ser válido.");
-
+        
         RuleFor(d => d.CrmState)
             .NotEmpty().WithMessage("O estado do CRM é obrigatório")
             .Length(2).WithMessage("O estado do CRM deve ter exatamente 2 caracteres.");
+
+        RuleFor(d => d.Crm)
+            .NotEmpty().WithMessage("O CRM é obrigatório")
+            .Matches("^[0-9]+$").WithMessage("O CRM deve conter apenas números.");
+
     }
 }
