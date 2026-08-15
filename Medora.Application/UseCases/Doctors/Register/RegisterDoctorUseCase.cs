@@ -45,7 +45,7 @@ public class RegisterDoctorUseCase(
         if (crmRqes is null)
             throw new ArgumentException("Não foi possível validar o CRM, por favor verifique se o estado e o CRM e o seu nome estão corretos.");
 
-        if (crmRqes.Situation)
+        if (!crmRqes.Situation)
             throw new ArgumentException("Você não está apto para usar o nosso software, por favor arrume a sua situação no CFM");
 
         var doctorRole = await roleQueries.GetByNameAsync("DOUTOR");
