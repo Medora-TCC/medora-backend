@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using Medora.Api.Contracts;
+using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Domain.Enums;
@@ -12,7 +14,8 @@ namespace Medora.Api.Controllers;
 [Route("api/doctors/availability")]
 public class DoctorScheduleController(
     GetDoctorDailyScheduleUseCase getDoctorDailyScheduleUseCase,
-    GetDoctorAvailableSlotsUseCase getDoctorAvailableSlotsUseCase) : ControllerBase
+    GetDoctorAvailableSlotsUseCase getDoctorAvailableSlotsUseCase,
+    CreateRecurringScheduleUseCase createRecurringScheduleUseCase) : ControllerBase
 {
     // TODO: acho que isso vai parar em outro lugar dps, mas por agora deixa aqui
     private Guid CurrentUserId =>
@@ -38,6 +41,21 @@ public class DoctorScheduleController(
     public async Task<ActionResult<List<AvailableSlotOutput>>> GetAvailableSlots(Guid doctorId, [FromQuery] DateOnly date, [FromQuery] AvailabilityType? type)
     {
         var output = await getDoctorAvailableSlotsUseCase.GetDoctorAvailableSlots(new GetDoctorAvailableSlotsInput(doctorId, date, type));
+
+        return Ok(output);
+    }
+
+    [HttpPost("recurring")]
+    public async Task<ActionResult<CreateRecurringScheduleOutput>> CreateRecurringSchedule([FromBody] CreateRecurringScheduleRequest request)
+    {
+        var output = await createRecurringScheduleUseCase.CreateRecurringSchedule(
+            new CreateRecurringScheduleInput(
+                CurrentUserId,
+                request.SlotDurationMinutes,
+                request.RecurrenceStartDate,
+                request.RecurrenceEndDate,
+                request.TimeZoneId,
+                request.Shifts));
 
         return Ok(output);
     }

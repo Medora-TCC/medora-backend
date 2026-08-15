@@ -1,6 +1,8 @@
 ﻿using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Data.EF;
+using Medora.Infrastructure.Data.EF.Repositories;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Communication;
@@ -33,6 +35,9 @@ public static class InfrastructureModule
         services.AddScoped<IUserQueries, UserQueries>();
         services.AddScoped<IDoctorScheduleQueries, DoctorScheduleQueries>();
         services.AddScoped<IDoctorQueries, DoctorQueries>();
+
+        // Repositories
+        services.AddScoped<IDoctorScheduleRepository, DoctorScheduleRepository>();
 
         // Services
         services.AddScoped<IJwtService, JwtService>();
