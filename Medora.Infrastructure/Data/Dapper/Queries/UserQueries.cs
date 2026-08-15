@@ -41,7 +41,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         using  var connection = connectionFactory.CreateConnection();
 
         const string sql = """
-                           SELECT (u."TwoFactorSecretKey" IS NOT NULL) AS "UseAuthenticationApp"
+                           SELECT (u."TotpSecret" IS NOT NULL) AS "UseAuthenticationApp"
                            FROM "Users" u
                            WHERE u."Id"::text = @UserId
                            """;
@@ -54,7 +54,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         using var connection = connectionFactory.CreateConnection();
 
         const string sql = """
-                           SELECT u."TwoFactorSecretKey"
+                           SELECT u."TotpSecret"
                            FROM "Users" u
                            Where u."Id"::text = @UserId
                            """;
