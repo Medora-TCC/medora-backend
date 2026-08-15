@@ -331,15 +331,21 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time");
 
+                    b.Property<DateOnly?>("RecurrenceEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("RecurrenceStartDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("RuleType")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
-                    b.Property<int>("SlotDurationMinutes")
+                    b.Property<int?>("SlotDurationMinutes")
                         .HasColumnType("integer");
 
-                    b.Property<DateOnly>("SpecificDate")
+                    b.Property<DateOnly?>("SpecificDate")
                         .HasColumnType("date");
 
                     b.Property<TimeOnly>("StartTime")
@@ -353,18 +359,23 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasDefaultValue("America/Sao_Paulo");
 
                     b.Property<string>("Type")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("WeekDay")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("DoctorId");
+                    b.HasIndex("DoctorId", "RuleType");
 
-                    b.ToTable("DoctorSchedules", (string)null);
+                    b.ToTable("DoctorSchedules", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\nOR\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
