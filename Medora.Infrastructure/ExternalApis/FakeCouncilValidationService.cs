@@ -11,9 +11,15 @@ namespace Medora.Infrastructure.ExternalApis;
 
 public class FakeCouncilValidationService : ICouncilValidationService
 {
-    public async Task<CrmRqeResponse> ValidateCrmAndRqeAsync(string inscription, string name, string uf)
+    public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(string inscription, string name, string uf)
     {
         await Task.Delay(500);
+
+        if (string.IsNullOrEmpty(inscription) || string.IsNullOrEmpty(name) || string.IsNullOrEmpty(uf))
+            throw new ArgumentException("Inscrição, nome e UF são obrigatórios para validação.");
+
+        if (inscription != "12345")
+            return null;
 
         var multipleRqesJson = @"
                 {
@@ -38,10 +44,12 @@ public class FakeCouncilValidationService : ICouncilValidationService
         var cfmResponse = JsonSerializer.Deserialize<CfmApiResponse>(multipleRqesJson);
         var data = cfmResponse!.Data.FirstOrDefault();
 
-        return TreatedJsonCrmRqe(data!);
+#pragma warning disable CS8604 // Possible null reference argument.
+        return TreatedJsonCrmRqe(data);
+#pragma warning restore CS8604 // Possible null reference argument.
     }
 
-    private CrmRqeResponse TreatedJsonCrmRqe(CfmDoctorData data)
+    private CrmRqeResponse? TreatedJsonCrmRqe(CfmDoctorData data)
     {
         var specialties = data.Specialties![0]!.Split(",");
         List<string> rqes = new List<string>();
