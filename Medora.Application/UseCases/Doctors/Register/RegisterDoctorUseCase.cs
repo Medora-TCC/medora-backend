@@ -1,4 +1,5 @@
-﻿using Medora.Application.Interfaces.Data;
+﻿using FluentValidation;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
@@ -19,11 +20,18 @@ public class RegisterDoctorUseCase(
     ISpecialtyQueries specialtyQueries,
     IHashService hashService,
     IRoleQueries roleQueries,
+    IValidator<DoctorRegistration> validator,
     IUnitOfWork unit)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
     {
+
+        var validationResult = await validator.ValidateAsync(dto);
+
+        if (!validationResult.IsValid)
+            throw new ValidationException(validationResult.Errors);
+
 
         if (await userQueries.GetUserCredentials(dto.Email) is not null)
             throw new AccessViolationException("Usuário já cadastrado, " +
@@ -159,7 +167,7 @@ public class RegisterDoctorUseCase(
 
         await unit.CommitAsync();
 
-        return new ResponseDoctor(user.Id, dto.FullName, dto.Email, rqesResponse, crmsResponses);
+        return new ResponseDoctor(user.Id, dto.FullName, dto.Email, rqesResponse, crmsResponses, doctor.Status);
         
     }
 }

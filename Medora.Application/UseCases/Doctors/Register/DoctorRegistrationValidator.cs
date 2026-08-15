@@ -17,5 +17,13 @@ public class DoctorRegistrationValidator : AbstractValidator<DoctorRegistration>
             .Matches("[a-z]").WithMessage("A senha deve conter pelo menos uma letra minúscula.")
             .Matches("[0-9]").WithMessage("A senha deve conter pelo menos um número.")
             .Matches("[^a-zA-Z0-9]").WithMessage("A senha deve conter pelo menos um caractere especial (ex: @, #, $, !).");
+
+        RuleFor(d => d.Email)
+            .NotEmpty().WithMessage("O e-mail é obrigatório.")
+            .EmailAddress().WithMessage("O e-mail deve ser válido.");
+
+        RuleFor(d => d.CrmState)
+            .NotEmpty().WithMessage("O estado do CRM é obrigatório")
+            .Length(2).WithMessage("O estado do CRM deve ter exatamente 2 caracteres.");
     }
 }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Medora.Domain.Enums;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -6,7 +7,8 @@ namespace Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 
 public record ResponseDoctor(
     Guid Id,
-    string fullName,
+    string FullName,
     string Email,
-    List<RqeResponse> rqe,
-    List<CrmsResponse> crm);
+    List<RqeResponse> Rqe,
+    List<CrmsResponse> Crm,
+    DoctorStatus Status);
