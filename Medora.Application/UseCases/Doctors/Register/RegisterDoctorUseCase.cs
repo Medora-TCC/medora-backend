@@ -2,7 +2,7 @@
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Services.Security;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
@@ -68,7 +68,7 @@ public class RegisterDoctorUseCase(
             Foreigner foreigner = new Foreigner
             {
                 PersonId = person.Id,
-                BirthCountry = dto.Foreigner.BirthCountry,
+                BirthCountry = dto!.Foreigner!.BirthCountry,
             };
 
             foreigner.SetPassportDetails(

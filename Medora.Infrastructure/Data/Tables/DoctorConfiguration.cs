@@ -15,11 +15,6 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
 
         builder.HasKey(x => x.Id);
 
-        builder.Property(d => d.Id)
-            .IsRequired()
-            .HasConversion<string>()
-            .HasMaxLength(50);
-
         builder.HasOne(x => x.Person)
                .WithOne(x => x.Doctor)
                .HasForeignKey<Doctor>(x => x.PersonId)

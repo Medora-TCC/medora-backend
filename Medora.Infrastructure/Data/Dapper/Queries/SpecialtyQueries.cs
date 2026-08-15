@@ -18,7 +18,7 @@ public class SpecialtyQueries(ISqlConnectionFactory connectionFactory) : ISpecia
         const string sql = @"
             SELECT ""Id"", ""Name"" 
             FROM ""Specialties"" 
-            WHERE ""Name"" = ANY(@Names)";
+            WHERE TRIM(""Name"") ILIKE ANY(@Names)";
 
         var results = await connection.QueryAsync<SpecialtyMappingDto>(sql, new { Names = names.ToArray() });
         return results.ToDictionary(x => x.Name, x => x.Id);
