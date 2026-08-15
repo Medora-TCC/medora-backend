@@ -7,5 +7,5 @@ namespace Medora.Application.Interfaces.Data.EF;
 
 public interface IDoctorRepository
 {
-    Task<bool> Register(Doctor doctor);
+    Task Register(Doctor doctor);
 }
