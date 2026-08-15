@@ -39,16 +39,19 @@ public class RegisterDoctorUseCase(
 
         var crmRqes = await councilValidation.ValidateCrmAndRqeAsync(
             dto.Crm.Trim(),
-            dto.RqeNumber.Trim(),
+            dto.FullName.Trim(),
             dto.CrmState.Trim());
 
-        if (!crmRqes.Situation)
+        if (crmRqes is null)
+            throw new ArgumentException("Não foi possível validar o CRM, por favor verifique se o estado e o CRM e o seu nome estão corretos.");
+
+        if (crmRqes.Situation)
             throw new ArgumentException("Você não está apto para usar o nosso software, por favor arrume a sua situação no CFM");
+
         var doctorRole = await roleQueries.GetByNameAsync("DOUTOR");
 
         if (doctorRole is null)
             throw new InvalidOperationException("Role 'DOUTOR' não encontrada. Verifique o seed do banco.");
-
 
         var user = new User
         {
@@ -158,8 +161,6 @@ public class RegisterDoctorUseCase(
             }
             else
             {
-                //TODO: NAO APROVADO, COLCOAR COMO PEDING e adicionar no logs para o admin aprovar manualmente, caso seja falha do cfm
-
                 doctor.Status = DoctorStatus.Pending;
             }
         }

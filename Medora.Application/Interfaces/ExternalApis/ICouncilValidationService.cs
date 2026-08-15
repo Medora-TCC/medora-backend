@@ -7,5 +7,5 @@ namespace Medora.Application.Interfaces.ExternalApis;
 
 public interface ICouncilValidationService
 {
-    Task<CrmRqeResponse> ValidateCrmAndRqeAsync(string inscription, string name, string uf);
+    Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(string inscription, string name, string uf);
 }
