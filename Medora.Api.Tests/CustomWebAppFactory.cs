@@ -1,5 +1,7 @@
 ﻿using DotNet.Testcontainers.Builders;
 using Medora.Api.Tests.Infrastrucutre;
+using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -61,6 +63,20 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
 
         builder.ConfigureServices(services =>
         {
+            Remove<DbContextOptions<AppDbContext>>(services);
+
+            var dbContextDescriptor = services.SingleOrDefault(
+                d => d.ServiceType == typeof(AppDbContext));
+            if (dbContextDescriptor is not null)
+                services.Remove(dbContextDescriptor);
+
+            services.AddDbContext<AppDbContext>(options =>
+                options.UseNpgsql(_connectionString));
+
+            Remove<ISqlConnectionFactory>(services);
+            services.AddTransient<ISqlConnectionFactory>(_ =>
+                new PgSqlConnectionFactory(_connectionString));
+
             Remove<IMongoClient>(services);
             services.AddSingleton<IMongoClient>(_ => new NoOpMongoClient());
 
@@ -69,13 +85,6 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
 
             Remove<IConnection>(services);
             services.AddSingleton<IConnection>(_ => new NoOpRabbitConnection());
-
-            services.AddDbContext<AppDbContext>(options =>
-            {
-                options.UseNpgsql(_connectionString);
-                options.EnableSensitiveDataLogging();
-                options.LogTo(Console.WriteLine, LogLevel.Information);
-            });
         });
     }
 

@@ -16,8 +16,8 @@ public static class SeedData
     private static readonly string[] SpecialtyNames =
 {
     "ALERGISTA E IMUNOLOGISTA",
-    "ANESTESIOLOGISTA",
-    "CARDIOLOGISTA",
+    "MEDICINA INTENSIVA",
+    "CARDIOLOGIA",
     "CIRURGIÃO GERAL",
     "CIRURGIÃO PEDIÁTRICO",
     "CIRURGIÃO PLÁSTICO",
@@ -29,7 +29,7 @@ public static class SeedData
     "GERIATRA",
     "GINECOLOGISTA E OBSTETRA",
     "INFECTOLOGISTA",
-    "MEDICO EMERGENCISTA",
+    "CLÍNICA MÉDICA",
     "MEDICO DE FAMÍLIA",
     "MEDICO DO TRABALHO",
     "INTENSIVISTA",

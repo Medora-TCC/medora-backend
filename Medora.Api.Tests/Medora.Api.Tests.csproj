@@ -26,6 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Medora.Api\Medora.Api.csproj" />
+    <ProjectReference Include="..\Medora.Application\Medora.Application.csproj" />
   </ItemGroup>
 
 </Project>
