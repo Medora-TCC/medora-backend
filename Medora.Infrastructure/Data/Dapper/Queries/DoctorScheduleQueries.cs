@@ -88,7 +88,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                            LEFT JOIN "Patients" p ON p."Id" = a."PatientId" AND p."DeletedAt" IS NULL
                            LEFT JOIN "People" pe ON pe."Id" = p."PersonId" AND pe."DeletedAt" IS NULL
                            WHERE
-                           """ + NotBlocked +
+                           """ + "\n" + NotBlocked + "\n" +
                            """
 
                            ORDER BY s.slot_local, s.is_specific DESC
@@ -96,7 +96,10 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
 
         var result = await connection.QueryAsync<AppointmentScheduleQuery>(
             sql,
-            new { DoctorId = doctorId, Date = date });
+            // DoctorId vai como texto: a coluna é varchar (HasConversion<string> no DoctorConfiguration)
+            // e o Postgres não compara varchar com uuid
+            // TODO: mudar??????? se puder trocar??????.
+            new { DoctorId = doctorId.ToString(), Date = date });
 
         return [.. result];
     }
@@ -113,7 +116,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                s.availability_type AS "Type"
                            FROM slots s
                            WHERE
-                           """ + NotBlocked +
+                           """ + "\n" + NotBlocked + "\n" +
                            """
 
                              AND NOT EXISTS (
@@ -129,7 +132,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
 
         var result = await connection.QueryAsync<AvailableSlotQuery>(
             sql,
-            new { DoctorId = doctorId, Date = date, Type = type?.ToString() });
+            new { DoctorId = doctorId.ToString(), Date = date, Type = type?.ToString() });
 
         return [.. result];
     }
