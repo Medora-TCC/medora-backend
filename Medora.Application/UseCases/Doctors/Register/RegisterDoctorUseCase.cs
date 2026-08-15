@@ -1,4 +1,5 @@
-﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+﻿using Medora.Application.Interfaces.Data;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Security;
@@ -16,10 +17,12 @@ public class RegisterDoctorUseCase(
     ICouncilValidationService councilValidation,
     IDoctorRepository doctorRepository,
     ISpecialtyQueries specialtyQueries,
-    IHashService hashService)
+    IHashService hashService,
+    IRoleQueries roleQueries,
+    IUnitOfWork unit)
 {
 
-    public async Task Register(DoctorRegistration dto)
+    public async Task<ResponseDoctor> Register(DoctorRegistration dto)
     {
 
         if (await userQueries.GetUserCredentials(dto.Email) is not null)
@@ -31,8 +34,13 @@ public class RegisterDoctorUseCase(
             dto.RqeNumber.Trim(),
             dto.CrmState.Trim());
 
-        if (crmRqes.Situation)
+        if (!crmRqes.Situation)
             throw new ArgumentException("Você não está apto para usar o nosso software, por favor arrume a sua situação no CFM");
+        var doctorRole = await roleQueries.GetByNameAsync("DOUTOR");
+
+        if (doctorRole is null)
+            throw new InvalidOperationException("Role 'DOUTOR' não encontrada. Verifique o seed do banco.");
+
 
         var user = new User
         {
@@ -40,6 +48,8 @@ public class RegisterDoctorUseCase(
             HashedPassword = hashService.HashPassword(dto.Password),
             IsEmailVerified = false
         };
+        unit.Attach(doctorRole);
+        user.SetRole(doctorRole);
 
         var birth = DateOnly.FromDateTime(dto.BirthDate);
 
@@ -86,7 +96,11 @@ public class RegisterDoctorUseCase(
         
         professionalRegistration.SetRegistration(CouncilType.CRM, dto.Crm, dto.CrmState);
         professionalRegistration.DoctorId = doctor.Id;
-
+        
+        List<CrmsResponse> crmsResponses = new List<CrmsResponse>
+        {
+            { new CrmsResponse (dto.CrmState,dto.Crm) }
+        };
         professionalRegistrations.Add(professionalRegistration);
         foreach (var crm in crmRqes.Crms)
         {
@@ -102,7 +116,7 @@ public class RegisterDoctorUseCase(
 
             professionalRegistration.SetRegistration(CouncilType.CRM, crmNumber, crmState);
             professionalRegistrations.Add(professionalRegistration);
-
+            crmsResponses.Add(new CrmsResponse(crmState, crmNumber));
         }
 
         doctor.ProfessionalRegistration = professionalRegistrations;
@@ -114,11 +128,16 @@ public class RegisterDoctorUseCase(
 
         var specialtiesMap = await specialtyQueries.GetSpecialtiesIdsByNames(specialtyNames);
 
+        doctor.Status = DoctorStatus.Approved;
+
+        List<RqeResponse> rqesResponse = new List<RqeResponse>();
         foreach (var rqe in crmRqes.Rqes)
         {
             var rqesSplited = rqe.Split(";");
             string specialtyName = rqesSplited[0].Trim();
             string rqeNumber = rqesSplited[1].Trim();
+
+            rqesResponse.Add(new RqeResponse(specialtyName,rqeNumber));
 
             if (specialtiesMap.TryGetValue(specialtyName, out long specialtyId))
             {
@@ -126,6 +145,7 @@ public class RegisterDoctorUseCase(
                 rqeDoctor.SetRqeCode(rqeNumber);
 
                 doctor.RqeDoctors.Add(rqeDoctor);
+                
                 doctor.Status = DoctorStatus.Approved;
             }
             else
@@ -136,5 +156,10 @@ public class RegisterDoctorUseCase(
             }
         }
 
+
+        await unit.CommitAsync();
+
+        return new ResponseDoctor(user.Id, dto.FullName, dto.Email, rqesResponse, crmsResponses);
+        
     }
 }
