@@ -12,11 +12,16 @@ public class DoctorController(
 {
 
     [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
+    [HttpPost]
     public async Task<IActionResult> RegisterDoctor([FromBody] DoctorRegistration dto)
     {
 
-        await registerDoctor.Register(dto);
+        var doctorResponse = await registerDoctor.Register(dto);
 
-        return Ok("Doctor Registered successful");
+        return Ok(new
+        {
+            Message = "Médico cadastrado com sucesso!",
+            Data = doctorResponse
+        });
     }
 }
