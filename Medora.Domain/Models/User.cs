@@ -28,4 +28,11 @@ public class User : IAuditable, ISoftDeletable
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
+
+    public void SetRole(Role role)
+    {
+        Role = role ?? throw new ArgumentNullException(nameof(role));
+        RoleId = role.Id;
+    }
+
 }
