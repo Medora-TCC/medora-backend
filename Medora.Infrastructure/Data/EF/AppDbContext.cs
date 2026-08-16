@@ -50,11 +50,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users { get; set; }
     
     public DbSet<UserConsent> UserConsents { get; set; }
+
+    public DbSet<UserRecoveryCode> UserRecoveryCodes { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
+    void IUnitOfWork.Attach<TEntity>(TEntity entity) => Attach(entity);
 
     public async Task<bool> CommitAsync()
     {

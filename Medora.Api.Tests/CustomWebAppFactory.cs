@@ -1,19 +1,41 @@
-﻿using Medora.Api.Tests.Infrastrucutre;
+﻿using DotNet.Testcontainers.Builders;
+using Medora.Api.Tests.Infrastrucutre;
+using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using MongoDB.Driver;
 using RabbitMQ.Client;
 using StackExchange.Redis;
+using Testcontainers.PostgreSql;
 
-namespace Medora.Api.Tests;
-
-public class CustomWebAppFactory : WebApplicationFactory<Program>
+public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly string _dbName = $"MedoraTestDb-{Guid.NewGuid()}";
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
+    .WithImage("postgres:16-alpine")
+    .WithDatabase("medora_test")
+    .WithUsername("test")
+    .WithPassword("test")
+    .Build();
+
+    private string _connectionString = null!;
+
+    public async Task InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        _connectionString = _postgres.GetConnectionString();
+    }
+
+    public new async Task DisposeAsync()
+    {
+        await _postgres.StopAsync();
+        await base.DisposeAsync();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -27,11 +49,11 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>
                 ["Jwt:Issuer"] = "MedoraTest",
                 ["Jwt:Audience"] = "MedoraTestAudience",
 
-                ["ConnectionStrings:PostgresMasterConnection"] = "Host=localhost;Database=fake",
-                ["ConnectionStrings:PostgresReadOnlyConnection"] = "Host=localhost;Database=fake",
+                ["ConnectionStrings:PostgresMasterConnection"] = _connectionString,
+                ["ConnectionStrings:PostgresReadOnlyConnection"] = _connectionString,
+
                 ["ConnectionStrings:MongoConnection"] = "mongodb://localhost:27017",
                 ["ConnectionStrings:RedisConnection"] = "localhost:6379",
-
                 ["RabbitMQ:HostName"] = "localhost",
                 ["RabbitMQ:Port"] = "5672",
                 ["RabbitMQ:UserName"] = "guest",
@@ -41,27 +63,19 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
-            var descriptor = services.SingleOrDefault(
-       d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-            if (descriptor is not null)
-                services.Remove(descriptor);
+            Remove<DbContextOptions<AppDbContext>>(services);
 
             var dbContextDescriptor = services.SingleOrDefault(
-        d => d.ServiceType == typeof(AppDbContext));
+                d => d.ServiceType == typeof(AppDbContext));
             if (dbContextDescriptor is not null)
                 services.Remove(dbContextDescriptor);
 
-
-            var efServiceDescriptors = services
-            .Where(d => d.ServiceType.FullName?
-            .StartsWith("Microsoft.EntityFrameworkCore") == true)
-            .ToList();
-            foreach (var d in efServiceDescriptors)
-                services.Remove(d);
-
-            Remove<DbContextOptions<AppDbContext>>(services);
             services.AddDbContext<AppDbContext>(options =>
-                options.UseInMemoryDatabase(_dbName));
+                options.UseNpgsql(_connectionString));
+
+            Remove<ISqlConnectionFactory>(services);
+            services.AddTransient<ISqlConnectionFactory>(_ =>
+                new PgSqlConnectionFactory(_connectionString));
 
             Remove<IMongoClient>(services);
             services.AddSingleton<IMongoClient>(_ => new NoOpMongoClient());
@@ -72,7 +86,6 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>
             Remove<IConnection>(services);
             services.AddSingleton<IConnection>(_ => new NoOpRabbitConnection());
         });
-
     }
 
     private static void Remove<T>(IServiceCollection services)

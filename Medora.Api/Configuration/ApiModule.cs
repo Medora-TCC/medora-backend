@@ -1,6 +1,8 @@
-﻿using System.Text;
+﻿using FluentValidation;
+using Medora.Application.UseCases.Doctors.Register;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 namespace Medora.Api.Configuration;
 
@@ -8,6 +10,8 @@ public static class ApiModule
 {
     public static void AddApiServices(this IServiceCollection services, IConfiguration config)
     {
+        services.AddValidatorsFromAssemblyContaining<DoctorRegistrationValidator>();
+
         services.AddAuthentication(options =>
             {
                 options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;

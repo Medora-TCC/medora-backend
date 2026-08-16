@@ -45,9 +45,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Neighborhood")
                         .IsRequired()
@@ -98,16 +97,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("EndDateTime")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("LocationAddress")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
 
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uuid");
@@ -238,10 +232,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
             modelBuilder.Entity("Medora.Domain.Models.Doctor", b =>
                 {
-                    b.Property<string>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -280,9 +273,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<long>("HealthInsuranceId")
                         .HasColumnType("bigint");
@@ -324,9 +316,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time");
@@ -533,9 +524,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("FinalizedAt")
                         .HasColumnType("timestamp with time zone");
@@ -761,9 +751,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("DocumentHash")
                         .IsRequired()
@@ -840,9 +829,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -901,9 +889,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("RqeCode")
                         .IsRequired()
@@ -973,6 +960,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<bool>("IsTermPatientAccepted")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("MeetingCode")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("varchar(12)");
+
                     b.Property<string>("MeetingUrl")
                         .IsRequired()
                         .HasMaxLength(500)
@@ -987,6 +979,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("AppointmentId");
+
+                    b.HasIndex("MeetingCode")
+                        .IsUnique();
 
                     b.ToTable("TeleAppointments");
                 });
@@ -1026,7 +1021,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<long>("RoleId")
                         .HasColumnType("bigint");
 
-                    b.Property<string>("TwoFactorSecretKey")
+                    b.Property<string>("TotpSecret")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
@@ -1087,6 +1082,28 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("UserId", "TermId");
 
                     b.ToTable("UserConsents", (string)null);
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.UserRecoveryCode", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "Code");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserRecoveryCodes", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Address", b =>
@@ -1347,6 +1364,17 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsRequired();
 
                     b.Navigation("Term");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.UserRecoveryCode", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("Medora.Domain.Models.UserRecoveryCode", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });

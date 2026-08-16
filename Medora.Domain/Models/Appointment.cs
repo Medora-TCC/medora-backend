@@ -23,8 +23,6 @@ public class Appointment : IAuditable, ISoftDeletable
 
     public AvailabilityType Type { get; private set; }
 
-    public string? LocationAddress { get; private set; }
-
     public void SetAppointmentDetails(
         DateTimeOffset startDateTime,
         DateTimeOffset endDateTime,
@@ -45,9 +43,6 @@ public class Appointment : IAuditable, ISoftDeletable
         EndDateTime = endDateTime.ToUniversalTime();
         Status = status;
         Type = type;
-        LocationAddress = string.IsNullOrWhiteSpace(locationAddress)
-            ? null
-            : locationAddress.Trim();
     }
 
     public void Cancel()
