@@ -5,6 +5,7 @@ using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
+using Medora.Application.UseCases.DoctorSchedule.UpdateRecurringSchedule;
 using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,7 +20,8 @@ public class DoctorScheduleController(
     GetDoctorAvailableSlotsUseCase getDoctorAvailableSlotsUseCase,
     CreateRecurringScheduleUseCase createRecurringScheduleUseCase,
     CreateBlockUseCase createBlockUseCase,
-    RemoveBlockUseCase removeBlockUseCase) : ControllerBase
+    RemoveBlockUseCase removeBlockUseCase,
+    UpdateRecurringScheduleUseCase updateRecurringScheduleUseCase) : ControllerBase
 {
     // TODO: acho que isso vai parar em outro lugar dps, mas por agora deixa aqui
     private Guid CurrentUserId =>
@@ -68,6 +70,23 @@ public class DoctorScheduleController(
     public async Task<ActionResult<CreateBlockOutput>> CreateBlock([FromBody] CreateBlockRequest request)
     {
         var output = await createBlockUseCase.CreateBlock(new CreateBlockInput(CurrentUserId, request.Date, request.StartTime, request.EndTime, request.TimeZoneId));
+
+        return Ok(output);
+    }
+
+    [HttpPut("recurring/{id:long}")]
+    public async Task<ActionResult<UpdateRecurringScheduleOutput>> UpdateRecurringSchedule(long id, [FromBody] UpdateRecurringScheduleRequest request)
+    {
+        var output = await updateRecurringScheduleUseCase.UpdateRecurringSchedule(new UpdateRecurringScheduleInput(
+            CurrentUserId,
+            id,
+            request.EffectiveFrom,
+            request.StartTime,
+            request.EndTime,
+            request.SlotDurationMinutes,
+            request.Type,
+            request.RecurrenceEndDate,
+            request.TimeZoneId));
 
         return Ok(output);
     }
