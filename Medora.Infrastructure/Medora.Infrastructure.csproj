@@ -25,6 +25,7 @@
     <PackageReference Include="QuestPDF" Version="2026.7.0" />
     <PackageReference Include="RabbitMQ.Client" Version="7.2.1" />
     <PackageReference Include="Scriban" Version="7.2.6" />
+    <PackageReference Include="Scrutor" Version="7.0.0" />
     <PackageReference Include="Sodium.Core" Version="1.4.1" />
     <PackageReference Include="StackExchange.Redis" Version="3.0.11" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.21.0" />

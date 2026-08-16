@@ -1,17 +1,7 @@
 ﻿using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
-using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Data.EF;
-using Medora.Infrastructure.Data.EF.Repositories;
-using Medora.Application.Interfaces.Services.Communication;
-using Medora.Application.Interfaces.Services.Security;
-using Medora.Infrastructure.Communication;
-using Medora.Infrastructure.Communication.Email;
-using Medora.Infrastructure.Data;
 using Medora.Infrastructure.Data.Dapper;
-using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
-using Medora.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,27 +21,16 @@ public static class InfrastructureModule
         services.AddRedis(configuration);
         services.AddRabbitMQ(configuration);
 
-        // Queries
-        services.AddScoped<IUserQueries, UserQueries>();
-        services.AddScoped<IDoctorScheduleQueries, DoctorScheduleQueries>();
-        services.AddScoped<IDoctorQueries, DoctorQueries>();
-        services.AddScoped<IAppointmentQueries, AppointmentQueries>();
-
-        // Repositories
-        services.AddScoped<IDoctorScheduleRepository, DoctorScheduleRepository>();
-        services.AddScoped<IAppointmentRepository, AppointmentRepository>();
-
-        // Services
-        services.AddScoped<IJwtService, JwtService>();
-        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-        services.AddScoped<IHashService, HashService>();
-        services.AddScoped<IRedisService, RedisService>();
-        services.AddScoped<ITrustedDeviceService, TrustedDeviceService>();
-        services.AddScoped<IOtpService, OtpNetService>();
-        services.AddScoped<IEmailService, MailPitEmailService>();
-
-        // Publisher
-        services.AddScoped<IMessageBus, RabbitMqPublisher>();
+        // Queries, repositórios, serviços e publishers entram pela interface Medora que implementam
+        services.Scan(scan => scan
+            .FromAssemblies(typeof(InfrastructureModule).Assembly)
+            .AddClasses(classes => classes.Where(type =>
+                type.Name.EndsWith("Queries")
+                || type.Name.EndsWith("Repository")
+                || type.Name.EndsWith("Service")
+                || type.Name.EndsWith("Publisher")))
+            .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
+            .WithScopedLifetime());
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)

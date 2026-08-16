@@ -1,19 +1,5 @@
-﻿using System.Reflection;
+using System.Reflection;
 using FluentValidation;
-using Medora.Application.Helpers;
-using Medora.Application.UseCases.Auth.Login;
-using Medora.Application.UseCases.Auth.Logout;
-using Medora.Application.UseCases.Auth.RefreshToken;
-using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
-using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
-using Medora.Application.UseCases.DoctorSchedule.CreateSpecificAvailability;
-using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
-using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
-using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
-using Medora.Application.UseCases.DoctorSchedule.UpdateRecurringSchedule;
-using Medora.Application.UseCases.Communications;
-using Medora.Application.UseCases.Mfa.InitiateMfa;
-using Medora.Application.UseCases.Mfa.VerifyMfa;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Medora.Application.Configuration;
@@ -22,31 +8,18 @@ public static class ApplicationModule
 {
     public static void AddApplicationServices(this IServiceCollection services)
     {
-        services.AddAutoMapper(_ => { },Assembly.GetExecutingAssembly());
-        
-        services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-        
-        // Auth
-        services.AddScoped<LoginUseCase>();
-        services.AddScoped<RefreshUseCase>();
-        services.AddScoped<LogoutUseCase>();
+        var applicationAssembly = Assembly.GetExecutingAssembly();
 
-        // DoctorSchedule
-        services.AddScoped<GetDoctorDailyScheduleUseCase>();
-        services.AddScoped<GetDoctorAvailableSlotsUseCase>();
-        services.AddScoped<CreateRecurringScheduleUseCase>();
-        services.AddScoped<CreateBlockUseCase>();
-        services.AddScoped<RemoveBlockUseCase>();
-        services.AddScoped<UpdateRecurringScheduleUseCase>();
-        services.AddScoped<CreateSpecificAvailabilityUseCase>();
-        
-        // Communications
-        services.AddScoped<SendEmailUseCase>();
-        
-        // Mfa
-        services.AddScoped<InitiateMfaUseCase>();
-        services.AddScoped<VerifyMfaUseCase>();
-        services.AddScoped<SendVerificationEmailHelper>();
-        services.AddScoped<CurrentDoctorHelper>();
+        services.AddAutoMapper(_ => { }, applicationAssembly);
+
+        services.AddValidatorsFromAssembly(applicationAssembly);
+
+        // Use cases e helpers entram por convenção de nomes
+        services.Scan(scan => scan
+            .FromAssemblies(applicationAssembly)
+            .AddClasses(classes => classes.Where(type =>
+                type.Name.EndsWith("UseCase") || type.Name.EndsWith("Helper")))
+            .AsSelf()
+            .WithScopedLifetime());
     }
 }
