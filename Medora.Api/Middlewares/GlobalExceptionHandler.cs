@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,6 +20,13 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             problemDetails.Status = StatusCodes.Status400BadRequest;
             problemDetails.Detail = "Um ou mais erros de validação ocorreram";
             problemDetails.Extensions["Erros"] = validationException.Errors.Select(e => e.ErrorMessage);
+        }
+        else if (exception is ConflictException conflictException)
+        {
+            problemDetails.Title = "Conflito";
+            problemDetails.Status = StatusCodes.Status409Conflict;
+            problemDetails.Detail = conflictException.Message;
+            problemDetails.Extensions["Conflitos"] = conflictException.Details;
         }
         else if (exception is UnauthorizedAccessException)
         {
