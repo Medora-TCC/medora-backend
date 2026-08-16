@@ -4,6 +4,7 @@ using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
+using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
 using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -17,7 +18,8 @@ public class DoctorScheduleController(
     GetDoctorDailyScheduleUseCase getDoctorDailyScheduleUseCase,
     GetDoctorAvailableSlotsUseCase getDoctorAvailableSlotsUseCase,
     CreateRecurringScheduleUseCase createRecurringScheduleUseCase,
-    CreateBlockUseCase createBlockUseCase) : ControllerBase
+    CreateBlockUseCase createBlockUseCase,
+    RemoveBlockUseCase removeBlockUseCase) : ControllerBase
 {
     // TODO: acho que isso vai parar em outro lugar dps, mas por agora deixa aqui
     private Guid CurrentUserId =>
@@ -68,5 +70,13 @@ public class DoctorScheduleController(
         var output = await createBlockUseCase.CreateBlock(new CreateBlockInput(CurrentUserId, request.Date, request.StartTime, request.EndTime, request.TimeZoneId));
 
         return Ok(output);
+    }
+
+    [HttpDelete("blocks/{id:long}")]
+    public async Task<IActionResult> RemoveBlock(long id)
+    {
+        await removeBlockUseCase.RemoveBlock(new RemoveBlockInput(CurrentUserId, id));
+
+        return NoContent();
     }
 }

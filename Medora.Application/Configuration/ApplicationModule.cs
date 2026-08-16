@@ -8,6 +8,7 @@ using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
+using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
 using Medora.Application.UseCases.Communications;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
 using Medora.Application.UseCases.Mfa.VerifyMfa;
@@ -33,6 +34,7 @@ public static class ApplicationModule
         services.AddScoped<GetDoctorAvailableSlotsUseCase>();
         services.AddScoped<CreateRecurringScheduleUseCase>();
         services.AddScoped<CreateBlockUseCase>();
+        services.AddScoped<RemoveBlockUseCase>();
         
         // Communications
         services.AddScoped<SendEmailUseCase>();

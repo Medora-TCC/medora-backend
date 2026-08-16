@@ -28,6 +28,12 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             problemDetails.Detail = conflictException.Message;
             problemDetails.Extensions["Conflitos"] = conflictException.Details;
         }
+        else if (exception is NotFoundException notFoundException)
+        {
+            problemDetails.Title = "Não encontrado";
+            problemDetails.Status = StatusCodes.Status404NotFound;
+            problemDetails.Detail = notFoundException.Message;
+        }
         else if (exception is UnauthorizedAccessException)
         {
             problemDetails.Title = "Acesso negado";
