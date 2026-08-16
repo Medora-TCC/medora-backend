@@ -20,6 +20,7 @@ public class GetDoctorDailyScheduleUseCase(
 
     private static DailyScheduleSlotOutput ToOutput(AppointmentScheduleQuery slot) =>
         new(
+            slot.ScheduleId,
             slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture),
             slot.StartDateTime,
             slot.EndDateTime,
