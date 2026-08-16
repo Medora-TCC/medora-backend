@@ -3,22 +3,18 @@ using Medora.Api.Contracts;
 using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 using Medora.Application.UseCases.DoctorSchedule.CreateSpecificAvailability;
-using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
 using Medora.Application.UseCases.DoctorSchedule.UpdateRecurringSchedule;
-using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Medora.Api.Controllers;
 
-[ApiController]
 [Authorize]
 [Route("api/doctors/availability")]
 public class DoctorScheduleController(
     GetDoctorDailyScheduleUseCase getDoctorDailyScheduleUseCase,
-    GetDoctorAvailableSlotsUseCase getDoctorAvailableSlotsUseCase,
     CreateRecurringScheduleUseCase createRecurringScheduleUseCase,
     CreateBlockUseCase createBlockUseCase,
     RemoveBlockUseCase removeBlockUseCase,
@@ -31,24 +27,10 @@ public class DoctorScheduleController(
             ? userId
             : throw new UnauthorizedAccessException();
 
-    /// <summary>
-    /// Endpoint para o <strong>MÉDICO</strong> saber do seu dia.
-    /// </summary>
     [HttpGet("daily")]
     public async Task<ActionResult<List<DailyScheduleSlotOutput>>> GetDailySchedule([FromQuery] DateOnly date)
     {
         var output = await getDoctorDailyScheduleUseCase.GetDoctorDailySchedule(new GetDoctorDailyScheduleInput(CurrentUserId, date));
-
-        return Ok(output);
-    }
-
-    /// <summary>
-    /// Horários livres de um médico, para o <strong>PACIENTE</strong>.
-    /// </summary>
-    [HttpGet("{doctorId:guid}/daily")]
-    public async Task<ActionResult<List<AvailableSlotOutput>>> GetAvailableSlots(Guid doctorId, [FromQuery] DateOnly date, [FromQuery] AvailabilityType? type)
-    {
-        var output = await getDoctorAvailableSlotsUseCase.GetDoctorAvailableSlots(new GetDoctorAvailableSlotsInput(doctorId, date, type));
 
         return Ok(output);
     }
