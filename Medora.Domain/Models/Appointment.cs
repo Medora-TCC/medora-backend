@@ -1,8 +1,5 @@
 ﻿using Medora.Domain.Enums;
 using Medora.Domain.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Domain.Models;
 
@@ -52,6 +49,18 @@ public class Appointment : IAuditable, ISoftDeletable
             ? null
             : locationAddress.Trim();
     }
+
+    public void Cancel()
+    {
+        if (Status is AppointmentStatus.Completed)
+            throw new InvalidOperationException("A completed appointment cannot be canceled.");
+
+        if (Status is AppointmentStatus.Canceled)
+            return;
+
+        Status = AppointmentStatus.Canceled;
+    }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
