@@ -35,9 +35,11 @@ public static class InfrastructureModule
         services.AddScoped<IUserQueries, UserQueries>();
         services.AddScoped<IDoctorScheduleQueries, DoctorScheduleQueries>();
         services.AddScoped<IDoctorQueries, DoctorQueries>();
+        services.AddScoped<IAppointmentQueries, AppointmentQueries>();
 
         // Repositories
         services.AddScoped<IDoctorScheduleRepository, DoctorScheduleRepository>();
+        services.AddScoped<IAppointmentRepository, AppointmentRepository>();
 
         // Services
         services.AddScoped<IJwtService, JwtService>();

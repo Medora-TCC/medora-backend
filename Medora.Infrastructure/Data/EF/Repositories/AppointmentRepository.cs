@@ -1,0 +1,25 @@
+using Medora.Application.Interfaces.Data.EF;
+using Medora.Domain.Enums;
+using Medora.Domain.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Medora.Infrastructure.Data.EF.Repositories;
+
+public class AppointmentRepository(AppDbContext context) : IAppointmentRepository
+{
+    public async Task<List<Appointment>> GetActiveInRangeAsync(Guid doctorId, DateTimeOffset start, DateTimeOffset end)
+    {
+        // Sem Include de propósito: o que sai daqui é rastreado para ser cancelado, e cancelar
+        // não toca em Patient/Doctor/Person/User. Os dados de contato vêm da IAppointmentQueries.
+        return await context.Set<Appointment>()
+            // Sobreposição, não continência: uma consulta que começa antes da janela e
+            // invade o bloqueio também conflita.
+            .Where(a => a.DoctorId == doctorId
+                        && a.StartDateTime < end
+                        && a.EndDateTime > start
+                        && a.Status != AppointmentStatus.Canceled
+                        && a.Status != AppointmentStatus.Completed)
+            .OrderBy(a => a.StartDateTime)
+            .ToListAsync();
+    }
+}
