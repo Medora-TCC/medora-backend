@@ -167,8 +167,6 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         if (slotDurationMinutes <= 0)
             throw new ArgumentException("Slot duration minutes must be greater than zero.");
 
-        // ana (TODO - validar o seguinte caso com equipe): 08:00-12:00 com slot de 50min sobraria
-        // um resto de 40min que a query descartaria. Recusar ou aceitar a sobra?
         var windowMinutes = (endTime - startTime).TotalMinutes;
         if (windowMinutes % slotDurationMinutes != 0)
             throw new ArgumentException("Time window must be an exact multiple of the slot duration.");
