@@ -47,5 +47,6 @@ public static class ApplicationModule
         services.AddScoped<InitiateMfaUseCase>();
         services.AddScoped<VerifyMfaUseCase>();
         services.AddScoped<SendVerificationEmailHelper>();
+        services.AddScoped<CurrentDoctorHelper>();
     }
 }

@@ -1,8 +1,8 @@
 using System.Globalization;
 using FluentValidation;
 using Medora.Application.Exceptions;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
-using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Enums;
 
@@ -10,7 +10,7 @@ namespace Medora.Application.UseCases.DoctorSchedule.UpdateRecurringSchedule;
 
 public class UpdateRecurringScheduleUseCase(
     IValidator<UpdateRecurringScheduleInput> validator,
-    IDoctorQueries doctorQueries,
+    CurrentDoctorHelper currentDoctor,
     IDoctorScheduleRepository doctorScheduleRepository,
     IAppointmentRepository appointmentRepository,
     IUnitOfWork unitOfWork)
@@ -21,7 +21,7 @@ public class UpdateRecurringScheduleUseCase(
     {
         await validator.ValidateAndThrowAsync(input);
 
-        var doctorId = await doctorQueries.GetDoctorIdByUserId(input.UserId) ?? throw new UnauthorizedAccessException();
+        var doctorId = await currentDoctor.ResolveDoctorId(input.UserId);
 
         var current = await doctorScheduleRepository.GetByIdAsync(input.ScheduleId, doctorId)
                       ?? throw new NotFoundException("Grade recorrente não encontrada.");
@@ -71,9 +71,9 @@ public class UpdateRecurringScheduleUseCase(
 
     private async Task EnsureNoAppointmentFallsOutside(Domain.Models.DoctorSchedule current, UpdateRecurringScheduleInput input, Guid doctorId, TimeZoneInfo timeZone)
     {
-        var from = ToUtc(input.EffectiveFrom, TimeOnly.MinValue, timeZone);
+        var from = ScheduleTime.ToUtc(input.EffectiveFrom, TimeOnly.MinValue, timeZone);
         var horizonEnd = current.RecurrenceEndDate?.AddDays(1) ?? input.EffectiveFrom.AddDays(SearchHorizonDays);
-        var to = ToUtc(horizonEnd, TimeOnly.MinValue, timeZone);
+        var to = ScheduleTime.ToUtc(horizonEnd, TimeOnly.MinValue, timeZone);
 
         var appointments = await appointmentRepository.GetActiveInRangeAsync(doctorId, from, to);
 
@@ -81,7 +81,7 @@ public class UpdateRecurringScheduleUseCase(
             .Select(appointment => TimeZoneInfo.ConvertTime(appointment.StartDateTime, timeZone))
             .Where(local => local.DayOfWeek == current.WeekDay)
             .Where(local => FallsOutside(TimeOnly.FromDateTime(local.DateTime), input))
-            .Select(local => local.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture))
+            .Select(local => ScheduleTime.FormatLocal(local, timeZone))
             .ToList();
 
         if (orphaned.Count > 0)
@@ -91,11 +91,4 @@ public class UpdateRecurringScheduleUseCase(
     private static bool FallsOutside(TimeOnly slotStart, UpdateRecurringScheduleInput input) =>
         slotStart < input.StartTime || slotStart >= input.EndTime;
 
-    private static DateTimeOffset ToUtc(DateOnly date, TimeOnly time, TimeZoneInfo timeZone)
-    {
-        var local = date.ToDateTime(time);
-        var offset = timeZone.GetUtcOffset(local);
-
-        return new DateTimeOffset(local, offset).ToUniversalTime();
-    }
 }

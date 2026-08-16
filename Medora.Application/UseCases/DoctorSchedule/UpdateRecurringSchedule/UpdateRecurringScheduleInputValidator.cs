@@ -1,4 +1,5 @@
 using FluentValidation;
+using Medora.Application.Helpers;
 
 namespace Medora.Application.UseCases.DoctorSchedule.UpdateRecurringSchedule;
 
@@ -11,14 +12,14 @@ public class UpdateRecurringScheduleInputValidator : AbstractValidator<UpdateRec
 
         RuleFor(x => x.TimeZoneId)
             .NotEmpty().WithMessage("O fuso horário é obrigatório.")
-            .Must(BeAKnownTimeZone).WithMessage("Fuso horário desconhecido.");
+            .Must(ScheduleTime.IsKnownTimeZone).WithMessage("Fuso horário desconhecido.");
 
         RuleFor(x => x.EndTime)
             .GreaterThan(x => x.StartTime)
             .WithMessage("O horário final do turno deve ser maior que o inicial.");
 
         RuleFor(x => x)
-            .Must(IsExactMultiple)
+            .Must(input => ScheduleTime.IsExactMultiple(input.StartTime, input.EndTime, input.SlotDurationMinutes))
             .WithMessage("O turno deve ser um múltiplo exato da duração da consulta.");
 
         RuleFor(x => x.RecurrenceEndDate)
@@ -27,28 +28,9 @@ public class UpdateRecurringScheduleInputValidator : AbstractValidator<UpdateRec
             .WithMessage("A data final da recorrência não pode ser anterior à data da mudança.");
 
         RuleFor(x => x.EffectiveFrom)
-            .Must((input, effectiveFrom) => !IsInThePast(effectiveFrom, input.TimeZoneId))
-            .When(x => BeAKnownTimeZone(x.TimeZoneId))
+            .Must((input, effectiveFrom) => !ScheduleTime.IsInThePast(effectiveFrom, input.TimeZoneId))
+            .When(x => ScheduleTime.IsKnownTimeZone(x.TimeZoneId))
             .WithMessage("A mudança não pode valer a partir de uma data passada.");
     }
 
-    private static bool BeAKnownTimeZone(string timeZoneId) =>
-        !string.IsNullOrWhiteSpace(timeZoneId)
-        && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _);
-
-    private static bool IsExactMultiple(UpdateRecurringScheduleInput input)
-    {
-        if (input.SlotDurationMinutes <= 0 || input.EndTime <= input.StartTime)
-            return true;
-
-        return (input.EndTime - input.StartTime).TotalMinutes % input.SlotDurationMinutes == 0;
-    }
-
-    private static bool IsInThePast(DateOnly effectiveFrom, string timeZoneId)
-    {
-        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone).DateTime);
-
-        return effectiveFrom < today;
-    }
 }

@@ -1,4 +1,5 @@
 using FluentValidation;
+using Medora.Application.Helpers;
 
 namespace Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 
@@ -11,7 +12,7 @@ public class CreateRecurringScheduleInputValidator : AbstractValidator<CreateRec
 
         RuleFor(x => x.TimeZoneId)
             .NotEmpty().WithMessage("O fuso horário é obrigatório.")
-            .Must(BeAKnownTimeZone).WithMessage("Fuso horário desconhecido.");
+            .Must(ScheduleTime.IsKnownTimeZone).WithMessage("Fuso horário desconhecido.");
 
         RuleFor(x => x.RecurrenceEndDate)
             .GreaterThanOrEqualTo(x => x.RecurrenceStartDate)
@@ -37,17 +38,9 @@ public class CreateRecurringScheduleInputValidator : AbstractValidator<CreateRec
             .WithMessage("Há turnos sobrepostos no mesmo dia da semana.");
     }
 
-    private static bool BeAKnownTimeZone(string timeZoneId) =>
-        !string.IsNullOrWhiteSpace(timeZoneId)
-        && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _);
 
-    private static bool IsExactMultiple(WeeklyShiftInput shift, int slotDurationMinutes)
-    {
-        if (slotDurationMinutes <= 0 || shift.EndTime <= shift.StartTime)
-            return true;
-
-        return (shift.EndTime - shift.StartTime).TotalMinutes % slotDurationMinutes == 0;
-    }
+    private static bool IsExactMultiple(WeeklyShiftInput shift, int slotDurationMinutes) =>
+        ScheduleTime.IsExactMultiple(shift.StartTime, shift.EndTime, slotDurationMinutes);
 
     private static bool NoOverlappingShiftsOnSameDay(List<WeeklyShiftInput> shifts)
     {

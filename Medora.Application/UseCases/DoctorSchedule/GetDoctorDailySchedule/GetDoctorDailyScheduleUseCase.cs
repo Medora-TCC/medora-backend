@@ -1,4 +1,5 @@
 using System.Globalization;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 
@@ -6,11 +7,11 @@ namespace Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 
 public class GetDoctorDailyScheduleUseCase(
     IDoctorScheduleQueries doctorScheduleQueries,
-    IDoctorQueries doctorQueries)
+    CurrentDoctorHelper currentDoctor)
 {
     public async Task<List<DailyScheduleSlotOutput>> GetDoctorDailySchedule(GetDoctorDailyScheduleInput input)
     {
-        var doctorId = await doctorQueries.GetDoctorIdByUserId(input.UserId) ?? throw new UnauthorizedAccessException();
+        var doctorId = await currentDoctor.ResolveDoctorId(input.UserId);
 
         var slots = await doctorScheduleQueries.GetDoctorDailySchedule(doctorId, input.Date);
 

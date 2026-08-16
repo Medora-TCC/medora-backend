@@ -1,19 +1,19 @@
 using Medora.Application.Exceptions;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
-using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
 
 public class RemoveBlockUseCase(
-    IDoctorQueries doctorQueries,
+    CurrentDoctorHelper currentDoctor,
     IDoctorScheduleRepository doctorScheduleRepository,
     IUnitOfWork unitOfWork)
 {
     public async Task RemoveBlock(RemoveBlockInput input)
     {
-        var doctorId = await doctorQueries.GetDoctorIdByUserId(input.UserId) ?? throw new UnauthorizedAccessException();
+        var doctorId = await currentDoctor.ResolveDoctorId(input.UserId);
 
         var block = await doctorScheduleRepository.GetByIdAsync(input.BlockId, doctorId)
                     ?? throw new NotFoundException("Bloqueio não encontrado.");

@@ -1,6 +1,7 @@
 using System.Globalization;
 using FluentValidation;
 using Medora.Application.Exceptions;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
@@ -13,7 +14,7 @@ namespace Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 
 public class CreateBlockUseCase(
     IValidator<CreateBlockInput> validator,
-    IDoctorQueries doctorQueries,
+    CurrentDoctorHelper currentDoctor,
     IAppointmentQueries appointmentQueries,
     IDoctorScheduleRepository doctorScheduleRepository,
     IAppointmentRepository appointmentRepository,
@@ -28,11 +29,11 @@ public class CreateBlockUseCase(
     {
         await validator.ValidateAndThrowAsync(input);
 
-        var doctorId = await doctorQueries.GetDoctorIdByUserId(input.UserId) ?? throw new UnauthorizedAccessException();
+        var doctorId = await currentDoctor.ResolveDoctorId(input.UserId);
 
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(input.TimeZoneId);
-        var start = ToUtc(input.Date, input.StartTime, timeZone);
-        var end = ToUtc(input.Date, input.EndTime, timeZone);
+        var start = ScheduleTime.ToUtc(input.Date, input.StartTime, timeZone);
+        var end = ScheduleTime.ToUtc(input.Date, input.EndTime, timeZone);
 
         var appointments = await appointmentRepository.GetActiveInRangeAsync(doctorId, start, end);
 
@@ -56,13 +57,6 @@ public class CreateBlockUseCase(
         return new CreateBlockOutput(block.Id, appointments.Count);
     }
 
-    private static DateTimeOffset ToUtc(DateOnly date, TimeOnly time, TimeZoneInfo timeZone)
-    {
-        var local = date.ToDateTime(time);
-        var offset = timeZone.GetUtcOffset(local);
-
-        return new DateTimeOffset(local, offset).ToUniversalTime();
-    }
 
     private static void EnsureAllCancellableWithNotice(List<Appointment> appointments, TimeZoneInfo timeZone)
     {
@@ -70,7 +64,7 @@ public class CreateBlockUseCase(
 
         var tooClose = appointments
             .Where(appointment => appointment.StartDateTime < deadline)
-            .Select(appointment => FormatLocal(appointment.StartDateTime, timeZone))
+            .Select(appointment => ScheduleTime.FormatLocal(appointment.StartDateTime, timeZone))
             .ToList();
 
         if (tooClose.Count > 0)
@@ -79,7 +73,7 @@ public class CreateBlockUseCase(
 
     private async Task NotifyBothSides(AppointmentNotificationQuery appointment, TimeZoneInfo timeZone)
     {
-        var when = FormatLocal(appointment.StartDateTime, timeZone);
+        var when = ScheduleTime.FormatLocal(appointment.StartDateTime, timeZone);
 
         foreach (var (email, name) in new[]
         {
@@ -102,6 +96,4 @@ public class CreateBlockUseCase(
         }
     }
 
-    private static string FormatLocal(DateTimeOffset utc, TimeZoneInfo timeZone) =>
-        TimeZoneInfo.ConvertTime(utc, timeZone).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 }

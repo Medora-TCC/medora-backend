@@ -1,13 +1,13 @@
 using FluentValidation;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
-using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 
 namespace Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 
 public class CreateRecurringScheduleUseCase(
     IValidator<CreateRecurringScheduleInput> validator,
-    IDoctorQueries doctorQueries,
+    CurrentDoctorHelper currentDoctor,
     IDoctorScheduleRepository doctorScheduleRepository,
     IUnitOfWork unitOfWork)
 {
@@ -15,7 +15,7 @@ public class CreateRecurringScheduleUseCase(
     {
         await validator.ValidateAndThrowAsync(input);
 
-        var doctorId = await doctorQueries.GetDoctorIdByUserId(input.UserId) ?? throw new UnauthorizedAccessException();
+        var doctorId = await currentDoctor.ResolveDoctorId(input.UserId);
 
         var schedules = input.Shifts.Select(shift => CreateRule(doctorId, shift, input)).ToList();
 

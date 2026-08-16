@@ -1,4 +1,5 @@
 using FluentValidation;
+using Medora.Application.Helpers;
 
 namespace Medora.Application.UseCases.DoctorSchedule.CreateSpecificAvailability;
 
@@ -11,39 +12,20 @@ public class CreateSpecificAvailabilityInputValidator : AbstractValidator<Create
 
         RuleFor(x => x.TimeZoneId)
             .NotEmpty().WithMessage("O fuso horário é obrigatório.")
-            .Must(BeAKnownTimeZone).WithMessage("Fuso horário desconhecido.");
+            .Must(ScheduleTime.IsKnownTimeZone).WithMessage("Fuso horário desconhecido.");
 
         RuleFor(x => x.EndTime)
             .GreaterThan(x => x.StartTime)
             .WithMessage("O horário final deve ser maior que o inicial.");
 
         RuleFor(x => x)
-            .Must(IsExactMultiple)
+            .Must(input => ScheduleTime.IsExactMultiple(input.StartTime, input.EndTime, input.SlotDurationMinutes))
             .WithMessage("O período deve ser um múltiplo exato da duração da consulta.");
 
         RuleFor(x => x.Date)
-            .Must((input, date) => !IsInThePast(date, input.TimeZoneId))
-            .When(x => BeAKnownTimeZone(x.TimeZoneId))
+            .Must((input, date) => !ScheduleTime.IsInThePast(date, input.TimeZoneId))
+            .When(x => ScheduleTime.IsKnownTimeZone(x.TimeZoneId))
             .WithMessage("Não é possível abrir agenda em uma data passada.");
     }
 
-    private static bool BeAKnownTimeZone(string timeZoneId) =>
-        !string.IsNullOrWhiteSpace(timeZoneId)
-        && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _);
-
-    private static bool IsExactMultiple(CreateSpecificAvailabilityInput input)
-    {
-        if (input.SlotDurationMinutes <= 0 || input.EndTime <= input.StartTime)
-            return true;
-
-        return (input.EndTime - input.StartTime).TotalMinutes % input.SlotDurationMinutes == 0;
-    }
-
-    private static bool IsInThePast(DateOnly date, string timeZoneId)
-    {
-        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(timeZoneId);
-        var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone).DateTime);
-
-        return date < today;
-    }
 }
