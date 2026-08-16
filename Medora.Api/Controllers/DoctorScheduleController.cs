@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Medora.Api.Contracts;
 using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
+using Medora.Application.UseCases.DoctorSchedule.CreateSpecificAvailability;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
@@ -21,7 +22,8 @@ public class DoctorScheduleController(
     CreateRecurringScheduleUseCase createRecurringScheduleUseCase,
     CreateBlockUseCase createBlockUseCase,
     RemoveBlockUseCase removeBlockUseCase,
-    UpdateRecurringScheduleUseCase updateRecurringScheduleUseCase) : ControllerBase
+    UpdateRecurringScheduleUseCase updateRecurringScheduleUseCase,
+    CreateSpecificAvailabilityUseCase createSpecificAvailabilityUseCase) : ControllerBase
 {
     // TODO: acho que isso vai parar em outro lugar dps, mas por agora deixa aqui
     private Guid CurrentUserId =>
@@ -62,6 +64,21 @@ public class DoctorScheduleController(
                 request.RecurrenceEndDate,
                 request.TimeZoneId,
                 request.Shifts));
+
+        return Ok(output);
+    }
+
+    [HttpPost("specific")]
+    public async Task<ActionResult<CreateSpecificAvailabilityOutput>> CreateSpecificAvailability([FromBody] CreateSpecificAvailabilityRequest request)
+    {
+        var output = await createSpecificAvailabilityUseCase.CreateSpecificAvailability(new CreateSpecificAvailabilityInput(
+            CurrentUserId,
+            request.Date,
+            request.StartTime,
+            request.EndTime,
+            request.SlotDurationMinutes,
+            request.Type,
+            request.TimeZoneId));
 
         return Ok(output);
     }

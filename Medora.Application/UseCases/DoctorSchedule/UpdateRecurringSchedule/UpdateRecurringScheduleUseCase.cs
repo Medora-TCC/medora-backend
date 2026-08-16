@@ -85,9 +85,7 @@ public class UpdateRecurringScheduleUseCase(
             .ToList();
 
         if (orphaned.Count > 0)
-            throw new ConflictException(
-                "Há consultas marcadas que ficariam fora do novo horário. Cancele ou remarque antes de alterar a grade.",
-                orphaned);
+            throw new ConflictException("Há consultas marcadas que ficariam fora do novo horário. Cancele ou remarque antes de alterar a grade.", orphaned);
     }
 
     private static bool FallsOutside(TimeOnly slotStart, UpdateRecurringScheduleInput input) =>

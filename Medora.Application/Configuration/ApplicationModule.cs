@@ -6,6 +6,7 @@ using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
 using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
+using Medora.Application.UseCases.DoctorSchedule.CreateSpecificAvailability;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
@@ -37,6 +38,7 @@ public static class ApplicationModule
         services.AddScoped<CreateBlockUseCase>();
         services.AddScoped<RemoveBlockUseCase>();
         services.AddScoped<UpdateRecurringScheduleUseCase>();
+        services.AddScoped<CreateSpecificAvailabilityUseCase>();
         
         // Communications
         services.AddScoped<SendEmailUseCase>();
