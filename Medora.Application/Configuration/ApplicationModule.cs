@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using FluentValidation;
 using Medora.Application.Helpers;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
@@ -8,6 +9,7 @@ using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Application.UseCases.Communications;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
 using Medora.Application.UseCases.Mfa.VerifyMfa;
+using Medora.Application.UseCases.Doctors.Register;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Medora.Application.Configuration;
@@ -35,5 +37,7 @@ public static class ApplicationModule
         services.AddScoped<InitiateMfaUseCase>();
         services.AddScoped<VerifyMfaUseCase>();
         services.AddScoped<SendVerificationEmailHelper>();
+        services.AddScoped<RegisterDoctorUseCase>();
+
     }
 }

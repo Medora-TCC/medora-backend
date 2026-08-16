@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Medora.Infrastructure.Data.EF.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class InitialMigration : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -87,6 +87,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    RoleId = table.Column<long>(type: "bigint", nullable: false),
+                    TotpSecret = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     Email = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     HashedPassword = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
@@ -98,6 +100,12 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Users", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Users_Roles_RoleId",
+                        column: x => x.RoleId,
+                        principalTable: "Roles",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -162,23 +170,23 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
                     FullName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
-                    SocialName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    SocialName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     BirthDate = table.Column<DateOnly>(type: "date", nullable: false),
                     CPF = table.Column<string>(type: "char(11)", nullable: true),
                     Nationality = table.Column<string>(type: "character varying(230)", maxLength: 230, nullable: false),
-                    RG = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    RGIssuer = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    RGIssuerState = table.Column<string>(type: "char(2)", nullable: false),
+                    RG = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    RGIssuer = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    RGIssuerState = table.Column<string>(type: "char(2)", nullable: true),
                     RGIssueDate = table.Column<DateOnly>(type: "date", nullable: true),
-                    BirthCity = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
-                    BirthState = table.Column<string>(type: "char(2)", nullable: false),
+                    BirthCity = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
+                    BirthState = table.Column<string>(type: "char(2)", nullable: true),
                     Sex = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    Gender = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: false),
+                    Gender = table.Column<string>(type: "character varying(150)", maxLength: 150, nullable: true),
                     Race = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    IsMotherUnknown = table.Column<bool>(type: "boolean", nullable: false),
+                    IsMotherUnknown = table.Column<bool>(type: "boolean", nullable: true),
                     MothersName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     Phone = table.Column<string>(type: "char(13)", nullable: false),
-                    Phone2 = table.Column<string>(type: "char(13)", nullable: false),
+                    Phone2 = table.Column<string>(type: "char(13)", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -228,28 +236,19 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "UserRoles",
+                name: "UserRecoveryCodes",
                 columns: table => new
                 {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    RoleId = table.Column<long>(type: "bigint", nullable: false),
+                    Code = table.Column<string>(type: "text", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UserRoles", x => x.Id);
+                    table.PrimaryKey("PK_UserRecoveryCodes", x => new { x.UserId, x.Code });
                     table.ForeignKey(
-                        name: "FK_UserRoles_Roles_RoleId",
-                        column: x => x.RoleId,
-                        principalTable: "Roles",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_UserRoles_Users_UserId",
+                        name: "FK_UserRecoveryCodes_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
@@ -260,7 +259,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "Doctors",
                 columns: table => new
                 {
-                    Id = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
                     PersonId = table.Column<Guid>(type: "uuid", nullable: false),
                     Status = table.Column<int>(type: "integer", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -327,12 +326,41 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Addresses",
+                columns: table => new
+                {
+                    Id = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Street = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Number = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
+                    Neighborhood = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    City = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    State = table.Column<string>(type: "char(2)", nullable: false),
+                    PostalCode = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
+                    Complement = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Addresses", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Addresses_Doctors_DoctorId",
+                        column: x => x.DoctorId,
+                        principalTable: "Doctors",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "DoctorHealthInsurances",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    DoctorId = table.Column<string>(type: "character varying(50)", nullable: false),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
                     HealthInsuranceId = table.Column<long>(type: "bigint", nullable: false),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
                     ProviderCode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
@@ -363,16 +391,17 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    DoctorId = table.Column<string>(type: "character varying(50)", nullable: false),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
                     SpecificDate = table.Column<DateOnly>(type: "date", nullable: false),
                     StartTime = table.Column<TimeOnly>(type: "time", nullable: false),
                     EndTime = table.Column<TimeOnly>(type: "time", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     SlotDurationMinutes = table.Column<int>(type: "integer", nullable: false),
                     RuleType = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
                     Type = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                    TimeZoneId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "America/Sao_Paulo")
                 },
                 constraints: table =>
                 {
@@ -391,11 +420,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    DoctorId = table.Column<string>(type: "character varying(50)", nullable: false),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
                     CouncilType = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
                     CouncilNumber = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     CouncilState = table.Column<string>(type: "char(2)", nullable: false),
-                    CboCode = table.Column<string>(type: "char(6)", nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -417,7 +445,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    DoctorId = table.Column<string>(type: "character varying(50)", nullable: false),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
                     SpecialtyId = table.Column<long>(type: "bigint", nullable: false),
                     RqeCode = table.Column<string>(type: "character varying(15)", maxLength: 15, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
@@ -448,12 +476,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     PatientId = table.Column<Guid>(type: "uuid", nullable: false),
-                    DoctorId = table.Column<string>(type: "character varying(50)", nullable: false),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
                     StartDateTime = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     EndDateTime = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     Status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     Type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
-                    LocationAddress = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -508,7 +535,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     AppointmentId = table.Column<long>(type: "bigint", nullable: false),
-                    DoctorId = table.Column<string>(type: "character varying(50)", nullable: false),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
                     PatientId = table.Column<Guid>(type: "uuid", nullable: false),
                     ContentJson = table.Column<string>(type: "jsonb", nullable: false),
                     IsFinalized = table.Column<bool>(type: "boolean", nullable: false),
@@ -549,6 +576,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     Platform = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     IsTermDoctorAccepted = table.Column<bool>(type: "boolean", nullable: false),
                     IsTermPatientAccepted = table.Column<bool>(type: "boolean", nullable: false),
+                    MeetingCode = table.Column<string>(type: "varchar(12)", maxLength: 12, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -572,7 +600,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     MedicalRecordId = table.Column<long>(type: "bigint", nullable: false),
                     PatientId = table.Column<Guid>(type: "uuid", nullable: false),
-                    DoctorId = table.Column<string>(type: "character varying(50)", nullable: false),
+                    DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
                     ContentText = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
                     PdfFilePath = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
                     DocumentHash = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
@@ -606,6 +634,12 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                 });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Addresses_DoctorId",
+                table: "Addresses",
+                column: "DoctorId",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Appointments_DoctorId_StartDateTime",
@@ -766,6 +800,12 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_TeleAppointments_MeetingCode",
+                table: "TeleAppointments",
+                column: "MeetingCode",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserConsents_TermId",
                 table: "UserConsents",
                 column: "TermId");
@@ -776,14 +816,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 columns: new[] { "UserId", "TermId" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_UserRoles_RoleId",
-                table: "UserRoles",
-                column: "RoleId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UserRoles_UserId_RoleId",
-                table: "UserRoles",
-                columns: new[] { "UserId", "RoleId" },
+                name: "IX_UserRecoveryCodes_UserId",
+                table: "UserRecoveryCodes",
+                column: "UserId",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -791,11 +826,19 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 table: "Users",
                 column: "Email",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Users_RoleId",
+                table: "Users",
+                column: "RoleId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "Addresses");
+
             migrationBuilder.DropTable(
                 name: "AuditLogs");
 
@@ -830,7 +873,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "UserConsents");
 
             migrationBuilder.DropTable(
-                name: "UserRoles");
+                name: "UserRecoveryCodes");
 
             migrationBuilder.DropTable(
                 name: "HealthInsurances");
@@ -843,9 +886,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
             migrationBuilder.DropTable(
                 name: "ConsentTerms");
-
-            migrationBuilder.DropTable(
-                name: "Roles");
 
             migrationBuilder.DropTable(
                 name: "Appointments");
@@ -861,6 +901,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
             migrationBuilder.DropTable(
                 name: "Users");
+
+            migrationBuilder.DropTable(
+                name: "Roles");
         }
     }
 }

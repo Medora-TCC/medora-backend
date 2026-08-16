@@ -6,7 +6,7 @@ namespace Medora.Domain.Enums;
 
 public enum DoctorStatus
 {
-    pending,
-    approved,
-    rejected
+    Pending,
+    Approved,
+    Rejected
 }

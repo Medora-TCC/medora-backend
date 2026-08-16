@@ -26,6 +26,12 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             problemDetails.Status = StatusCodes.Status401Unauthorized;
             problemDetails.Detail = "Você não tem permissão para acessar este recurso";
         }
+        else if (exception is ArgumentException)
+        {
+            problemDetails.Title = "Erro de argumento";
+            problemDetails.Status = StatusCodes.Status400BadRequest;
+            problemDetails.Detail = exception.Message;
+        }
         else
         {
             logger.LogError(exception, "Erro interno do servidor");
