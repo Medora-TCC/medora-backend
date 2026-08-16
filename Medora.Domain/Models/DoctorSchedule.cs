@@ -140,7 +140,20 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         if (lastDay < RecurrenceStartDate)
             throw new ArgumentException("Last day must not be before the recurrence start date.");
 
+        var today = TodayIn(TimeZoneId);
+
+        if (lastDay < today)
+            throw new ArgumentException("Last day must not be in the past.");
+
         RecurrenceEndDate = lastDay;
+    }
+
+    private static DateOnly TodayIn(string timeZoneId)
+    {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone))
+            timeZone = TimeZoneInfo.FindSystemTimeZoneById(DefaultTimeZoneId);
+
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, timeZone).DateTime);
     }
 
     private static void ValidateTimeRange(TimeOnly startTime, TimeOnly endTime)
