@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Medora.Api.Contracts;
+using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
@@ -15,7 +16,8 @@ namespace Medora.Api.Controllers;
 public class DoctorScheduleController(
     GetDoctorDailyScheduleUseCase getDoctorDailyScheduleUseCase,
     GetDoctorAvailableSlotsUseCase getDoctorAvailableSlotsUseCase,
-    CreateRecurringScheduleUseCase createRecurringScheduleUseCase) : ControllerBase
+    CreateRecurringScheduleUseCase createRecurringScheduleUseCase,
+    CreateBlockUseCase createBlockUseCase) : ControllerBase
 {
     // TODO: acho que isso vai parar em outro lugar dps, mas por agora deixa aqui
     private Guid CurrentUserId =>
@@ -60,9 +62,11 @@ public class DoctorScheduleController(
         return Ok(output);
     }
 
-    [HttpDelete("daily/{id}")]
-    public IActionResult DeleteSlot(long id)
+    [HttpPost("blocks")]
+    public async Task<ActionResult<CreateBlockOutput>> CreateBlock([FromBody] CreateBlockRequest request)
     {
-        return StatusCode(StatusCodes.Status501NotImplemented);
+        var output = await createBlockUseCase.CreateBlock(new CreateBlockInput(CurrentUserId, request.Date, request.StartTime, request.EndTime, request.TimeZoneId));
+
+        return Ok(output);
     }
 }
