@@ -67,15 +67,7 @@ builder.Services.AddRateLimiter(options =>
         config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
         config.QueueLimit = 10;
     });
-
-    options.AddSlidingWindowLimiter("Login", config =>
-        {
-            config.PermitLimit = 5;
-            config.SegmentsPerWindow = 1;
-            config.Window = TimeSpan.FromMinutes(15);
-        }
-    );
-
+    
     options.AddFixedWindowLimiter("Refresh", config =>
     {
         config.PermitLimit = 20;
@@ -84,6 +76,14 @@ builder.Services.AddRateLimiter(options =>
         config.QueueLimit = 10;
     });
 
+    options.AddSlidingWindowLimiter("Login", config =>
+        {
+            config.PermitLimit = 5;
+            config.SegmentsPerWindow = 1;
+            config.Window = TimeSpan.FromMinutes(15);
+        }
+    );
+    
     options.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
