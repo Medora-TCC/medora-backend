@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Medora.Api.Controllers;
 
 [ApiController]
-[EnableRateLimiting("Login")]
+//[EnableRateLimiting("Login")]
 [Route("api/auth")]
 public class AuthController(
     IConfiguration config,
@@ -25,8 +25,8 @@ public class AuthController(
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.UtcNow.AddDays(
-                config.GetValue<int>("Jwt:RefreshTokenExpirationDays"))
+            Expires = DateTimeOffset.UtcNow.AddHours(
+                config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
         });
     }
 
@@ -88,6 +88,7 @@ public class AuthController(
 
         var output = await refreshUseCase.Refresh(token ?? input.RefreshToken!);
         
+        DeleteRefreshTokenCookie();
         WriteRefreshTokenCookie(output.RefreshToken);
 
         return Ok(output);
