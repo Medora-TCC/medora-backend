@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Medora.Api.Controllers;
 
 [ApiController] 
-[EnableRateLimiting("Login")]
+//[EnableRateLimiting("Login")]
 [Authorize(Policy = "MfaOnly")]
 [Route("api/mfa")]
 public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase) : ControllerBase
@@ -23,6 +23,20 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
             SameSite = SameSiteMode.Strict,
         });
     }
+    
+    // Função para registrar o refresh token nos cookies da response
+    private void WriteRefreshTokenCookie(string tokenId)
+    {
+        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddDays(
+                1)
+        });
+    }
+    
     
     private void DeleteMfaIntermediateTokenCookie()
     {
@@ -55,6 +69,7 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         }  
         
         DeleteMfaIntermediateTokenCookie();
+        WriteRefreshTokenCookie(output.RefreshToken);
         
         return Ok(output);
     }
