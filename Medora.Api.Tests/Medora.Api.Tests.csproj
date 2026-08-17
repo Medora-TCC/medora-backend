@@ -8,6 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Bogus" Version="35.6.5" />
     <PackageReference Include="coverlet.collector" Version="6.0.4">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
@@ -27,6 +28,10 @@
   <ItemGroup>
     <ProjectReference Include="..\Medora.Api\Medora.Api.csproj" />
     <ProjectReference Include="..\Medora.Application\Medora.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Fakers\Doctor\" />
   </ItemGroup>
 
 </Project>
