@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Medora.Api.Controllers;
 
 [ApiController]
-//[EnableRateLimiting("Login")]
+[EnableRateLimiting("Login")]
 [Route("api/auth")]
 public class AuthController(
     IConfiguration config,
@@ -80,6 +80,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [HttpPost("refresh")]
+    [EnableRateLimiting("Refresh")]
     public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshInput input)
     {
         Request.Cookies.TryGetValue("refresh-token", out var token);
