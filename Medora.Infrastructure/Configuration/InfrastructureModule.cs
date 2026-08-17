@@ -1,6 +1,8 @@
 ﻿using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Communication;
@@ -9,6 +11,8 @@ using Medora.Infrastructure.Data;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
+using Medora.Infrastructure.Data.EF.Repositories;
+using Medora.Infrastructure.ExternalApis;
 using Medora.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -32,6 +36,8 @@ public static class InfrastructureModule
         // Queries
         services.AddScoped<IUserQueries, UserQueries>();
         services.AddScoped<IDoctorScheduleQueries, DoctorScheduleQueries>();
+        services.AddScoped<ISpecialtyQueries, SpecialtyQueries>();
+        services.AddScoped<IRoleQueries, RoleQueries>();
 
         // Services
         services.AddScoped<IJwtService, JwtService>();
@@ -41,9 +47,15 @@ public static class InfrastructureModule
         services.AddScoped<ITrustedDeviceService, TrustedDeviceService>();
         services.AddScoped<IOtpService, OtpNetService>();
         services.AddScoped<IEmailService, MailPitEmailService>();
+        services.AddScoped<ICouncilValidationService, FakeCouncilValidationService>();
 
         // Publisher
         services.AddScoped<IMessageBus, RabbitMqPublisher>();
+
+        // EF
+
+        services.AddScoped<IDoctorRepository, DoctorRepository>();
+
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)

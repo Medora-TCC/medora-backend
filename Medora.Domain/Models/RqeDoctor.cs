@@ -17,7 +17,7 @@ public class RqeDoctor : IAuditable, ISoftDeletable
 
     public Specialty Specialty { get; set; } = null!;
 
-    public string RqeCode { get; private set; } = string.Empty;
+    public string? RqeCode { get; private set; }
 
     public void SetRqeCode(string rqeCode)
     {
