@@ -62,27 +62,42 @@ builder.Services.AddRateLimiter(options =>
 {
     options.AddFixedWindowLimiter("Global", config =>
     {
-        config.PermitLimit = 100;
+        config.PermitLimit = 500;
         config.Window = TimeSpan.FromMinutes(1);
         config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
         config.QueueLimit = 10;
     });
     
-    options.AddFixedWindowLimiter("Refresh", config =>
+    options.AddPolicy("Refresh", httpContext =>
     {
-        config.PermitLimit = 20;
-        config.Window = TimeSpan.FromMinutes(30);
-        config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-        config.QueueLimit = 10;
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ip, 
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(30),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 10
+            });
     });
 
-    options.AddSlidingWindowLimiter("Login", config =>
-        {
-            config.PermitLimit = 5;
-            config.SegmentsPerWindow = 1;
-            config.Window = TimeSpan.FromMinutes(15);
-        }
-    );
+    options.AddPolicy("Login", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        return RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ip,
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(15),
+                SegmentsPerWindow = 3,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+    });
     
     options.OnRejected = async (context, token) =>
     {
