@@ -3,7 +3,7 @@ using Medora.Domain.Models;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.EntityFrameworkCore;
 
-namespace Medora.Api.Tests;
+namespace Medora.Api.Tests.Seeding;
 
 public static class SeedData
 {
@@ -27,16 +27,7 @@ public static class SeedData
     public static async Task SeedMasterAsync(AppDbContext db)
     {
         await db.Database.EnsureCreatedAsync();
-
-        if (await db.Roles.AnyAsync())
-        {
-            Console.WriteLine("teste");
-        }
-        else
-        {
-            Console.WriteLine("teste");
-        }
-        
+        await SeedEssentialsAsync(db);
     }
     
     public static async Task SeedBaseAsync(AppDbContext db)

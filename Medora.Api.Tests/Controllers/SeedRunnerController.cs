@@ -1,4 +1,5 @@
-﻿using Medora.Infrastructure.Data.EF;
+﻿using Medora.Api.Tests.Seeding;
+using Medora.Infrastructure.Data.EF;
 
 namespace Medora.Api.Tests.Controllers;
 
