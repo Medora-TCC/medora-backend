@@ -24,9 +24,8 @@ jobs:
 
       - name: Extrair o Diff do PR
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          # Usa o CLI do GitHub para baixar apenas as diferenças (diff)
+          GH_TOKEN: ${{ secrets.PAT_GITHUB }} # <-- Alterado aqui
+        run:
           gh pr diff ${{ github.event.pull_request.number }} > pr_diff.txt
 
       - name: Executar análise do Gemini
@@ -36,7 +35,6 @@ jobs:
 
       - name: Comentar no PR
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.PAT_GITHUB }} # <-- Alterado aqui
         run: |
-          # Posta o resultado gerado pelo Gemini como um comentário no PR
           gh pr comment ${{ github.event.pull_request.number }} --body-file review_output.txt
