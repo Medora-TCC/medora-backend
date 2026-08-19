@@ -14,6 +14,10 @@ public static class SeedData
     /// </summary>
     public static async Task SeedEssentialsAsync(AppDbContext db)
     {
+        if (await db.Specialties.AnyAsync())
+            return;
+        
+        
         await SeedSpecialtiesAsync(db);
         //await SeedRolesAsync(db);
         
