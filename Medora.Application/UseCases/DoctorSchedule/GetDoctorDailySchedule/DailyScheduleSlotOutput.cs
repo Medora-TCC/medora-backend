@@ -3,6 +3,7 @@ using Medora.Domain.Enums;
 namespace Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 
 public record DailyScheduleSlotOutput(
+    long ScheduleId,
     string Time,
     DateTime StartDateTime,
     DateTime EndDateTime,
