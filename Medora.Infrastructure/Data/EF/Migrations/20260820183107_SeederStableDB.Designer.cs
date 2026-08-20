@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Medora.Infrastructure.Data.EF.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260814233742_MergeApprovedFeatures")]
-    partial class MergeApprovedFeatures
+    [Migration("20260820183107_SeederStableDB")]
+    partial class SeederStableDB
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -48,9 +48,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Neighborhood")
                         .IsRequired()
@@ -101,9 +100,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("EndDateTime")
                         .HasColumnType("timestamp with time zone");
@@ -237,10 +235,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
             modelBuilder.Entity("Medora.Domain.Models.Doctor", b =>
                 {
-                    b.Property<string>("Id")
+                    b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -279,9 +276,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<long>("HealthInsuranceId")
                         .HasColumnType("bigint");
@@ -323,22 +319,27 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<TimeOnly>("EndTime")
                         .HasColumnType("time");
+
+                    b.Property<DateOnly?>("RecurrenceEndDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("RecurrenceStartDate")
+                        .HasColumnType("date");
 
                     b.Property<string>("RuleType")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
-                    b.Property<int>("SlotDurationMinutes")
+                    b.Property<int?>("SlotDurationMinutes")
                         .HasColumnType("integer");
 
-                    b.Property<DateOnly>("SpecificDate")
+                    b.Property<DateOnly?>("SpecificDate")
                         .HasColumnType("date");
 
                     b.Property<TimeOnly>("StartTime")
@@ -352,18 +353,23 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasDefaultValue("America/Sao_Paulo");
 
                     b.Property<string>("Type")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("WeekDay")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
-                    b.HasIndex("DoctorId");
+                    b.HasIndex("DoctorId", "RuleType");
 
-                    b.ToTable("DoctorSchedules", (string)null);
+                    b.ToTable("DoctorSchedules", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\r\nOR\r\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
@@ -521,9 +527,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset?>("FinalizedAt")
                         .HasColumnType("timestamp with time zone");
@@ -749,9 +754,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("DocumentHash")
                         .IsRequired()
@@ -828,9 +832,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -889,9 +892,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("DoctorId")
-                        .IsRequired()
-                        .HasColumnType("character varying(50)");
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("RqeCode")
                         .IsRequired()

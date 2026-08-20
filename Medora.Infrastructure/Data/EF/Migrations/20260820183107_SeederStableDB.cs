@@ -7,7 +7,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Medora.Infrastructure.Data.EF.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialMigration : Migration
+    public partial class SeederStableDB : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -392,20 +392,24 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     Id = table.Column<long>(type: "bigint", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
                     DoctorId = table.Column<Guid>(type: "uuid", nullable: false),
-                    SpecificDate = table.Column<DateOnly>(type: "date", nullable: false),
+                    RuleType = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
+                    Type = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    SpecificDate = table.Column<DateOnly>(type: "date", nullable: true),
+                    WeekDay = table.Column<int>(type: "integer", nullable: true),
+                    RecurrenceStartDate = table.Column<DateOnly>(type: "date", nullable: true),
+                    RecurrenceEndDate = table.Column<DateOnly>(type: "date", nullable: true),
                     StartTime = table.Column<TimeOnly>(type: "time", nullable: false),
                     EndTime = table.Column<TimeOnly>(type: "time", nullable: false),
+                    SlotDurationMinutes = table.Column<int>(type: "integer", nullable: true),
+                    TimeZoneId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "America/Sao_Paulo"),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    SlotDurationMinutes = table.Column<int>(type: "integer", nullable: false),
-                    RuleType = table.Column<string>(type: "character varying(30)", maxLength: 30, nullable: false),
-                    Type = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    TimeZoneId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "America/Sao_Paulo")
+                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_DoctorSchedules", x => x.Id);
+                    table.CheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\r\nOR\r\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
                     table.ForeignKey(
                         name: "FK_DoctorSchedules_Doctors_DoctorId",
                         column: x => x.DoctorId,
@@ -679,9 +683,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_DoctorSchedules_DoctorId",
+                name: "IX_DoctorSchedules_DoctorId_RuleType",
                 table: "DoctorSchedules",
-                column: "DoctorId");
+                columns: new[] { "DoctorId", "RuleType" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Foreigners_PassportNumber_PassportIssuerCountry",
