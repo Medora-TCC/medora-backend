@@ -11,7 +11,7 @@ namespace Medora.Api.Controllers;
 [EnableRateLimiting("Login")]
 [Authorize(Policy = "MfaOnly")]
 [Route("api/mfa")]
-public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase) : ControllerBase
+public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase, IConfiguration config) : ControllerBase
 {
     // Função para registrar o token de confiança do dispositivo nos cookies da response
     private void WriteTrustedDeviceCookie(string tokenId)
@@ -23,6 +23,20 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
             SameSite = SameSiteMode.Strict,
         });
     }
+    
+    // Função para registrar o refresh token nos cookies da response
+    private void WriteRefreshTokenCookie(string tokenId)
+    {
+        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddHours(
+                config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
+        });
+    }
+    
     
     private void DeleteMfaIntermediateTokenCookie()
     {
@@ -55,6 +69,7 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         }  
         
         DeleteMfaIntermediateTokenCookie();
+        WriteRefreshTokenCookie(output.RefreshToken);
         
         return Ok(output);
     }
