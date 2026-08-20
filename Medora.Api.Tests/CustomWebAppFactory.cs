@@ -9,7 +9,6 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using MongoDB.Driver;
 using RabbitMQ.Client;
 using StackExchange.Redis;
 using Testcontainers.PostgreSql;
@@ -76,9 +75,6 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
             Remove<ISqlConnectionFactory>(services);
             services.AddTransient<ISqlConnectionFactory>(_ =>
                 new PgSqlConnectionFactory(_connectionString));
-
-            Remove<IMongoClient>(services);
-            services.AddSingleton<IMongoClient>(_ => new NoOpMongoClient());
 
             Remove<IConnectionMultiplexer>(services);
             services.AddSingleton<IConnectionMultiplexer>(_ => NoOpRedis.Instance);
