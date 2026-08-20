@@ -214,7 +214,7 @@ services:
       - ":9001"
       - "--certs-dir"
       - "/etc/minio/certs"
-    container_name: minio-poc
+    container_name: medora_minio
     ports:
       - "10006:9000"
       - "10010:9001"
