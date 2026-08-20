@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Patient> Patients { get; set; }
 
+    public DbSet<Payment> Payments { get; set; }
+
     public DbSet<Person> People { get; set; }
 
     public DbSet<Prescription> Prescriptions { get; set; }
