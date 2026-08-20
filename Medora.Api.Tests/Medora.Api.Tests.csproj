@@ -36,8 +36,4 @@
     <ProjectReference Include="..\Medora.Application\Medora.Application.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Fakers\Doctor\" />
-  </ItemGroup>
-
 </Project>

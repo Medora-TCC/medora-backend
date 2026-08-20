@@ -1,4 +1,7 @@
-﻿using Medora.Api.Tests.Infrastructure.Data;
+﻿using Medora.Api.Tests.Fakers;
+using Medora.Api.Tests.Fakers.Doctor;
+using Medora.Api.Tests.Infrastructure.Data;
+using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.EntityFrameworkCore;
@@ -14,12 +17,9 @@ public static class SeedData
     /// </summary>
     public static async Task SeedEssentialsAsync(AppDbContext db)
     {
-        if (await db.Specialties.AnyAsync())
-            return;
-        
         
         await SeedSpecialtiesAsync(db);
-        //await SeedRolesAsync(db);
+        await SeedRolesAsync(db);
         
         await db.SaveChangesAsync();
     }
@@ -32,6 +32,54 @@ public static class SeedData
     {
         await db.Database.EnsureCreatedAsync();
         await SeedEssentialsAsync(db);
+        
+        //if (await db.Doctors.AnyAsync())
+            //return;
+
+        var doctorRole = await db.Roles.FirstAsync(r => r.Name == "DOCTOR");
+        var patientRole = await db.Roles.FirstAsync(r => r.Name == "PATIENT");
+
+
+        // 1) Cria os médicos (cada um já traz Person + User por dentro do faker)
+        var doctors = new List<Doctor>();
+        for (var i = 0; i < 5; i++)
+            doctors.Add(new DoctorFaker(doctorRole).Generate());
+
+        await db.Doctors.AddRangeAsync(doctors); // cascata: Doctor -> Person -> User -> ProfessionalRegistration
+        await db.SaveChangesAsync();
+
+        // 2) Cria os pacientes, mesma lógica
+        var patients = new List<Patient>();
+        for (var i = 0; i < 20; i++)
+            patients.Add(new PatientFaker(patientRole).Generate());
+
+        await db.Patients.AddRangeAsync(patients);
+        await db.SaveChangesAsync();
+
+        // 3) Reaproveita os médicos e pacientes já criados — não gera ninguém novo aqui
+        var random = new Random();
+        var appointments = new List<Appointment>();
+        var teleAppointments = new List<TeleAppointment>();
+
+        for (var i = 0; i < 50; i++)
+        {
+            var doctor = doctors[random.Next(doctors.Count)];
+            var patient = patients[random.Next(patients.Count)];
+            var type = random.Next(2) == 0 ? AvailabilityType.InPerson : AvailabilityType.Online;
+
+            var appointment = new AppointmentFaker(doctor, patient, type).Generate();
+            appointments.Add(appointment);
+
+            if (type == AvailabilityType.Online)
+                teleAppointments.Add(new TeleAppointmentFaker(appointment).Generate());
+        }
+
+        await db.Appointments.AddRangeAsync(appointments);
+        await db.SaveChangesAsync(); // salva antes das TeleAppointments pra garantir Appointment.Id gerado
+
+        await db.TeleAppointments.AddRangeAsync(teleAppointments);
+        await db.SaveChangesAsync();
+        
     }
     
     public static async Task SeedBaseAsync(AppDbContext db)
@@ -40,14 +88,6 @@ public static class SeedData
         await SeedRolesAsync(db);
         await db.SaveChangesAsync();
     }
-    
-
-    private static readonly string[] Roles =
-    {
-        "DOUTOR",
-        "ADMIN",
-        "PACIENTE"
-    };
 
     private static async Task SeedSpecialtiesAsync(AppDbContext db)
     {
@@ -71,19 +111,19 @@ public static class SeedData
     private static async Task SeedRolesAsync(AppDbContext db)
     {
         var existing = (await db.Roles
-            .Select(r => r.Name)
-            .ToListAsync())
+                .Select(s => s.Name)
+                .ToListAsync())
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var name in Roles)
-        {
-            if (existing.Contains(name))
-                continue;
 
-            var role = new Role();
-            role.SetRoleName(name);
-
-            await db.Roles.AddAsync(role);
-        }
+        var rolesToAdd = TestRoles.AllRoles
+            .Where(s => !existing.Contains(s.Name))
+            .ToList();
+        
+        if(rolesToAdd.Count == 0)
+            return;
+        
+        await db.Roles.AddRangeAsync(rolesToAdd);
+        await db.SaveChangesAsync();
     }
 }
