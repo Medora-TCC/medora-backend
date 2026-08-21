@@ -20,15 +20,15 @@ public class DocumentMetadata : IAuditable, ISoftDeletable
 
     public DocumentCategory Type { get; set; }
 
-    public string Key { get; set; }
+    public required string Key { get; set; }
 
-    public string OriginalName { get; set; }
+    public required string OriginalName { get; set; }
 
-    public string ContentType { get; set; }
+    public required string ContentType { get; set; }
 
-    public long SizeBytes { get; set; }
+    public required long SizeBytes { get; set; }
 
-    public string BucketName { get; set; }
+    public required string BucketName { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
