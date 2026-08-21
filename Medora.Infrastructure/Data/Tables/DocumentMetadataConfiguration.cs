@@ -13,39 +13,39 @@ public class DocumentMetadataConfiguration : IEntityTypeConfiguration<DocumentMe
     {
         builder.ToTable("DocumentCategories");
 
-        builder.HasKey(dc => dc.Id);
+        builder.HasKey(dm => dm.Id);
 
-        builder.Property(dc => dc.Id)
+        builder.Property(dm => dm.Id)
             .UseIdentityColumn();
 
-        builder.Property(dc => dc.SizeBytes)
+        builder.Property(dm => dm.SizeBytes)
             .IsRequired();
 
-        builder.Property(dc => dc.Type)
+        builder.Property(dm => dm.Type)
             .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(60);
 
-        builder.Property(dc => dc.Key)
+        builder.Property(dm => dm.Key)
             .IsRequired()
             .HasMaxLength(255);
 
-        builder.Property(dc => dc.BucketName)
+        builder.Property(dm => dm.BucketName)
             .IsRequired()
             .HasMaxLength(70);
 
-        builder.Property(dc => dc.OriginalName)
+        builder.Property(dm => dm.OriginalName)
             .IsRequired()
             .HasMaxLength(255);
 
-        builder.HasOne(dc => dc.Doctor)
+        builder.HasOne(dm => dm.Doctor)
             .WithMany()
-            .HasForeignKey(dc => dc.Doctor.Id)
+            .HasForeignKey(dm => dm.DoctorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.HasOne(dc => dc.Patient)
+        builder.HasOne(dm => dm.Patient)
             .WithMany()
-            .HasForeignKey(dc => dc.Patient)
+            .HasForeignKey(dm => dm.Patient)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
