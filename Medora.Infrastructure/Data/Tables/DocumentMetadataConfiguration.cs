@@ -45,7 +45,7 @@ public class DocumentMetadataConfiguration : IEntityTypeConfiguration<DocumentMe
 
         builder.HasOne(dm => dm.Patient)
             .WithMany()
-            .HasForeignKey(dm => dm.Patient)
+            .HasForeignKey(dm => dm.PatientId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
