@@ -1,4 +1,5 @@
 using FluentValidation;
+using Medora.Application.Caching;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
@@ -9,7 +10,8 @@ public class CreateRecurringScheduleUseCase(
     IValidator<CreateRecurringScheduleInput> validator,
     CurrentDoctorHelper currentDoctor,
     IDoctorScheduleRepository doctorScheduleRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    DoctorAvailabilityCache availabilityCache)
 {
     public async Task<CreateRecurringScheduleOutput> CreateRecurringSchedule(CreateRecurringScheduleInput input)
     {
@@ -21,6 +23,8 @@ public class CreateRecurringScheduleUseCase(
 
         await doctorScheduleRepository.AddRangeAsync(schedules);
         await unitOfWork.CommitAsync();
+
+        await availabilityCache.InvalidateWindow(doctorId);
 
         return new CreateRecurringScheduleOutput(schedules.Count);
     }

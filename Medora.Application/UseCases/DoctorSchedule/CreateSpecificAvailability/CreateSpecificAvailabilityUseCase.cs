@@ -1,4 +1,5 @@
 using FluentValidation;
+using Medora.Application.Caching;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
@@ -9,7 +10,8 @@ public class CreateSpecificAvailabilityUseCase(
     IValidator<CreateSpecificAvailabilityInput> validator,
     CurrentDoctorHelper currentDoctor,
     IDoctorScheduleRepository doctorScheduleRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    DoctorAvailabilityCache availabilityCache)
 {
     public async Task<CreateSpecificAvailabilityOutput> CreateSpecificAvailability(CreateSpecificAvailabilityInput input)
     {
@@ -29,6 +31,8 @@ public class CreateSpecificAvailabilityUseCase(
         await doctorScheduleRepository.AddRangeAsync([schedule]);
 
         await unitOfWork.CommitAsync();
+
+        await availabilityCache.InvalidateDay(doctorId, input.Date);
 
         return new CreateSpecificAvailabilityOutput(schedule.Id);
     }

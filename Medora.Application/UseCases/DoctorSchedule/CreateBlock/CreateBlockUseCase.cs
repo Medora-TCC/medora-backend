@@ -1,5 +1,5 @@
-using System.Globalization;
 using FluentValidation;
+using Medora.Application.Caching;
 using Medora.Application.Exceptions;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
@@ -19,7 +19,8 @@ public class CreateBlockUseCase(
     IDoctorScheduleRepository doctorScheduleRepository,
     IAppointmentRepository appointmentRepository,
     IMessageBus messageBus,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    DoctorAvailabilityCache availabilityCache)
 {
     // TODO: Atualmente bloqueia se o médico tentar cancelar com menos de 72 horas de antecedência.
     // Quando for implementado o reembolso, preciso integrar aqui. 
@@ -48,6 +49,8 @@ public class CreateBlockUseCase(
         await doctorScheduleRepository.AddRangeAsync([block]);
 
         await unitOfWork.CommitAsync();
+
+        await availabilityCache.InvalidateDay(doctorId, input.Date);
 
         var contacts = await appointmentQueries.GetNotificationContacts([.. appointments.Select(a => a.Id)]);
 
