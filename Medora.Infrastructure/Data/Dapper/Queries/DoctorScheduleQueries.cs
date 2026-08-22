@@ -105,10 +105,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
 
         var result = await connection.QueryAsync<AppointmentScheduleQuery>(
             sql,
-            // DoctorId vai como texto: a coluna é varchar (HasConversion<string> no DoctorConfiguration)
-            // e o Postgres não compara varchar com uuid
-            // TODO: mudar??????? se puder trocar??????.
-            new { DoctorId = doctorId.ToString(), From = date, To = date });
+            new { DoctorId = doctorId, From = date, To = date });
 
         return [.. result];
     }
@@ -141,7 +138,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
 
         var result = await connection.QueryAsync<AvailableSlotQuery>(
             sql,
-            new { DoctorId = doctorId.ToString(), From = from, To = to });
+            new { DoctorId = doctorId, From = from, To = to });
 
         return [.. result];
     }
