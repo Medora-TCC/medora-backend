@@ -2,63 +2,72 @@ using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
-using Medora.Domain.Enums;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
 public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : IDoctorScheduleQueries
 {
-    private const string DailySlotsCte = """
-                                         WITH available_rules AS (
-                                             SELECT ds."Id",
-                                                    ds."StartTime",
-                                                    ds."EndTime",
-                                                    ds."SlotDurationMinutes",
-                                                    ds."Type",
-                                                    ds."TimeZoneId",
-                                                    (ds."SpecificDate" IS NOT NULL) AS is_specific
-                                             FROM "DoctorSchedules" ds
-                                             WHERE ds."DoctorId" = @DoctorId
-                                               AND ds."RuleType" = 'Available'
-                                               AND ds."DeletedAt" IS NULL
-                                               AND (
-                                                   ds."SpecificDate" = @Date
-                                                   OR (
-                                                       ds."WeekDay" = EXTRACT(DOW FROM @Date)
-                                                       AND ds."RecurrenceStartDate" <= @Date
-                                                       AND (ds."RecurrenceEndDate" IS NULL OR ds."RecurrenceEndDate" >= @Date)
-                                                   )
-                                               )
-                                         ),
-                                         blocks AS (
-                                             SELECT ds."StartTime", ds."EndTime"
-                                             FROM "DoctorSchedules" ds
-                                             WHERE ds."DoctorId" = @DoctorId
-                                               AND ds."RuleType" = 'Blocked'
-                                               AND ds."DeletedAt" IS NULL
-                                               AND ds."SpecificDate" = @Date
-                                         ),
-                                         slots AS (
-                                             SELECT r."Id" AS schedule_id,
-                                                    r."Type" AS availability_type,
-                                                    r."TimeZoneId" AS time_zone_id,
-                                                    r.is_specific,
-                                                    slot_local,
-                                                    slot_local + make_interval(mins => r."SlotDurationMinutes") AS slot_local_end
-                                             FROM available_rules r
-                                             CROSS JOIN LATERAL generate_series(
-                                                 @Date + r."StartTime",
-                                                 @Date + r."EndTime" - make_interval(mins => r."SlotDurationMinutes"),
-                                                 make_interval(mins => r."SlotDurationMinutes")
-                                             ) AS slot_local
+    private const string SlotsCte = """
+                                    WITH days AS (
+                                        SELECT d::date AS day
+                                        FROM generate_series(@From::timestamp, @To::timestamp, interval '1 day') AS d
+                                    ),
+                                    available_rules AS (
+                                        SELECT ds."Id",
+                                               ds."StartTime",
+                                               ds."EndTime",
+                                               ds."SlotDurationMinutes",
+                                               ds."Type",
+                                               ds."TimeZoneId",
+                                               d.day,
+                                               (ds."SpecificDate" IS NOT NULL) AS is_specific
+                                        FROM days d
+                                        JOIN "DoctorSchedules" ds
+                                          ON ds."DoctorId" = @DoctorId
+                                         AND ds."RuleType" = 'Available'
+                                         AND ds."DeletedAt" IS NULL
+                                         AND (
+                                             ds."SpecificDate" = d.day
+                                             OR (
+                                                 ds."WeekDay" = EXTRACT(DOW FROM d.day)
+                                                 AND ds."RecurrenceStartDate" <= d.day
+                                                 AND (ds."RecurrenceEndDate" IS NULL OR ds."RecurrenceEndDate" >= d.day)
+                                             )
                                          )
-                                         """;
+                                    ),
+                                    blocks AS (
+                                        SELECT d.day, ds."StartTime", ds."EndTime"
+                                        FROM days d
+                                        JOIN "DoctorSchedules" ds
+                                          ON ds."DoctorId" = @DoctorId
+                                         AND ds."RuleType" = 'Blocked'
+                                         AND ds."DeletedAt" IS NULL
+                                         AND ds."SpecificDate" = d.day
+                                    ),
+                                    slots AS (
+                                        SELECT r."Id" AS schedule_id,
+                                               r.day,
+                                               r."Type" AS availability_type,
+                                               r."TimeZoneId" AS time_zone_id,
+                                               r.is_specific,
+                                               slot_local,
+                                               slot_local + make_interval(mins => r."SlotDurationMinutes") AS slot_local_end
+                                        FROM available_rules r
+                                        CROSS JOIN LATERAL generate_series(
+                                            r.day + r."StartTime",
+                                            r.day + r."EndTime" - make_interval(mins => r."SlotDurationMinutes"),
+                                            make_interval(mins => r."SlotDurationMinutes")
+                                        ) AS slot_local
+                                    )
+                                    """;
 
+    // O bloqueio é sempre pontual, então casa por dia antes de comparar as horas.
     private const string NotBlocked = """
                                       NOT EXISTS (
                                           SELECT 1
                                           FROM blocks b
-                                          WHERE s.slot_local::time     <  b."EndTime"
+                                          WHERE b.day = s.day
+                                            AND s.slot_local::time     <  b."EndTime"
                                             AND s.slot_local_end::time >  b."StartTime"
                                       )
                                       """;
@@ -67,7 +76,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
     {
         using var connection = connectionFactory.CreateConnection();
 
-        const string sql = DailySlotsCte +
+        const string sql = SlotsCte +
                            """
 
                            SELECT DISTINCT ON (s.slot_local)
@@ -99,19 +108,20 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
             // DoctorId vai como texto: a coluna é varchar (HasConversion<string> no DoctorConfiguration)
             // e o Postgres não compara varchar com uuid
             // TODO: mudar??????? se puder trocar??????.
-            new { DoctorId = doctorId.ToString(), Date = date });
+            new { DoctorId = doctorId.ToString(), From = date, To = date });
 
         return [.. result];
     }
 
-    public async Task<List<AvailableSlotQuery>> GetDoctorAvailableSlots(Guid doctorId, DateOnly date, AvailabilityType? type)
+    public async Task<List<AvailableSlotQuery>> GetDoctorAvailableSlots(Guid doctorId, DateOnly from, DateOnly to)
     {
         using var connection = connectionFactory.CreateConnection();
 
-        const string sql = DailySlotsCte +
+        const string sql = SlotsCte +
                            """
 
                            SELECT DISTINCT ON (s.slot_local)
+                               s.day AS "Date",
                                s.slot_local::time AS "SlotTime",
                                s.availability_type AS "Type"
                            FROM slots s
@@ -126,13 +136,12 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                    AND a."StartDateTime" = s.slot_local AT TIME ZONE s.time_zone_id
                                    AND a."DeletedAt" IS NULL
                              )
-                             AND (@Type IS NULL OR s.availability_type = @Type OR s.availability_type = 'Any')
                            ORDER BY s.slot_local, s.is_specific DESC
                            """;
 
         var result = await connection.QueryAsync<AvailableSlotQuery>(
             sql,
-            new { DoctorId = doctorId.ToString(), Date = date, Type = type?.ToString() });
+            new { DoctorId = doctorId.ToString(), From = from, To = to });
 
         return [.. result];
     }
