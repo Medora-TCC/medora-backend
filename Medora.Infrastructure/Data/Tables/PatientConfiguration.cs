@@ -19,7 +19,7 @@ public class PatientConfiguration : IEntityTypeConfiguration<Patient>
             .IsRequired();
 
         builder.Property(p => p.CnsNumber)
-            .HasColumnType("char(15)")
+            .HasMaxLength(15)
             .IsRequired(false);
 
         builder.HasOne(p => p.Person)
