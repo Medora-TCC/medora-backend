@@ -20,6 +20,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DoctorHealthInsurance> DoctorHealthInsurances { get; set; }
 
     public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
+    
+    public DbSet<DocumentMetadata> DocumentMetadata { get; set; }
 
     public DbSet<Foreigner> Foreigners { get; set; }
 
