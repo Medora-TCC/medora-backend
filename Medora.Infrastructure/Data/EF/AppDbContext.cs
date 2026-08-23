@@ -1,16 +1,20 @@
 ﻿using Medora.Application.Interfaces.Data;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Interfaces;
 using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace Medora.Infrastructure.Data.EF;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
 {
+    private IDbContextTransaction? _currentTransaction;
 
     public DbSet<Address> Addresses { get; set; }
+
     public DbSet<Appointment> Appointments { get; set; }
-    
+
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     public DbSet<ConsentTerm> ConsentTerms { get; set; }
@@ -20,7 +24,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DoctorHealthInsurance> DoctorHealthInsurances { get; set; }
 
     public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
-    
+
     public DbSet<DocumentMetadata> DocumentMetadata { get; set; }
 
     public DbSet<Foreigner> Foreigners { get; set; }
@@ -40,7 +44,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Person> People { get; set; }
 
     public DbSet<Prescription> Prescriptions { get; set; }
-    
+
     public DbSet<ProfessionalRegistration> ProfessionalRegistrations { get; set; }
 
     public DbSet<Role> Roles { get; set; }
@@ -52,7 +56,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TeleAppointment> TeleAppointments { get; set; }
 
     public DbSet<User> Users { get; set; }
-    
+
     public DbSet<UserConsent> UserConsents { get; set; }
 
     public DbSet<UserRecoveryCode> UserRecoveryCodes { get; set; }
@@ -62,11 +66,56 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
+
     void IUnitOfWork.Attach<TEntity>(TEntity entity) => Attach(entity);
 
+    public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
+    {
+        if (_currentTransaction != null)
+        {
+            throw new InvalidOperationException("Uma transação já está em andamento.");
+        }
+
+        _currentTransaction = await Database.BeginTransactionAsync(cancellationToken);
+    }
+    
     public async Task<bool> CommitAsync()
     {
-        return await SaveChangesAsync() > 0;
+        var success = await SaveChangesAsync() > 0;
+        
+        if (_currentTransaction != null)
+        {
+            try
+            {
+                await _currentTransaction.CommitAsync();
+            }
+            finally
+            {
+                await _currentTransaction.DisposeAsync();
+                _currentTransaction = null;
+            }
+        }
+
+        return success;
+    }
+
+    public async Task RollbackAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (_currentTransaction != null)
+            {
+                await _currentTransaction.RollbackAsync(cancellationToken);
+            }
+        }
+        finally
+        {
+            if (_currentTransaction != null)
+            {
+                await _currentTransaction.DisposeAsync();
+                _currentTransaction = null;
+            }
+        }
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
