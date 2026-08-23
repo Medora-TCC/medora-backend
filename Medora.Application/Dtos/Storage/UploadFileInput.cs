@@ -1,3 +1,10 @@
-﻿namespace Medora.Application.Dtos.Storage;
+﻿using Medora.Domain.Enums;
 
-public record UploadFileInput();
+namespace Medora.Application.Dtos.Storage;
+
+public record UploadFileInput(
+    Stream FileStream,
+    string BucketName,
+    string OriginalFileName,
+    string ContentType
+);

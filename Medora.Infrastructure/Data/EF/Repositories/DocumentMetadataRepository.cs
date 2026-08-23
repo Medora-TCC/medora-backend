@@ -1,6 +1,8 @@
-﻿namespace Medora.Infrastructure.Data.EF.Repositories;
+﻿using Medora.Application.Interfaces.Data.EF;
 
-public class DocumentMetadataRepository
+namespace Medora.Infrastructure.Data.EF.Repositories;
+
+public class DocumentMetadataRepository(AppDbContext context) : IDocumentMetadataRepository
 {
     
 }
