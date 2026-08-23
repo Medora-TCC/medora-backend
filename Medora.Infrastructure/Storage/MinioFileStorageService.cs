@@ -27,6 +27,17 @@ public class MinioFileStorageService(IAmazonS3 s3Client) : IFileStorageService
         return fileId;
     }
 
+    public async Task DeleteFileAsync(string bucketName, string fileId)
+    {
+        var deleteRequest = new DeleteObjectRequest
+        {
+            BucketName = bucketName,
+            Key = fileId
+        };
+
+        await s3Client.DeleteObjectAsync(deleteRequest);
+    }
+
     public async Task<PreSignedUrlOutput> GetDownloadUrlAsync(string bucketName, string fileId, int expirationInMinutes = 5)
     {
         var expirationDate = DateTime.UtcNow.AddMinutes(expirationInMinutes);
