@@ -25,8 +25,8 @@ public class AuthController(
             HttpOnly = true,
             Secure = true,
             SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.UtcNow.AddDays(
-                config.GetValue<int>("Jwt:RefreshTokenExpirationDays"))
+            Expires = DateTimeOffset.UtcNow.AddHours(
+                config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
         });
     }
 
@@ -80,6 +80,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [HttpPost("refresh")]
+    [EnableRateLimiting("Refresh")]
     public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshInput input)
     {
         Request.Cookies.TryGetValue("refresh-token", out var token);
@@ -88,6 +89,7 @@ public class AuthController(
 
         var output = await refreshUseCase.Refresh(token ?? input.RefreshToken!);
         
+        DeleteRefreshTokenCookie();
         WriteRefreshTokenCookie(output.RefreshToken);
 
         return Ok(output);

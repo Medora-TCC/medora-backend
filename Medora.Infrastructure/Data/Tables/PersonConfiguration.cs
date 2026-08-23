@@ -54,21 +54,21 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
 
         builder.Property(p => p.BirthState)
             .IsRequired(false)
-            .HasColumnType("char(2)");
+            .HasMaxLength(2);
 
         builder.Property(p => p.Phone)
             .IsRequired()
-            .HasColumnType("char(13)");
+            .HasMaxLength(13);
 
         builder.Property(p => p.Phone2)
-            .HasColumnType("char(13)");
+            .HasMaxLength(13);
 
         builder.Property(p => p.Nationality)
             .IsRequired()
             .HasMaxLength(230);
 
         builder.Property(p => p.CPF)
-            .HasColumnType("char(11)");
+            .HasMaxLength(11);
 
         builder.Property(p => p.RG)
             .HasMaxLength(20);
@@ -77,7 +77,7 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
             .HasMaxLength(20);
 
         builder.Property(p => p.RGIssuerState)
-            .HasColumnType("char(2)");
+            .HasMaxLength(2);
 
         builder.Property(p => p.RGIssueDate)
             .HasColumnType("date");
