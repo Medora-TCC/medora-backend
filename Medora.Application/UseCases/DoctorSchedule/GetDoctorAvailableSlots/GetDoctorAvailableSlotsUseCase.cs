@@ -1,15 +1,19 @@
 using System.Globalization;
-using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Caching;
 
 namespace Medora.Application.UseCases.DoctorSchedule.GetDoctorAvailableSlots;
 
-public class GetDoctorAvailableSlotsUseCase(IDoctorScheduleQueries doctorScheduleQueries)
+public class GetDoctorAvailableSlotsUseCase(DoctorAvailabilityReader reader)
 {
     public async Task<List<AvailableSlotOutput>> GetDoctorAvailableSlots(GetDoctorAvailableSlotsInput input)
     {
-        var slots = await doctorScheduleQueries.GetDoctorAvailableSlots(input.DoctorId, input.Date, input.Type);
+        var slotsByDay = await reader.Read(input.DoctorId, input.Date, input.Date);
 
-        return [.. slots.Select(slot =>
-            new AvailableSlotOutput(slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture), slot.Type))];
+        if (!slotsByDay.TryGetValue(input.Date, out var slots))
+            return [];
+
+        return [.. slots
+            .Where(slot => DoctorAvailabilityReader.Matches(slot, input.Type))
+            .Select(slot => new AvailableSlotOutput(slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture), slot.Type))];
     }
 }
