@@ -7,17 +7,19 @@ using Xunit.Abstractions;
 namespace Medora.Api.Tests.Seeding;
 
 /// <summary>
-/// NÃO é um teste de verificação. É um gatilho manual para preencher
+/// NÃO é um teste de verificação. É um gatilho manual para popular
 /// o banco de desenvolvimento com dados via Bogus (Essentials + Master).
 ///
-/// NUNCA roda junto com a suite normal — está marcado com Category=ManualSeed
-/// e deve ser executado isoladamente:
+/// Por padrão, este teste é um NO-OP e passa instantaneamente — ele só
+/// executa a seed de verdade quando a variável de ambiente RUN_SEED=true
+/// está definida. Isso permite rodar `dotnet test` normalmente, sempre,
+/// sem precisar excluir categoria nem mudar nenhum comando existente.
 ///
-///     dotnet test --filter "FullyQualifiedName~DatabaseSeeder"
+/// Para popular o banco:
+///     RUN_SEED=true dotnet test --filter "FullyQualifiedName~DatabaseSeeder"
 ///
-/// A suite normal de integração (Testcontainers) deve sempre excluir isso:
-///
-///     dotnet test --filter "Category!=ManualSeed"
+/// No PowerShell:
+///     $env:RUN_SEED="true"; dotnet test --filter "FullyQualifiedName~DatabaseSeeder"
 /// </summary>
 ///
 
@@ -32,6 +34,12 @@ public class DatabaseSeeder
     [Trait("Category", "ManualSeed")]
     public async Task Run_FillDatabaseWithMasterData()
     {
+        if (!IsSeedEnabled())
+        {
+            _output.WriteLine("Seeding not enabled");
+            return;
+        }
+        
         var connectionString = LoadConnectionString();
         _output.WriteLine($"Connected in: {connectionString}");
 
@@ -48,6 +56,10 @@ public class DatabaseSeeder
         _output.WriteLine("Banco de desenvolvimento populado com sucesso (Essentials + Master).");
     }
 
+    private static bool IsSeedEnabled()
+        => Environment.GetEnvironmentVariable("RUN_SEED")
+        ?.Equals("true", StringComparison.OrdinalIgnoreCase) ?? false;
+    
     private static string LoadConnectionString()
     {
         var configuration = new ConfigurationBuilder()
