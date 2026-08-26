@@ -24,7 +24,7 @@ public class LegalGuardianConfiguration : IEntityTypeConfiguration<LegalGuardian
 
         builder.Property(lg => lg.CPF)
             .IsRequired()
-            .HasColumnType("char(11)");
+            .HasMaxLength(11);
 
         builder.Property(lg => lg.RelationShipType)
             .IsRequired()

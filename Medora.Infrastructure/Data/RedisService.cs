@@ -39,6 +39,40 @@ public class RedisService(IConnectionMultiplexer redis): IRedisService
         return await _redisDb.KeyDeleteAsync(key);
     }
 
+    public async Task<string?[]> GetManyAsync(IReadOnlyList<string> keys)
+    {
+        if (keys.Count == 0)
+            return [];
+
+        var values = await _redisDb.StringGetAsync([.. keys.Select(key => (RedisKey)key)]);
+
+        return [.. values.Select(value => value.HasValue ? value.ToString() : null)];
+    }
+
+    public async Task SetManyAsync(IReadOnlyDictionary<string, string> values, TimeSpan? expiry = null)
+    {
+        if (values.Count == 0)
+            return;
+
+        var batch = _redisDb.CreateBatch();
+
+        var writes = values
+            .Select(pair => batch.StringSetAsync(pair.Key, pair.Value, expiry, When.Always))
+            .ToArray();
+
+        batch.Execute();
+
+        await Task.WhenAll(writes);
+    }
+
+    public async Task<long> KeyDeleteAsync(IReadOnlyList<string> keys)
+    {
+        if (keys.Count == 0)
+            return 0;
+
+        return await _redisDb.KeyDeleteAsync([.. keys.Select(key => (RedisKey)key)]);
+    }
+
     public async Task RevokeAllAsync(string pattern)
     {
         var batchSize = 100;

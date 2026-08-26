@@ -32,7 +32,7 @@ public class ProfessionalRegistrationConfiguration : IEntityTypeConfiguration<Pr
 
         builder.Property(p => p.CouncilState)
             .IsRequired()
-            .HasColumnType("char(2)");
+            .HasMaxLength(2);
 
         builder.HasQueryFilter(p => p.DeletedAt == null);
 

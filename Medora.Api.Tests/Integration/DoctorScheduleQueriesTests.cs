@@ -1,3 +1,4 @@
+using Medora.Application.Caching;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Domain.Enums;
 using Medora.Infrastructure.Data.Dapper;
@@ -56,7 +57,9 @@ public class DoctorScheduleQueriesTests
     {
         var queries = new DoctorScheduleQueries(Factory);
 
-        var online = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, AvailabilityType.Online);
+        var all = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, Tuesday);
+
+        var online = all.Where(slot => DoctorAvailabilityReader.Matches(slot, AvailabilityType.Online)).ToList();
 
         Assert.NotEmpty(online);
         Assert.All(online, slot => Assert.Equal(AvailabilityType.Online, slot.Type));
@@ -68,11 +71,31 @@ public class DoctorScheduleQueriesTests
     {
         var queries = new DoctorScheduleQueries(Factory);
 
-        var all = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, null);
+        var all = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, Tuesday);
         var daily = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
 
         // Nenhuma consulta marcada no seed, então livres == agenda inteira
         Assert.Equal(daily.Select(s => s.SlotTime), all.Select(s => s.SlotTime));
+    }
+
+    [Fact]
+    public async Task GetDoctorAvailableSlots_OverARange_GroupsSlotsByTheirOwnDay()
+    {
+        var queries = new DoctorScheduleQueries(Factory);
+
+        var nextTuesday = Tuesday.AddDays(7);
+
+        var range = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, nextTuesday);
+        var singleDay = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, Tuesday);
+
+        Assert.All(range, slot => Assert.InRange(slot.Date, Tuesday, nextTuesday));
+
+        Assert.Equal(
+            singleDay.Select(slot => slot.SlotTime),
+            range.Where(slot => slot.Date == Tuesday).Select(slot => slot.SlotTime));
+
+        Assert.DoesNotContain(range, slot => slot.Date == Tuesday && slot.SlotTime == new TimeOnly(11, 0));
+        Assert.Contains(range, slot => slot.Date == nextTuesday && slot.SlotTime == new TimeOnly(11, 0));
     }
 
     [Fact]

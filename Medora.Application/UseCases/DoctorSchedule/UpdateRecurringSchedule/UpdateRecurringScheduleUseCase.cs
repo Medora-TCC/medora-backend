@@ -1,5 +1,6 @@
 using System.Globalization;
 using FluentValidation;
+using Medora.Application.Caching;
 using Medora.Application.Exceptions;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
@@ -13,7 +14,8 @@ public class UpdateRecurringScheduleUseCase(
     CurrentDoctorHelper currentDoctor,
     IDoctorScheduleRepository doctorScheduleRepository,
     IAppointmentRepository appointmentRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    DoctorAvailabilityCache availabilityCache)
 {
     private const int SearchHorizonDays = 365;
 
@@ -50,6 +52,10 @@ public class UpdateRecurringScheduleUseCase(
         await doctorScheduleRepository.AddRangeAsync([replacement]);
 
         await unitOfWork.CommitAsync();
+
+        // Duas regras mudam de uma vez (a encerrada e a nova), com vigencias diferentes.
+        // Varrer a janela evita ter que cruzar os dois intervalos.
+        await availabilityCache.InvalidateWindow(doctorId);
 
         return new UpdateRecurringScheduleOutput(replacement.Id, previousLastDay);
     }
