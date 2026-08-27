@@ -23,7 +23,7 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Host.UseSerilog((context, config) =>
     config.ReadFrom.Configuration(context.Configuration).Enrich.FromLogContext().WriteTo.Console(new JsonFormatter()));
 
-builder.Services.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiServices(builder.Configuration);
 

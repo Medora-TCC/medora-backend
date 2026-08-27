@@ -4,7 +4,7 @@ using Medora.Worker;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-builder.Services.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
 builder.Services.AddHostedService<EmailWorker>();

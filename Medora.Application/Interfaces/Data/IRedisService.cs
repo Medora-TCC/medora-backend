@@ -1,4 +1,4 @@
-﻿using Medora.Domain.Enums;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.Interfaces.Data;
 
@@ -9,4 +9,7 @@ public interface IRedisService
     public Task<bool> KeyExpireAsync(string key, TimeSpan expiry);
     public Task<bool> KeyDeleteAsync(string key);
     public Task RevokeAllAsync(string pattern);
+    public Task<string?[]> GetManyAsync(IReadOnlyList<string> keys);
+    public Task SetManyAsync(IReadOnlyDictionary<string, string> values, TimeSpan? expiry = null);
+    public Task<long> KeyDeleteAsync(IReadOnlyList<string> keys);
 }
