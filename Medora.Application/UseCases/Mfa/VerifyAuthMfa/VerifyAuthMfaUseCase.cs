@@ -4,7 +4,7 @@ using Medora.Application.Interfaces.Services.Security;
 
 namespace Medora.Application.UseCases.Mfa.VerifyMfa;
 
-public class VerifyMfaUseCase(
+public class VerifyAuthMfaUseCase(
     ITrustedDeviceService trustedDeviceService,
     IOtpService otpService,
     IRedisService redisService,

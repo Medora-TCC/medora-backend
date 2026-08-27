@@ -11,7 +11,7 @@ namespace Medora.Api.Controllers;
 [EnableRateLimiting("Login")]
 [Authorize(Policy = "MfaOnly")]
 [Route("api/mfa")]
-public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase, IConfiguration config) : ControllerBase
+public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyAuthMfaUseCase verifyAuthMfaUseCase, IConfiguration config) : ControllerBase
 {
     // Função para registrar o token de confiança do dispositivo nos cookies da response
     private void WriteTrustedDeviceCookie(string tokenId)
@@ -54,14 +54,14 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         return Ok(output);
     }
 
-    [HttpPost("verify")]
-    public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaInput input)
+    [HttpPost("auth/verify")]
+    public async Task<ActionResult<VerifyMfaOutput>> VerifyAuthMfaCode([FromBody] VerifyMfaInput input)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
         var userAgent = Request.Headers.UserAgent.ToString();
         var ipAddress = Request.HttpContext.Connection.RemoteIpAddress?.ToString();
         
-        var output = await verifyMfaUseCase.Verify(input, userId, userAgent, ipAddress);
+        var output = await verifyAuthMfaUseCase.Verify(input, userId, userAgent, ipAddress);
 
         if (output.TrustedDeviceToken is not null)
         {
