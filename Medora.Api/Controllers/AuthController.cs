@@ -24,7 +24,7 @@ public class AuthController(
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
+            SameSite = SameSiteMode.Lax,
             Expires = DateTimeOffset.UtcNow.AddHours(
                 config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
         });
@@ -37,7 +37,7 @@ public class AuthController(
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
+            SameSite = SameSiteMode.Lax,
             Expires = DateTimeOffset.UtcNow.AddMinutes(15)
         });
     }

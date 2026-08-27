@@ -20,7 +20,7 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
+            SameSite = SameSiteMode.Lax,
         });
     }
     
@@ -31,7 +31,7 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
+            SameSite = SameSiteMode.Lax,
             Expires = DateTimeOffset.UtcNow.AddHours(
                 config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
         });
