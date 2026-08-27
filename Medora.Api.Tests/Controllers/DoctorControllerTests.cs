@@ -27,7 +27,7 @@ public class DoctorControllerTests : IntegrationTestBase
 
     protected override async Task SeedAsync(AppDbContext db)
     {
-        await SeedData.SeedBaseAsync(db);
+        await SeedData.SeedEssentialsAsync(db);
     }
 
     [Fact]

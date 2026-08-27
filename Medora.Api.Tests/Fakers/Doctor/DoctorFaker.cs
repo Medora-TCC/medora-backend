@@ -8,7 +8,7 @@ namespace Medora.Api.Tests.Fakers.Doctor;
 public class DoctorFaker : Faker<Domain.Models.Doctor>
 {
 
-    public DoctorFaker(Role doctorRole, Person? person = null)
+    public DoctorFaker(Role doctorRole, Person? person = null) : base("pt_BR")
     {
 
         RuleFor(d => d.Person, f => person ?? new PersonFaker(new UserFaker(doctorRole).Generate()).Generate());

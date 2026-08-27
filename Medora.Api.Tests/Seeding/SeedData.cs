@@ -80,14 +80,23 @@ public static class SeedData
         await db.TeleAppointments.AddRangeAsync(teleAppointments);
         await db.SaveChangesAsync();
         
+        // 4) Agenda dos médicos — reaproveita os médicos já criados, sem gerar ninguém novo
+        var doctorSchedules = new List<DoctorSchedule>();
+        var allWeekDays = Enum.GetValues<DayOfWeek>().Where(d => d != DayOfWeek.Sunday).ToArray();
+
+        foreach (var doctor in doctors)
+        {
+            var chosenDays = allWeekDays.OrderBy(_ => random.Next()).Take(random.Next(2, 4));
+
+            foreach (var day in chosenDays)
+                doctorSchedules.Add(new DoctorScheduleFaker(doctor, day).Generate());
+        }
+
+        await db.DoctorSchedules.AddRangeAsync(doctorSchedules);
+        await db.SaveChangesAsync();
+        
     }
     
-    public static async Task SeedBaseAsync(AppDbContext db)
-    {
-        await SeedSpecialtiesAsync(db);
-        await SeedRolesAsync(db);
-        await db.SaveChangesAsync();
-    }
 
     private static async Task SeedSpecialtiesAsync(AppDbContext db)
     {

@@ -7,7 +7,7 @@ public class TeleAppointmentFaker : Faker<TeleAppointment>
 {
     public Appointment Appointment { get; }
 
-    public TeleAppointmentFaker(Appointment appointment)
+    public TeleAppointmentFaker(Appointment appointment) : base ("pt_BR")
     {
         Appointment = appointment;
 
@@ -19,8 +19,8 @@ public class TeleAppointmentFaker : Faker<TeleAppointment>
         FinishWith((f, t) =>
         {
             t.SetTeleAppointmentDetails(
-                meetingUrl: $"https://meet.medora.dev/{f.Random.AlphaNumeric(10)}",
-                platform: f.PickRandom("Jitsi", "Daily.co", "WebRTC Custom"),
+                meetingUrl: $"https://medora/teleconsultas/sala/{t.MeetingCode}",
+                platform: "Medora WEBRTC",
                 isTermDoctorAccepted: false,
                 isTermPatientAccepted: false);
         });

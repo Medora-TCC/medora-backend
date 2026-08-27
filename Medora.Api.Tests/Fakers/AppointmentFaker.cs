@@ -9,7 +9,7 @@ public class AppointmentFaker : Faker<Appointment>
     public Domain.Models.Doctor Doctor { get; }
     public Patient Patient { get; }
 
-    public AppointmentFaker(Domain.Models.Doctor doctor, Patient patient, AvailabilityType? type = null)
+    public AppointmentFaker(Domain.Models.Doctor doctor, Patient patient, AvailabilityType? type = null) : base("pt_BR")
     {
         Doctor = doctor;
         Patient = patient;
