@@ -11,7 +11,7 @@ namespace Medora.Api.Controllers;
 [EnableRateLimiting("Login")]
 [Authorize(Policy = "MfaOnly")]
 [Route("api/mfa")]
-public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyAuthMfaUseCase verifyAuthMfaUseCase, IConfiguration config) : ControllerBase
+public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyAuthMfaUseCase verifyAuthMfaUseCase, VerifyMfaUseCase verifyMfaUseCase, IConfiguration config) : ControllerBase
 {
     // Função para registrar o token de confiança do dispositivo nos cookies da response
     private void WriteTrustedDeviceCookie(string tokenId)
@@ -71,5 +71,17 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyAuthMfaU
         WriteRefreshTokenCookie(output.RefreshToken);
         
         return Ok(output);
+    }
+    
+    
+    [HttpPost("verify")]
+    [Authorize(Policy = "StandardAccess")]
+    public async Task<IActionResult> VerifyMfaCode([FromBody] VerifyMfaInput input)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+
+        var output = await verifyMfaUseCase.Verify(input, userId);
+        
+        return Ok();
     }
 }
