@@ -12,7 +12,7 @@ public class UserFaker : Faker<User>
     public UserFaker(Role role) : base("pt_BR")
     {
 
-        RuleFor(u => u.Email, f => f.Internet.Email());
+        RuleFor(u => u.Email, f => f.Internet.Email(provider: "gmail.com").ToLower());
         RuleFor(u => u.HashedPassword, f => HashService.HashPassword(DefaultTestPassword));
         RuleFor(u => u.IsActive, f => true);
         RuleFor(u => u.IsEmailVerified, f => true);
