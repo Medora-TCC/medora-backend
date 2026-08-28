@@ -13,7 +13,7 @@ public class VerifyAuthMfaUseCase(
     IRefreshTokenService refreshTokenService)
 
 {
-    public async Task<VerifyMfaOutput> Verify(VerifyMfaInput input, string userId, string userAgent, string? ipAddress)
+    public async Task<VerifyAuthMfaOutput> Verify(VerifyMfaInput input, string userId, string userAgent, string? ipAddress)
     {
         var useAuthenticationApp =
             await userQueries.VerifyAuthenticationApp(userId) ?? throw new UnauthorizedAccessException();
@@ -42,6 +42,6 @@ public class VerifyAuthMfaUseCase(
         var accessToken = jwtService.GenerateAccessToken(userId);
         var refreshToken = await refreshTokenService.CreateAsync(userId);
 
-        return new VerifyMfaOutput(accessToken, refreshToken, deviceId != string.Empty ? deviceId : null);
+        return new VerifyAuthMfaOutput(accessToken, refreshToken, deviceId != string.Empty ? deviceId : null);
     }
 }

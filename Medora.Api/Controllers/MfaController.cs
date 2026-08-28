@@ -37,7 +37,6 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyAuthMfaU
         });
     }
     
-    
     private void DeleteMfaIntermediateTokenCookie()
     {
         Response.Cookies.Delete("mfa-auth");
@@ -55,7 +54,7 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyAuthMfaU
     }
 
     [HttpPost("auth/verify")]
-    public async Task<ActionResult<VerifyMfaOutput>> VerifyAuthMfaCode([FromBody] VerifyMfaInput input)
+    public async Task<ActionResult<VerifyAuthMfaOutput>> VerifyAuthMfaCode([FromBody] VerifyMfaInput input)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
         var userAgent = Request.Headers.UserAgent.ToString();
