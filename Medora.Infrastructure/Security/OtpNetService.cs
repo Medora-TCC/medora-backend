@@ -14,12 +14,14 @@ public class OtpNetService : IOtpService
         return totp.VerifyTotp(code, out _, VerificationWindow.RfcSpecifiedNetworkDelay);
     }
 
-    public (string Base32Secret, byte[] RawBytes) GenerateTotpSecretKey()
+    public (string Base32Secret, string RawSecret) GenerateTotpSecretKey()
     {
         byte[] secretBytes = RandomNumberGenerator.GetBytes(32);
         
         string base32Secret = Base32Encoding.ToString(secretBytes);
         
-        return (base32Secret, secretBytes);
+        string rawSecret = Convert.ToBase64String(secretBytes);
+        
+        return (base32Secret, rawSecret);
     }
 }
