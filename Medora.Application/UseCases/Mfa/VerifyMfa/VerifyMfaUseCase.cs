@@ -1,11 +1,13 @@
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
+using Medora.Application.UseCases.Mfa.VerifyAuthMfa;
 
 namespace Medora.Application.UseCases.Mfa.VerifyMfa;
 
 public class VerifyMfaUseCase(
     IOtpService otpService,
+    IEncryptionService encryptionService,
     IRedisService redisService,
     IUserQueries userQueries
 )
@@ -20,8 +22,10 @@ public class VerifyMfaUseCase(
 
             var userSecretKey = await userQueries.GetUserTotpSecretKey(userId) ??
                                 throw new UnauthorizedAccessException();
+            
+            var decryptedSecret = encryptionService.Decrypt(userSecretKey);
 
-            if (!otpService.VerifyMfaCode(userSecretKey, input.Code)) throw new UnauthorizedAccessException();
+            if (!otpService.VerifyMfaCode(decryptedSecret, input.Code)) throw new UnauthorizedAccessException();
         }
         else
         {

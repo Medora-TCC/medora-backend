@@ -26,12 +26,12 @@ public class ConfigureAuthenticatorUseCase(
         
         var userEmail = await userQueries.GetUserEmail(userId);
 
-        await redisService.SetAsync(Key(userId, totpSecret), "", TimeSpan.FromMinutes(5));
+        await redisService.SetAsync(Key(userId), totpSecret, TimeSpan.FromMinutes(10));
 
         var totpUri = $"otpauth://totp/Medora:{userEmail}?secret={base32Secret}&issuer=Medora";
 
         return new ConfigureAuthenticatorOutput(totpUri);
     }
 
-    private string Key(string userId, string totpSecret) => $"mfa:config:{userId}:{totpSecret}";
+    private string Key(string userId) => $"mfa:config:{userId}";
 }

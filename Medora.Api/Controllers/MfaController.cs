@@ -1,6 +1,8 @@
 using System.Security.Claims;
 using Medora.Application.UseCases.Mfa.ConfigureAuthenticator;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
+using Medora.Application.UseCases.Mfa.VerifyAuthenticator;
+using Medora.Application.UseCases.Mfa.VerifyAuthMfa;
 using Medora.Application.UseCases.Mfa.VerifyMfa;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +17,7 @@ namespace Medora.Api.Controllers;
 public class MfaController(
     IConfiguration config,
     InitiateMfaUseCase initiateMfaUseCase,
+    VerifyAuthenticatorUseCase verifyAuthenticatorUseCase,
     VerifyAuthMfaUseCase verifyAuthMfaUseCase,
     VerifyMfaUseCase verifyMfaUseCase,
     ConfigureAuthenticatorUseCase configureAuthenticatorUseCase
@@ -51,8 +54,7 @@ public class MfaController(
 
         return Ok(output);
     }
-
-
+    
     [HttpPost("verify")]
     public async Task<IActionResult> VerifyMfaCode([FromBody] VerifyMfaInput input)
     {
@@ -71,6 +73,16 @@ public class MfaController(
         var output = await configureAuthenticatorUseCase.ConfigureAuthenticator(userId);
 
         return Ok(output);
+    }
+    
+    [HttpPost("config/authenticator/verify")]
+    public async Task<IActionResult> VerifyAuthenticatorApp([FromBody] VerifyAuthenticatorInput input)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+
+        var output = await verifyAuthenticatorUseCase.VerifyAuthenticator(input, userId);
+
+        return Ok();
     }
 
     // Função para registrar o token de confiança do dispositivo nos cookies da response
