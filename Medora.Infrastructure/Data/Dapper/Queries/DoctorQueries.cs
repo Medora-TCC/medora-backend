@@ -11,9 +11,7 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
         using var connection = connectionFactory.CreateConnection();
 
         const string sql = """
-                           -- TODO (mudar?????? se mudarem o id??????): Doctors."Id" é varchar (DoctorConfiguration usa HasConversion<string>),
-                           -- então o cast é o que permite o Dapper materializar em Guid.
-                           SELECT d."Id"::uuid
+                           SELECT d."Id"
                            FROM "Doctors" d
                            INNER JOIN "People" p ON p."Id" = d."PersonId" AND p."DeletedAt" IS NULL
                            WHERE p."UserId" = @UserId
