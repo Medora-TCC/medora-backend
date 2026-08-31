@@ -14,6 +14,11 @@ public class GetDoctorAvailableSlotsUseCase(DoctorAvailabilityReader reader)
 
         return [.. slots
             .Where(slot => DoctorAvailabilityReader.Matches(slot, input.Type))
-            .Select(slot => new AvailableSlotOutput(slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture), slot.Type))];
+            .Select(slot => new AvailableSlotOutput(
+                    slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture),
+                    slot.Type,
+                    new DateTimeOffset(slot.StartDateTime, TimeSpan.Zero),
+                    new DateTimeOffset(slot.EndDateTime, TimeSpan.Zero),
+                    slot.TimeZoneId))];
     }
 }

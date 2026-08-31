@@ -132,7 +132,10 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                            SELECT DISTINCT ON (s.slot_local)
                                s.day AS "Date",
                                s.slot_local::time AS "SlotTime",
-                               s.availability_type AS "Type"
+                               s.availability_type AS "Type",
+                               s.slot_local AT TIME ZONE s.time_zone_id AS "StartDateTime",
+                               s.slot_local_end AT TIME ZONE s.time_zone_id AS "EndDateTime",
+                               s.time_zone_id AS "TimeZoneId"
                            FROM slots s
                            WHERE
                            """ + "\n" + NotBlocked + "\n  AND " + NotTaken + "\n" +
