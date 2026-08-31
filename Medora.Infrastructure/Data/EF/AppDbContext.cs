@@ -1,7 +1,10 @@
-﻿using Medora.Application.Interfaces.Data;
+using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.Data;
 using Medora.Domain.Interfaces;
 using Medora.Domain.Models;
+using Medora.Infrastructure.Data.Tables;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Medora.Infrastructure.Data.EF;
 
@@ -64,7 +67,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public async Task<bool> CommitAsync()
     {
-        return await SaveChangesAsync() > 0;
+        try
+        {
+            return await SaveChangesAsync() > 0;
+        }
+        // Cai aqui quando tem conflito de slot
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+               {
+                   SqlState: PostgresErrorCodes.UniqueViolation,
+                   ConstraintName: AppointmentConfiguration.UniqueActiveSlotIndex
+               })
+        {
+            throw new ConflictException("Esse horário acabou de ser preenchido. Escolha outro.");
+        }
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
