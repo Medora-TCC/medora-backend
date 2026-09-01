@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using Medora.Api.Contracts.Auth;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
@@ -19,13 +20,13 @@ public class AuthController(
 {
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginInput loginInput)
+    public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginRequest loginRequest)
     {
         Request.Cookies.TryGetValue("trusted-device-id", out var deviceId);
 
-        var output = await loginUseCase.Login(loginInput, deviceId);
+        var output = await loginUseCase.Login(new LoginInput(loginRequest.Email, loginRequest.Password, deviceId ?? loginRequest.DeviceId));
 
-        WriteRefreshTokenCookie(output!.RefreshToken);
+        WriteRefreshTokenCookie(output.RefreshToken);
 
         return Ok(output);
     }

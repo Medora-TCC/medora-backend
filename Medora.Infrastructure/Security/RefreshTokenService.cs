@@ -1,5 +1,5 @@
 ﻿using System.Text.Json;
-using Medora.Application.Dt.RefreshTokenService;
+using Medora.Application.Dtos.RefreshTokenService;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Security.Models;

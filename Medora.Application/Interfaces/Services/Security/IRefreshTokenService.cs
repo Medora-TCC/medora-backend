@@ -1,4 +1,4 @@
-﻿using Medora.Application.Dt.RefreshTokenService;
+﻿using Medora.Application.Dtos.RefreshTokenService;
 
 namespace Medora.Application.Interfaces.Services.Security;
 

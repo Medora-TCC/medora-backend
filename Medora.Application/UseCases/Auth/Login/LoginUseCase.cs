@@ -11,14 +11,14 @@ public class LoginUseCase(
     IUserQueries userQueries,
     ITrustedDeviceService trustedDeviceService)
 {
-    public async Task<LoginOutput>Login(LoginInput input, string? deviceId)
+    public async Task<LoginOutput>Login(LoginInput input)
     {
         var credentials = await userQueries.GetUserCredentials(input.Email) ?? throw new UnauthorizedAccessException();
 
         if (!hashService.VerifyPassword(credentials.HashedPassword, input.Password))
             throw new UnauthorizedAccessException();
 
-        if (!await trustedDeviceService.VerifyTrustedDeviceAsync(credentials.Id, deviceId))
+        if (!await trustedDeviceService.VerifyTrustedDeviceAsync(credentials.Id, input.DeviceId))
         {
             var mfaToken = jwtService.GenerateMfaIntermediateToken(credentials.Id, input.Email);
 

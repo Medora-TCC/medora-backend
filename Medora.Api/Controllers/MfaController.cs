@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Medora.Api.Contracts;
+using Medora.Api.Contracts.Mfa;
 using Medora.Application.UseCases.Mfa.ConfigureAuthenticator;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
 using Medora.Application.UseCases.Mfa.VerifyAuthenticator;

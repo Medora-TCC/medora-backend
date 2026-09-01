@@ -1,4 +1,4 @@
-namespace Medora.Application.Dt.RefreshTokenService;
+namespace Medora.Application.Dtos.RefreshTokenService;
 
 public record RotateAsyncDto(
     bool Valid, 
