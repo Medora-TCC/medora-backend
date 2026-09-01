@@ -23,24 +23,7 @@ public class AuthController(
     {
         Request.Cookies.TryGetValue("trusted-device-id", out var deviceId);
 
-        var (output, mfaToken) = await loginUseCase.Login(loginInput, deviceId);
-
-        if (mfaToken != null)
-        {
-            WriteMfaTokenCookie(mfaToken);
-
-            var details = new ProblemDetails
-            {
-                Status = StatusCodes.Status403Forbidden,
-                Title = "MFA necessário",
-                Type = "mfa_required",
-                Detail = "Credenciais aceitas, mas MFA necessário"
-            };
-            
-            details.Extensions.Add("mfa_token", mfaToken);
-            
-            return StatusCode(StatusCodes.Status403Forbidden, details);
-        }
+        var output = await loginUseCase.Login(loginInput, deviceId);
 
         WriteRefreshTokenCookie(output!.RefreshToken);
 
