@@ -42,15 +42,16 @@ public class MfaController(
         var userAgent = Request.Headers.UserAgent.ToString();
         var ipAddress = Request.HttpContext.Connection.RemoteIpAddress?.ToString();
 
-        var output = await verifyAuthMfaUseCase.Verify(new VerifyAuthMfaInput(request.Code, request.RememberDevice, userId, userAgent, ipAddress));
-        
+        var output = await verifyAuthMfaUseCase.Verify(new VerifyAuthMfaInput(request.Code, request.RememberDevice,
+            userId, userAgent, ipAddress));
+
         DeleteMfaIntermediateTokenCookie();
         WriteTrustedDeviceCookie(output.TrustedDeviceToken);
         WriteRefreshTokenCookie(output.RefreshToken);
 
         return Ok(output);
     }
-    
+
     [HttpPost("verify")]
     public async Task<IActionResult> VerifyMfaCode([FromBody] VerifyMfaRequest input)
     {
@@ -64,19 +65,20 @@ public class MfaController(
     [HttpPost("config/authenticator")]
     public async Task<ActionResult<ConfigureAuthenticatorOutput>> ConfigureAuthenticatorApp()
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         var output = await configureAuthenticatorUseCase.ConfigureAuthenticator(userId);
 
         return Ok(output);
     }
-    
-    [HttpPost("config/authenticator/verify")]
-    public async Task<IActionResult> VerifyAuthenticatorApp([FromBody] VerifyAuthenticatorInput input)
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
 
-        var output = await verifyAuthenticatorUseCase.VerifyAuthenticator(input, userId);
+    [HttpPost("config/authenticator/verify")]
+    public async Task<IActionResult> VerifyAuthenticatorApp([FromBody] VerifyAuthenticatorRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var output =
+            await verifyAuthenticatorUseCase.VerifyAuthenticator(new VerifyAuthenticatorInput(request.Code, userId));
 
         return Ok();
     }
@@ -86,12 +88,12 @@ public class MfaController(
     {
         if (token is null)
             return;
-        
+
         Response.Cookies.Append("trusted-device-id", token, new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Lax,
+            SameSite = SameSiteMode.Lax
         });
     }
 

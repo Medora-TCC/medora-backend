@@ -12,8 +12,11 @@ public class ConfigureAuthenticatorUseCase(
     IEncryptionService encryptionService,
     IRedisService redisService)
 {
-    public async Task<ConfigureAuthenticatorOutput> ConfigureAuthenticator(string userId)
+    public async Task<ConfigureAuthenticatorOutput> ConfigureAuthenticator(string? userId)
     {
+        if (userId == null)
+            throw new UnauthorizedAccessException();
+        
         var useAuthenticationApp =
             await userQueries.VerifyAuthenticationApp(userId) ?? throw new UnauthorizedAccessException();
 

@@ -10,25 +10,32 @@ public class VerifyAuthenticatorUseCase(
     IEncryptionService encryptionService,
     IRedisService redisService,
     IUserRepository userRepository
-    )
+)
 {
-    public async Task<VerifyAuthenticatorOutput> VerifyAuthenticator(VerifyAuthenticatorInput input, string userId)
+    public async Task<VerifyAuthenticatorOutput> VerifyAuthenticator(VerifyAuthenticatorInput input)
     {
-        var encryptedSecret = await redisService.GetAsync(Key(userId)) ?? throw new NotFoundException("Não existe configurações pedentes");
-        
+        if (input.UserId == null)
+            throw new UnauthorizedAccessException();
+
+        var encryptedSecret = await redisService.GetAsync(Key(input.UserId)) ??
+                              throw new NotFoundException("Não existe configurações pedentes");
+
         var decryptedKey = encryptionService.Decrypt(encryptedSecret);
-        
+
         var codeOk = otpService.VerifyMfaCode(decryptedKey, input.Code);
 
         if (!codeOk)
             throw new MfaValidationFailureException();
 
-        await userRepository.UpdateTotpSecret(Guid.Parse(userId), encryptedSecret);
-        
-        await redisService.KeyDeleteAsync(Key(userId));
-        
+        await userRepository.UpdateTotpSecret(Guid.Parse(input.UserId), encryptedSecret);
+
+        await redisService.KeyDeleteAsync(Key(input.UserId));
+
         return new VerifyAuthenticatorOutput(true);
     }
-    
-    private string Key(string userId) => $"mfa:config:{userId}";
+
+    private string Key(string userId)
+    {
+        return $"mfa:config:{userId}";
+    }
 }
