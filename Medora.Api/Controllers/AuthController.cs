@@ -34,13 +34,11 @@ public class AuthController(
     [AllowAnonymous]
     [HttpPost("refresh")]
     [EnableRateLimiting("Refresh")]
-    public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshInput input)
+    public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshRequest request)
     {
         Request.Cookies.TryGetValue("refresh-token", out var token);
 
-        if (token == null && input.RefreshToken == null) throw new UnauthorizedAccessException();
-
-        var output = await refreshUseCase.Refresh(token ?? input.RefreshToken!);
+        var output = await refreshUseCase.Refresh(new RefreshInput(token ?? request.RefreshToken));
         
         DeleteRefreshTokenCookie();
         WriteRefreshTokenCookie(output.RefreshToken);
