@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
 
@@ -10,7 +11,7 @@ public class LoginUseCase(
     IUserQueries userQueries,
     ITrustedDeviceService trustedDeviceService)
 {
-    public async Task<(LoginOutput?, string?)> Login(LoginInput input, string? deviceId)
+    public async Task<LoginOutput>Login(LoginInput input, string? deviceId)
     {
         var credentials = await userQueries.GetUserCredentials(input.Email) ?? throw new UnauthorizedAccessException();
 
@@ -21,7 +22,7 @@ public class LoginUseCase(
         {
             var mfaToken = jwtService.GenerateMfaIntermediateToken(credentials.Id, input.Email);
 
-            return (null, mfaToken);
+            throw new MfaRequiredException(mfaToken, true);
         }
 
         var role = await userQueries.GetUserRole(credentials.Id);
@@ -29,6 +30,6 @@ public class LoginUseCase(
         var accessToken = jwtService.GenerateAccessToken(credentials.Id, role?.RoleName!);
         var refreshToken = await refreshTokenService.CreateAsync(credentials.Id);
 
-        return (new LoginOutput(accessToken, refreshToken), null);
+        return new LoginOutput(accessToken, refreshToken);
     }
 }

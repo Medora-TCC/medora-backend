@@ -8,6 +8,13 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        var cookieOptions = new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Strict,
+            Expires = DateTimeOffset.UtcNow.AddMinutes(5)
+        };
 
         var problemDetails = new ProblemDetails()
         {
@@ -27,6 +34,16 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             problemDetails.Status = StatusCodes.Status409Conflict;
             problemDetails.Detail = conflictException.Message;
             problemDetails.Extensions["Conflitos"] = conflictException.Details;
+        }
+        else if (exception is MfaRequiredException mfaRequiredException)
+        {
+            problemDetails.Status = StatusCodes.Status403Forbidden;
+            problemDetails.Title = "MFA necessário";
+            problemDetails.Type = "mfa_required";
+            problemDetails.Detail = "Autenticação de dois fatores necessária.";
+            
+            problemDetails.Extensions.Add("mfa_token", mfaRequiredException.MfaToken);
+            httpContext.Response.Cookies.Append("mfa_token", mfaRequiredException.MfaToken, cookieOptions);
         }
         else if (exception is NotFoundException notFoundException)
         {
