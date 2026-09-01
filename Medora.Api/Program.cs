@@ -5,7 +5,6 @@ using Medora.Api.Configuration;
 using Medora.Api.Middlewares;
 using Medora.Application.Configuration;
 using Medora.Infrastructure.Configuration;
-using Microsoft.AspNetCore.RateLimiting;
 using Scalar.AspNetCore;
 using Serilog;
 using Serilog.Formatting.Json;
