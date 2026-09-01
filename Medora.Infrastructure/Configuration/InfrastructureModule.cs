@@ -1,11 +1,13 @@
-﻿using Medora.Application.Interfaces.Data;
+﻿using Amazon.Runtime;
+using Amazon.S3;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using MongoDB.Driver;
 using RabbitMQ.Client;
 using StackExchange.Redis;
 
@@ -17,7 +19,7 @@ public static class InfrastructureModule
     {
         services.AddContext(configuration);
         services.AddDapper(configuration);
-        services.AddMongo(configuration);
+        services.AddMinio(configuration);
         services.AddRedis(configuration);
         services.AddRabbitMQ(configuration);
 
@@ -53,12 +55,26 @@ public static class InfrastructureModule
 
     }
 
-    private static void AddMongo(this IServiceCollection services, IConfiguration configuration)
+    private static void AddMinio(this IServiceCollection services, IConfiguration configuration)
     {
-        var mongoConnection = configuration.GetConnectionString("MongoConnection") 
-            ?? throw new InvalidOperationException("String de conexão MongoDB não encontrada.");
+        var minioUser = configuration["Minio:User"] 
+            ?? throw new InvalidOperationException("Usuário minio não encontrado.");
         
-        services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnection));
+        var minioPassword = configuration["Minio:Password"] 
+                        ?? throw new InvalidOperationException("Senha minio não encontrado.");
+        
+        var minioUrl = configuration["Minio:Url"] 
+                        ?? throw new InvalidOperationException("Url minio não encontrado.");
+        
+        var credentials = new BasicAWSCredentials(minioUser, minioPassword);
+
+        var config = new AmazonS3Config
+        {
+            ServiceURL = minioUrl,
+            ForcePathStyle = true,
+        };
+        
+        services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(credentials, config));
     }
 
     private static void AddRedis(this IServiceCollection services, IConfiguration configuration)
