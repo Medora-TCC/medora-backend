@@ -11,7 +11,7 @@ public class DocumentMetadataConfiguration : IEntityTypeConfiguration<DocumentMe
 {
     public void Configure(EntityTypeBuilder<DocumentMetadata> builder)
     {
-        builder.ToTable("DocumentCategories");
+        builder.ToTable("DocumentMetadata");
 
         builder.HasKey(dm => dm.Id);
 

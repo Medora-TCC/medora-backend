@@ -23,7 +23,7 @@ public static class ApplicationModule
         services.Scan(scan => scan
             .FromAssemblies(applicationAssembly)
             .AddClasses(classes => classes.Where(type =>
-                type.Name.EndsWith("UseCase") || type.Name.EndsWith("Helper")))
+                type.Name.EndsWith("UseCase") || type.Name.EndsWith("Service") || type.Name.EndsWith("Helper")))
             .AsSelf()
             .WithScopedLifetime());
 
