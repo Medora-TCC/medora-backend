@@ -21,7 +21,7 @@ public class VerifyAuthenticatorUseCase(
         var codeOk = otpService.VerifyMfaCode(decryptedKey, input.Code);
 
         if (!codeOk)
-            throw new ArgumentException();
+            throw new MfaValidationFailureException();
 
         await userRepository.UpdateTotpSecret(Guid.Parse(userId), encryptedSecret);
         

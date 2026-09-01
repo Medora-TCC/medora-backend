@@ -21,19 +21,33 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             Instance = httpContext.Request.Path,
         };
 
-        if (exception is FluentValidation.ValidationException validationException)
+         if (exception is ArgumentException)
+        {
+            problemDetails.Title = "Erro de argumento";
+            problemDetails.Status = StatusCodes.Status400BadRequest;
+            problemDetails.Type = "argument_error";
+            problemDetails.Detail = exception.Message;
+        }
+        else if (exception is FluentValidation.ValidationException validationException)
         {
             problemDetails.Title = "Erro de validação";
             problemDetails.Status = StatusCodes.Status400BadRequest;
             problemDetails.Detail = "Um ou mais erros de validação ocorreram";
+            problemDetails.Type = "validation_error";
             problemDetails.Extensions["Erros"] = validationException.Errors.Select(e => e.ErrorMessage);
         }
-        else if (exception is ConflictException conflictException)
+        else if (exception is UnauthorizedAccessException)
         {
-            problemDetails.Title = "Conflito";
-            problemDetails.Status = StatusCodes.Status409Conflict;
-            problemDetails.Detail = conflictException.Message;
-            problemDetails.Extensions["Conflitos"] = conflictException.Details;
+            problemDetails.Title = "Acesso negado";
+            problemDetails.Status = StatusCodes.Status401Unauthorized;
+            problemDetails.Type = "unauthorized";
+            problemDetails.Detail = "Você não tem permissão para acessar este recurso";
+        }
+        else if (exception is MfaValidationFailureException)
+        {
+            problemDetails.Status = StatusCodes.Status403Forbidden;
+            problemDetails.Title = "Falha ao verificar MFA";
+            problemDetails.Type = "mfa_verification_failure";
         }
         else if (exception is MfaRequiredException mfaRequiredException)
         {
@@ -49,30 +63,29 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
                 httpContext.Response.Cookies.Append("mfa_token", mfaRequiredException.MfaToken, cookieOptions);
             }
         }
+        else if (exception is ConflictException conflictException)
+        {
+            problemDetails.Title = "Conflito";
+            problemDetails.Status = StatusCodes.Status409Conflict;
+            problemDetails.Detail = conflictException.Message;
+            problemDetails.Type = "conflict";
+            problemDetails.Extensions["Conflitos"] = conflictException.Details;
+        }
         else if (exception is NotFoundException notFoundException)
         {
             problemDetails.Title = "Não encontrado";
             problemDetails.Status = StatusCodes.Status404NotFound;
+            problemDetails.Type = "not_found";
             problemDetails.Detail = notFoundException.Message;
         }
-        else if (exception is UnauthorizedAccessException)
-        {
-            problemDetails.Title = "Acesso negado";
-            problemDetails.Status = StatusCodes.Status401Unauthorized;
-            problemDetails.Detail = "Você não tem permissão para acessar este recurso";
-        }
-        else if (exception is ArgumentException)
-        {
-            problemDetails.Title = "Erro de argumento";
-            problemDetails.Status = StatusCodes.Status400BadRequest;
-            problemDetails.Detail = exception.Message;
-        }
+        
         else
         {
             logger.LogError(exception, "Erro interno do servidor");
             
             problemDetails.Title = "Erro interno do servidor";
             problemDetails.Status = StatusCodes.Status500InternalServerError;
+            problemDetails.Type = "internal_server_error";
             problemDetails.Detail = "Ocorreu um erro inesperado. Tente novamente mais tarde.";
         }
 

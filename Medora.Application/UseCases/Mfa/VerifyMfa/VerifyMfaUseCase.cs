@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
@@ -25,13 +26,13 @@ public class VerifyMfaUseCase(
             
             var decryptedSecret = encryptionService.Decrypt(userSecretKey);
 
-            if (!otpService.VerifyMfaCode(decryptedSecret, input.Code)) throw new UnauthorizedAccessException();
+            if (!otpService.VerifyMfaCode(decryptedSecret, input.Code)) throw new MfaValidationFailureException();
         }
         else
         {
-            var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new UnauthorizedAccessException();
+            var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new MfaValidationFailureException();
 
-            if (code != input.Code) throw new UnauthorizedAccessException();
+            if (code != input.Code) throw new MfaValidationFailureException();
 
             await redisService.KeyDeleteAsync($"mfa:{userId}");
         }
