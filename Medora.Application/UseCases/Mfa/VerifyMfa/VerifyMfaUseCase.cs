@@ -2,7 +2,6 @@ using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
-using Medora.Application.UseCases.Mfa.VerifyAuthMfa;
 
 namespace Medora.Application.UseCases.Mfa.VerifyMfa;
 
@@ -13,15 +12,18 @@ public class VerifyMfaUseCase(
     IUserQueries userQueries
 )
 {
-    public async Task<VerifyMfaOutput> Verify(VerifyMfaInput input, string userId)
+    public async Task<VerifyMfaOutput> Verify(VerifyMfaInput input)
     {
+        if(input.UserId == null) 
+            throw new UnauthorizedAccessException();
+        
         var useAuthenticationApp =
-            await userQueries.VerifyAuthenticationApp(userId) ?? throw new UnauthorizedAccessException();
+            await userQueries.VerifyAuthenticationApp(input.UserId) ?? throw new UnauthorizedAccessException();
 
         if (useAuthenticationApp)
         {
 
-            var userSecretKey = await userQueries.GetUserTotpSecretKey(userId) ??
+            var userSecretKey = await userQueries.GetUserTotpSecretKey(input.UserId) ??
                                 throw new UnauthorizedAccessException();
             
             var decryptedSecret = encryptionService.Decrypt(userSecretKey);
@@ -30,11 +32,11 @@ public class VerifyMfaUseCase(
         }
         else
         {
-            var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new MfaValidationFailureException();
+            var code = await redisService.GetAsync($"mfa:{input.UserId}") ?? throw new MfaValidationFailureException();
 
             if (code != input.Code) throw new MfaValidationFailureException();
 
-            await redisService.KeyDeleteAsync($"mfa:{userId}");
+            await redisService.KeyDeleteAsync($"mfa:{input.UserId}");
         }
 
         return new VerifyMfaOutput(true);

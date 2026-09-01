@@ -14,15 +14,18 @@ public class VerifyAuthMfaUseCase(
     IRefreshTokenService refreshTokenService)
 
 {
-    public async Task<VerifyAuthMfaOutput> Verify(VerifyMfaInput input, string userId, string userAgent, string? ipAddress)
+    public async Task<VerifyAuthMfaOutput> Verify(VerifyAuthMfaInput input)
     {
+        if(input.UserId == null) 
+            throw new UnauthorizedAccessException();
+        
         var useAuthenticationApp =
-            await userQueries.VerifyAuthenticationApp(userId) ?? throw new UnauthorizedAccessException();
+            await userQueries.VerifyAuthenticationApp(input.UserId) ?? throw new UnauthorizedAccessException();
 
         if (useAuthenticationApp)
         {
 
-            var userSecretKey = await userQueries.GetUserTotpSecretKey(userId) ??
+            var userSecretKey = await userQueries.GetUserTotpSecretKey(input.UserId) ??
                                 throw new UnauthorizedAccessException();
             
             var decryptedSecret = encryptionService.Decrypt(userSecretKey);
@@ -31,19 +34,21 @@ public class VerifyAuthMfaUseCase(
         }
         else
         {
-            var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new UnauthorizedAccessException();
+            var code = await redisService.GetAsync($"mfa:{input.UserId}") ?? throw new UnauthorizedAccessException();
 
             if (code != input.Code) throw new UnauthorizedAccessException();
 
-            await redisService.KeyDeleteAsync($"mfa:{userId}");
+            await redisService.KeyDeleteAsync($"mfa:{input.UserId}");
         }
 
         var deviceId = string.Empty;
 
-        if (input.RememberDevice) deviceId = await trustedDeviceService.TrustDeviceAsync(userId, userAgent, ipAddress);
+        if (input.RememberDevice) deviceId = await trustedDeviceService.TrustDeviceAsync(input.UserId, input.UserAgent, input.IpAddress);
 
-        var accessToken = jwtService.GenerateAccessToken(userId);
-        var refreshToken = await refreshTokenService.CreateAsync(userId);
+        var role = await userQueries.GetUserRole(input.UserId);
+        
+        var accessToken = jwtService.GenerateAccessToken(input.UserId, role!.RoleName);
+        var refreshToken = await refreshTokenService.CreateAsync(input.UserId);
 
         return new VerifyAuthMfaOutput(accessToken, refreshToken, deviceId != string.Empty ? deviceId : null);
     }

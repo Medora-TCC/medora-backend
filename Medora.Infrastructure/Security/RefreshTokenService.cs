@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Medora.Application.Dt.RefreshTokenService;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Security.Models;
@@ -17,14 +18,14 @@ public class RefreshTokenService(IRedisService redisService, IConfiguration conf
         var key = Key(tokenId);
 
         var payload = JsonSerializer.Serialize(
-            new RefreshTokenPayload(userId, DateTime.UtcNow.Add(Ttl)));
+            new RefreshTokenPayload(userId,DateTime.UtcNow.Add(Ttl)));
 
         await redisService.SetAsync(key, payload, Ttl);
 
         return tokenId;
     }
 
-    public async Task<(bool valid, string? newToken, string? userId)> RotateAsync(string token)
+    public async Task<RotateAsyncDto> RotateAsync(string token)
     {
         var key = Key(token);
         var value = await redisService.GetAsync(key);
@@ -32,7 +33,7 @@ public class RefreshTokenService(IRedisService redisService, IConfiguration conf
         if (value is null)
         {
             await RevokeAsync(token);
-            return (false, null, null);
+            return new RotateAsyncDto(false, null, null);
         }
         
         var payload = JsonSerializer.Deserialize<RefreshTokenPayload>(value) ?? throw new UnauthorizedAccessException();
@@ -40,7 +41,7 @@ public class RefreshTokenService(IRedisService redisService, IConfiguration conf
         await redisService.KeyDeleteAsync(key);
         var newToken = await CreateAsync(payload.UserId);
 
-        return (true, newToken, payload.UserId);
+        return new RotateAsyncDto(true, newToken, payload.UserId);
     }
 
     public async Task<bool> RevokeAsync(string tokenId) =>
