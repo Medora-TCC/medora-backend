@@ -3,8 +3,10 @@ using Amazon.S3;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.Interfaces.ExternalApis;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.EF;
+using Medora.Infrastructure.ExternalApis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,6 +35,8 @@ public static class InfrastructureModule
                 || type.Name.EndsWith("Publisher")))
             .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
             .WithScopedLifetime());
+
+        services.AddHttpClient<ICouncilValidationService, CouncilValidationService>();
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
