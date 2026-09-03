@@ -1,9 +1,10 @@
-using Medora.Application.Helpers;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Services.Communication;
 
 namespace Medora.Application.UseCases.Mfa.InitiateMfa;
 
-public class InitiateMfaUseCase(IUserQueries userQueries, SendVerificationEmailHelper verificationEmailHelper)
+public class InitiateMfaUseCase(IUserQueries userQueries, IEmailDispatcherService emailDispatcherService)
 {
     public async Task<OutputInitiateMfa> InitiateMfa(string? userId)
     {
@@ -20,7 +21,7 @@ public class InitiateMfaUseCase(IUserQueries userQueries, SendVerificationEmailH
         
         var email = await userQueries.GetUserEmail(userId);
         
-        await verificationEmailHelper.SendAsync(userId, email!, "mfa");
+        await emailDispatcherService.SendVerificationEmailAsync(userId, email!, "mfa");
 
         return new OutputInitiateMfa(false, email);
     }
