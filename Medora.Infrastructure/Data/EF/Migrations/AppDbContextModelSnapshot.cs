@@ -426,7 +426,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("PatientId");
 
-                    b.ToTable("DocumentCategories", (string)null);
+                    b.ToTable("DocumentMetadata", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
