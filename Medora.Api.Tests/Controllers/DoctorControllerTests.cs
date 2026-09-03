@@ -1,7 +1,6 @@
 ﻿using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Domain.Enums;
 using Medora.Infrastructure.Data.EF;
-using MongoDB.Bson;
 using System;
 using System.Collections.Generic;
 using System.Net.Http.Json;
