@@ -36,7 +36,7 @@ public static class InfrastructureModule
             .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
             .WithScopedLifetime());
 
-        services.AddHttpClient<ICouncilValidationService, CouncilValidationService>();
+        //services.AddHttpClient<ICouncilValidationService, CouncilValidationService>();
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
