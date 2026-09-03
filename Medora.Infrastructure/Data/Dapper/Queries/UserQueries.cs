@@ -30,6 +30,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT u."Email"
                            FROM "Users" u
                            WHERE u."Id"::text = @UserId
+                           AND u."IsActive" = 1
                            """;
         
         return await connection.QueryFirstOrDefaultAsync<string>(sql, new { UserId = userId });
@@ -44,6 +45,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            FROM "Users" u
                            INNER JOIN "Roles" r ON u."RoleId" = r."Id"
                            WHERE u."Id"::text = @UserId
+                           AND u."IsActive" = 1
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<UserRolesQuery>(sql, new { UserId = userId });
@@ -57,6 +59,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT u."TotpSecret"
                            FROM "Users" u
                            Where u."Id"::text = @UserId
+                           AND u."IsActive" = 1
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<string?>(sql, new { UserId = userId });
@@ -70,6 +73,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT (u."TotpSecret" IS NOT NULL) AS "UseAuthenticationApp"
                            FROM "Users" u
                            WHERE u."Id"::text = @UserId
+                           AND u."IsActive" = 1
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { UserId = userId });
