@@ -12,7 +12,7 @@ namespace Medora.Infrastructure.ExternalApis;
 
 public class CouncilValidationService(
     HttpClient httpClient,
-    IConfiguration configuration) : ICouncilValidationService
+    IConfiguration configuration) 
 {
     public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(string inscription, string name, string uf)
     {
