@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Solution Items/">
+    <File Path=".github/workflows/tests.yml" />
     <File Path=".gitignore" />
     <File Path="compose/.env" />
     <File Path="compose/docker-compose.yaml" />
@@ -11,4 +12,5 @@
   <Project Path="Medora.Application/Medora.Application.csproj" Id="09a0ebfc-a92b-4bd4-8542-44ca33e58b0e" />
   <Project Path="Medora.Domain/Medora.Domain.csproj" Id="75988b0f-a6ba-474c-ab86-57353f8bb585" />
   <Project Path="Medora.Infrastructure/Medora.Infrastructure.csproj" Id="1a104722-b5b5-44d1-bc50-6644822389b7" />
+  <Project Path="Medora.Worker/Medora.Worker.csproj" />
 </Solution>

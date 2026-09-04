@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -20,11 +21,30 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             problemDetails.Detail = "Um ou mais erros de validação ocorreram";
             problemDetails.Extensions["Erros"] = validationException.Errors.Select(e => e.ErrorMessage);
         }
+        else if (exception is ConflictException conflictException)
+        {
+            problemDetails.Title = "Conflito";
+            problemDetails.Status = StatusCodes.Status409Conflict;
+            problemDetails.Detail = conflictException.Message;
+            problemDetails.Extensions["Conflitos"] = conflictException.Details;
+        }
+        else if (exception is NotFoundException notFoundException)
+        {
+            problemDetails.Title = "Não encontrado";
+            problemDetails.Status = StatusCodes.Status404NotFound;
+            problemDetails.Detail = notFoundException.Message;
+        }
         else if (exception is UnauthorizedAccessException)
         {
             problemDetails.Title = "Acesso negado";
             problemDetails.Status = StatusCodes.Status401Unauthorized;
             problemDetails.Detail = "Você não tem permissão para acessar este recurso";
+        }
+        else if (exception is ArgumentException)
+        {
+            problemDetails.Title = "Erro de argumento";
+            problemDetails.Status = StatusCodes.Status400BadRequest;
+            problemDetails.Detail = exception.Message;
         }
         else
         {

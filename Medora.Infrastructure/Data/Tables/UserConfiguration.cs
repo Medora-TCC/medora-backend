@@ -34,7 +34,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired()
             .HasDefaultValue(true);
 
-        builder.Property(u => u.TwoFactorSecretKey)
+        builder.Property(u => u.TotpSecret)
             .HasMaxLength(100)
             .IsRequired(false);
 

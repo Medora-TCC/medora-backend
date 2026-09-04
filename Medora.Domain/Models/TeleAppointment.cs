@@ -1,4 +1,5 @@
 ﻿using Medora.Domain.Interfaces;
+using NanoidDotNet;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -18,6 +19,8 @@ public class TeleAppointment : IAuditable, ISoftDeletable
     public bool IsTermDoctorAccepted { get; private set; }
 
     public bool IsTermPatientAccepted { get; private set; }
+
+    public string MeetingCode { get; private set; } = Nanoid.Generate(size: 12);
 
     public void SetTeleAppointmentDetails(string meetingUrl, string platform, bool isTermDoctorAccepted, bool isTermPatientAccepted)
     {

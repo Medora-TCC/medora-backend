@@ -27,7 +27,7 @@ public class AddressConfiguration : IEntityTypeConfiguration<Address>
             .IsRequired();
 
         builder.Property(a => a.State)
-            .HasColumnType("char(2)")
+            .HasMaxLength(2)
             .IsRequired();
 
         builder.Property(a => a.City)

@@ -1,15 +1,13 @@
-﻿using Medora.Application.Interfaces.Data;
+﻿using Amazon.Runtime;
+using Amazon.S3;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
-using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Security;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Infrastructure.Data.Dapper;
-using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
-using Medora.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using MongoDB.Driver;
 using RabbitMQ.Client;
 using StackExchange.Redis;
 
@@ -21,17 +19,20 @@ public static class InfrastructureModule
     {
         services.AddContext(configuration);
         services.AddDapper(configuration);
-        services.AddMongo(configuration);
+        services.AddMinio(configuration);
         services.AddRedis(configuration);
         services.AddRabbitMQ(configuration);
 
-        // Queries
-        services.AddScoped<IUserQueries, UserQueries>();
-
-        // Services
-        services.AddScoped<IJwtService, JwtService>();
-        services.AddScoped<IRefreshTokenService, RefreshTokenService>();
-        services.AddScoped<IHashService, HashService>();
+        // Queries, repositórios, serviços e publishers entram pela interface Medora que implementam
+        services.Scan(scan => scan
+            .FromAssemblies(typeof(InfrastructureModule).Assembly)
+            .AddClasses(classes => classes.Where(type =>
+                type.Name.EndsWith("Queries")
+                || type.Name.EndsWith("Repository")
+                || type.Name.EndsWith("Service")
+                || type.Name.EndsWith("Publisher")))
+            .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
+            .WithScopedLifetime());
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
@@ -50,15 +51,30 @@ public static class InfrastructureModule
         var pgReadOnlyConnectionString = configuration.GetConnectionString("PostgresReadOnlyConnection") 
             ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
 
-        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));
+        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));  
+
     }
 
-    private static void AddMongo(this IServiceCollection services, IConfiguration configuration)
+    private static void AddMinio(this IServiceCollection services, IConfiguration configuration)
     {
-        var mongoConnection = configuration.GetConnectionString("MongoConnection") 
-            ?? throw new InvalidOperationException("String de conexão MongoDB não encontrada.");
+        var minioUser = configuration["Minio:User"] 
+            ?? throw new InvalidOperationException("Usuário minio não encontrado.");
         
-        services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoConnection));
+        var minioPassword = configuration["Minio:Password"] 
+                        ?? throw new InvalidOperationException("Senha minio não encontrado.");
+        
+        var minioUrl = configuration["Minio:Url"] 
+                        ?? throw new InvalidOperationException("Url minio não encontrado.");
+        
+        var credentials = new BasicAWSCredentials(minioUser, minioPassword);
+
+        var config = new AmazonS3Config
+        {
+            ServiceURL = minioUrl,
+            ForcePathStyle = true,
+        };
+        
+        services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(credentials, config));
     }
 
     private static void AddRedis(this IServiceCollection services, IConfiguration configuration)
@@ -82,7 +98,7 @@ public static class InfrastructureModule
 
         services.AddSingleton<IConnection>(_ =>
         {
-            var factory = new ConnectionFactory()
+            var factory = new ConnectionFactory
             {
                 HostName = rabbitHost,
                 Port = int.Parse(rabbitPort),

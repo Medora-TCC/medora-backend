@@ -18,6 +18,9 @@ public class ProfessionalRegistrationConfiguration : IEntityTypeConfiguration<Pr
         builder.HasIndex(p => new { p.CouncilType, p.CouncilNumber, p.CouncilState })
             .IsUnique();
 
+        builder.Property(p => p.Id)
+            .UseIdentityColumn();
+
         builder.Property(p => p.CouncilType)
             .IsRequired()
             .HasConversion<string>()
@@ -29,7 +32,7 @@ public class ProfessionalRegistrationConfiguration : IEntityTypeConfiguration<Pr
 
         builder.Property(p => p.CouncilState)
             .IsRequired()
-            .HasColumnType("char(2)");
+            .HasMaxLength(2);
 
         builder.HasQueryFilter(p => p.DeletedAt == null);
 

@@ -1,4 +1,5 @@
 using System.Security.Authentication;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Medora.Api.Configuration;
 using Medora.Api.Middlewares;
@@ -22,11 +23,13 @@ builder.WebHost.ConfigureKestrel(options =>
 builder.Host.UseSerilog((context, config) =>
     config.ReadFrom.Configuration(context.Configuration).Enrich.FromLogContext().WriteTo.Console(new JsonFormatter()));
 
-builder.Services.AddApplicationServices();
+builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddApiServices(builder.Configuration);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddOpenApi();
 
@@ -34,7 +37,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Politica", policy =>
     {
-        policy.WithOrigins("https://localhost:7069")
+        policy.WithOrigins("https://localhost:7069", "http://localhost:5173", "http://localhost:5174")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Content-Type", "Authorization")
             .AllowCredentials()
@@ -44,27 +47,58 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("Admin", policy => policy.RequireRole("Admin")); 
+    options.AddPolicy("Admin", policy => policy.RequireRole("Admin"));
+
+    options.AddPolicy("StandardAccess", policy =>
+        policy.RequireAuthenticatedUser()
+            .RequireAssertion(context => !context.User.HasClaim(c => c.Type == "MfaScope")));
+
+    options.AddPolicy("MfaOnly", policy =>
+        policy.RequireAuthenticatedUser()
+            .RequireClaim("MfaScope", "Intermediate"));
 });
 
 builder.Services.AddRateLimiter(options =>
 {
     options.AddFixedWindowLimiter("Global", config =>
     {
-        config.PermitLimit = 100;
+        config.PermitLimit = 500;
         config.Window = TimeSpan.FromMinutes(1);
         config.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
         config.QueueLimit = 10;
     });
+    
+    options.AddPolicy("Refresh", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: ip, 
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(30),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 10
+            });
+    });
 
-    options.AddSlidingWindowLimiter("Login", config =>
-        {
-            config.PermitLimit = 5;
-            config.SegmentsPerWindow = 1;
-            config.Window = TimeSpan.FromMinutes(15);
-        }
-    );
+    options.AddPolicy("Login", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
+        return RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ip,
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(15),
+                SegmentsPerWindow = 3,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+    });
+    
     options.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
@@ -102,7 +136,7 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-string csp = app.Environment.IsDevelopment()
+var csp = app.Environment.IsDevelopment()
     ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'"
     : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
 
@@ -115,10 +149,10 @@ app.Use(async (context, next) =>
         context.Response.Headers["X-Frame-Options"] = "DENY";
         context.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
         context.Response.Headers["Permissions-Policy"] = "camera=(self), microphone=(self), geolocation=()";
-        
+
         return Task.CompletedTask;
     });
-    
+
     await next();
 });
 

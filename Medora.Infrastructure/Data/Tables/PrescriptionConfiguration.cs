@@ -23,7 +23,7 @@ public class PrescriptionConfiguration : IEntityTypeConfiguration<Prescription>
 
         builder.Property(p => p.ContentText)
             .IsRequired()
-            .HasMaxLength(2000);
+            .HasColumnType("text");
 
         builder.Property(p => p.PdfFilePath)
             .IsRequired()

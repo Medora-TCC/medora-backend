@@ -12,7 +12,7 @@ public class User : IAuditable, ISoftDeletable
     public long RoleId { get; private set; }
     public Role Role { get; private set; } = null!;
 
-    public string? TwoFactorSecretKey { get; set; }
+    public string? TotpSecret { get; set; }
 
     //public bool TwoFactorEnabled { get; private set; } = false;
 
@@ -28,4 +28,11 @@ public class User : IAuditable, ISoftDeletable
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
+
+    public void SetRole(Role role)
+    {
+        Role = role ?? throw new ArgumentNullException(nameof(role));
+        RoleId = role.Id;
+    }
+
 }

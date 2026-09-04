@@ -48,7 +48,7 @@ services:
     networks:
       - medora-network
   
-  # Réplicas de leitura
+  # Réplica de leitura 1
   postgres-replica-1:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_replica_1
@@ -74,6 +74,7 @@ services:
     networks:
       - medora-network
   
+  # PgBouncer replica 1
   pgbouncer-replica-1:
     image: edoburu/pgbouncer:latest
     container_name: medora_pgbouncer_replica_1
@@ -93,6 +94,7 @@ services:
     networks:
       - medora-network
     
+    # Replica 2
   postgres-replica-2:
     image: bitnami/postgresql:latest
     container_name: medora_postgres_replica_2
@@ -118,6 +120,7 @@ services:
     networks:
       - medora-network
 
+  #PgBouncer replica 2
   pgbouncer-replica-2:
     image: edoburu/pgbouncer:latest
     container_name: medora_pgbouncer_replica_2
@@ -137,6 +140,7 @@ services:
     networks:
       - medora-network
     
+  # Load balancer do DB
   haproxy-lb-db:
     image: haproxy:2.9-alpine
     container_name: medora_haproxy_lb_db
@@ -157,6 +161,7 @@ services:
     networks:
       - medora-network
 
+  # Cache redis
   redis:
     image: redis:7-alpine
     container_name: medora_redis_cache
@@ -175,6 +180,7 @@ services:
     networks:
       - medora-network
     
+  # Mensageria RabbitMQ
   rabbitmq:
     image: rabbitmq:3-management-alpine
     container_name: medora_rabbitmq_broker
@@ -197,27 +203,39 @@ services:
     networks:
       - medora-network
     
-  mongodb:
-    image: mongo:latest
-    container_name: medora_mongodb_db
-    restart: on-failure
-    env_file: .env
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
-    ports:
-      - "10006:27017"
-    volumes:
-      - mongodb_data:/data/db
-    healthcheck:
-      test: [ "CMD", "mongosh", "--eval", "'db.adminCommand('ping')'" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-    networks:
-      - medora-network
     
+  # Minio  
+  minio:
+    image: minio/minio:latest
+    command:
+      - "server"
+      - "/data"
+      - "--console-address"
+      - ":9001"
+      - "--certs-dir"
+      - "/etc/minio/certs"
+    container_name: medora_minio
+    ports:
+      - "10006:9000"
+      - "10010:9001"
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+      - MINIO_KMS_SECRET_KEY=minio-default-key:MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=
+    volumes:
+      - minio_data:/data
+  
+  # Servidor SMTP fake
+  mailtpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    restart: on-failure:5
+    ports:
+      - "10008:1025" # Porta que recebe os emails
+      - "10009:8025" # Interface web
+    environment:
+      MP_MAP_MESSAGES: 500
+
 networks:
   medora-network:
     driver: bridge
@@ -226,6 +244,6 @@ volumes:
   postgres-primary-data:
   postgres-replica-1-data:
   postgres-replica-2-data:
-  mongodb_data:
+  minio_data:
   redis-data:
   rabbitmq_data:
