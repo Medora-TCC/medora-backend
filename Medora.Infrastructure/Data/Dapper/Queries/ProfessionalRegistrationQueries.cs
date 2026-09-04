@@ -16,13 +16,14 @@ internal class ProfessionalRegistrationQueries
     {
         using var connection = connectionFactory.CreateConnection();
         string sql = @"
-        SELECT EXISTS (
-            SELECT 1 
-            FROM ""ProfessionalRegistrations"" 
-            WHERE ""CouncilNumber"" = @Crm 
-              AND ""CouncilState"" = @State 
-              AND ""CouncilType"" = 'CRM'
-        );";
-        return await connection.ExecuteScalarAsync<bool>(sql, new { Crm = crm, State = state });
+        SELECT 1 
+        FROM ""ProfessionalRegistrations"" 
+        WHERE ""CouncilNumber"" = @Crm 
+          AND ""CouncilState"" = @State 
+          AND ""CouncilType"" = 'CRM'
+        LIMIT 1;";
+        var result = await connection.QueryFirstOrDefaultAsync<int>(sql, new { Crm = crm, State = state });
+
+        return result == 1;
     }
 }

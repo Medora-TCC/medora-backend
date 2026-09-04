@@ -21,7 +21,8 @@ public class RegisterDoctorUseCase(
     IHashService hashService,
     IRoleQueries roleQueries,
     IValidator<DoctorRegistration> validator,
-    IUnitOfWork unit)
+    IUnitOfWork unit,
+    IProfessionalRegistrationQueries professionalRegistrationQueries)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -119,7 +120,10 @@ public class RegisterDoctorUseCase(
 
             string crmState = crmSplited[0].Trim();
             string crmNumber = crmSplited[1].Trim();
-            
+            if(await professionalRegistrationQueries.IsRegistrationAlreadyRegistered(crmNumber, crmState))
+            {
+                throw new ArgumentException("crm ja esta cadastrado, por favor use a sua conta");
+            }
             professionalRegistration = new ProfessionalRegistration
             {
                 DoctorId = doctor.Id,
@@ -133,7 +137,6 @@ public class RegisterDoctorUseCase(
         doctor.ProfessionalRegistration = professionalRegistrations;
 
         await doctorRepository.Register(doctor);
-
 
         var specialtyNames = crmRqes.Rqes.Select(r => r.Split(";")[0].Trim()).ToList();
 
@@ -154,7 +157,7 @@ public class RegisterDoctorUseCase(
             {
                 var rqeDoctor = new RqeDoctor { SpecialtyId = specialtyId };
                 rqeDoctor.SetRqeCode(rqeNumber);
-
+                
                 doctor.RqeDoctors.Add(rqeDoctor);
                 
                 doctor.Status = DoctorStatus.Approved;
@@ -164,7 +167,6 @@ public class RegisterDoctorUseCase(
                 doctor.Status = DoctorStatus.Pending;
             }
         }
-
 
         await unit.CommitAsync();
 

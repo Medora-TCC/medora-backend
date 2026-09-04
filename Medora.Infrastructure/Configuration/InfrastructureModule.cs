@@ -2,9 +2,11 @@
 using Amazon.S3;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Infrastructure.Data.Dapper;
+using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
 using Medora.Infrastructure.ExternalApis;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +39,7 @@ public static class InfrastructureModule
             .WithScopedLifetime());
 
         //services.AddHttpClient<ICouncilValidationService, CouncilValidationService>();
+        services.AddScoped<IProfessionalRegistrationQueries, ProfessionalRegistrationQueries>();
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
