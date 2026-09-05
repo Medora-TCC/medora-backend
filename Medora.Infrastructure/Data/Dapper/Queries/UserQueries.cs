@@ -29,11 +29,11 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         const string sql = """
                            SELECT u."Email"
                            FROM "Users" u
-                           WHERE u."Id"::text = @UserId
+                           WHERE u."Id" = @UserId
                            AND u."IsActive" = 1
                            """;
         
-        return await connection.QueryFirstOrDefaultAsync<string>(sql, new { UserId = userId });
+        return await connection.QueryFirstOrDefaultAsync<string>(sql, new { UserId = Guid.Parse(userId) });
     }
 
     public async Task<UserRolesQuery?> GetUserRole(string userId)
@@ -44,11 +44,11 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT r."Name" as RoleName
                            FROM "Users" u
                            INNER JOIN "Roles" r ON u."RoleId" = r."Id"
-                           WHERE u."Id"::text = @UserId
+                           WHERE u."Id" = @UserId
                            AND u."IsActive" = 1
                            """;
 
-        return await connection.QueryFirstOrDefaultAsync<UserRolesQuery>(sql, new { UserId = userId });
+        return await connection.QueryFirstOrDefaultAsync<UserRolesQuery>(sql, new { UserId = Guid.Parse(userId) });
     }
 
     public async Task<string?> GetUserTotpSecretKey(string userId)
@@ -58,11 +58,11 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         const string sql = """
                            SELECT u."TotpSecret"
                            FROM "Users" u
-                           Where u."Id"::text = @UserId
+                           Where u."Id" = @UserId
                            AND u."IsActive" = 1
                            """;
 
-        return await connection.QueryFirstOrDefaultAsync<string?>(sql, new { UserId = userId });
+        return await connection.QueryFirstOrDefaultAsync<string?>(sql, new { UserId = Guid.Parse(userId) });
     }
 
     public async Task<bool?> VerifyAuthenticationApp(string userId)
@@ -72,10 +72,10 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         const string sql = """
                            SELECT (u."TotpSecret" IS NOT NULL) AS "UseAuthenticationApp"
                            FROM "Users" u
-                           WHERE u."Id"::text = @UserId
+                           WHERE u."Id" = @UserId
                            AND u."IsActive" = 1
                            """;
 
-        return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { UserId = userId });
+        return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { UserId = Guid.Parse(userId) });
     }
 }
