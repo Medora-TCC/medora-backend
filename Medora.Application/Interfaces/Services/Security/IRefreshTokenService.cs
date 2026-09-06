@@ -8,7 +8,7 @@ public interface IRefreshTokenService
     
     Task<RotateAsyncDto> RotateAsync(string token);
     
-    Task<bool> RevokeAsync(string tokenId);
+    Task<bool> RevokeAsync(string key);
     
     Task RevokeAllAsync(string userId);
 }
