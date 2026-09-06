@@ -22,7 +22,8 @@ public class RegisterDoctorUseCase(
     IRoleQueries roleQueries,
     IValidator<DoctorRegistration> validator,
     IUnitOfWork unit,
-    IProfessionalRegistrationQueries professionalRegistrationQueries)
+    IProfessionalRegistrationQueries professionalRegistrationQueries,
+    IPersonQueries personQueries)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -35,8 +36,7 @@ public class RegisterDoctorUseCase(
 
 
         if (await userQueries.GetUserCredentials(dto.Email) is not null)
-            throw new AccessViolationException("Usuário já cadastrado, " +
-                "por favor logue em sua conta ou tente com outro Email");
+            throw new AccessViolationException("Esse Email ja está sendo usado, por favor utilize outro.");
 
         var crmRqes = await councilValidation.ValidateCrmAndRqeAsync(
             dto.Crm.Trim(),
@@ -75,7 +75,17 @@ public class RegisterDoctorUseCase(
             User = user,
         };
 
-        if (dto.Nationality is not "BR")
+        if (dto.Nationality is "BR")
+        {
+            if (dto.Cpf is null)
+                throw new ArgumentException("cpf nao pode ser vazio, se voce for um brasileiro");
+
+            if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf, dto.Nationality))
+                throw new ArgumentException("cpf ja cadastrado, por favor utilize a sua conta");
+
+            person.SetIdentity(dto.Cpf, dto.Nationality, null);
+        }
+        else
         {
             Foreigner foreigner = new Foreigner
             {
@@ -89,11 +99,9 @@ public class RegisterDoctorUseCase(
                 dto.Foreigner.PassportIssueDate,
                 dto.Foreigner.PassportExpirationDate
                 );
-            
+
             person.SetIdentity(dto.Cpf, dto.Nationality, foreigner);
-        }else
-        {
-            person.SetIdentity(dto.Cpf, dto.Nationality, null);
+            
         }
 
         var doctor = new Doctor
