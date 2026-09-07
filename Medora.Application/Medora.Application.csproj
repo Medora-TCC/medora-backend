@@ -14,6 +14,16 @@
 
   <ItemGroup>
     <Compile Remove="Class1.cs" />
+    <Compile Remove="Interfaces\TeleAppointment\ITeleAppointmentFinder.cs" />
+    <Compile Remove="Interfaces\TeleAppointment\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Remove="Interfaces\TeleAppointment\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="Interfaces\TeleAppointment\**" />
   </ItemGroup>
 
   <PropertyGroup>
