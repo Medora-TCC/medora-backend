@@ -7,6 +7,11 @@ namespace Medora.Infrastructure.Data.EF.Repositories;
 
 public class AppointmentRepository(AppDbContext context) : IAppointmentRepository
 {
+    public async Task AddAsync(Appointment appointment) => await context.Set<Appointment>().AddAsync(appointment);
+
+    public async Task<Appointment?> GetByIdAsync(long appointmentId) =>
+        await context.Set<Appointment>().FirstOrDefaultAsync(a => a.Id == appointmentId);
+
     public async Task<List<Appointment>> GetActiveInRangeAsync(Guid doctorId, DateTimeOffset start, DateTimeOffset end)
     {
         // Sem Include de propósito: o que sai daqui é rastreado para ser cancelado, e cancelar

@@ -18,7 +18,10 @@ public class GetDoctorAvailabilityRangeUseCase(DoctorAvailabilityReader reader, 
                 .Where(slot => DoctorAvailabilityReader.Matches(slot, input.Type))
                 .Select(slot => new AvailableSlotOutput(
                     slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture),
-                    slot.Type))]))];
+                    slot.Type,
+                    new DateTimeOffset(slot.StartDateTime, TimeSpan.Zero),
+                    new DateTimeOffset(slot.EndDateTime, TimeSpan.Zero),
+                    slot.TimeZoneId))]))];
     }
 
     private void EnsureRangeFitsWindow(GetDoctorAvailabilityRangeInput input)

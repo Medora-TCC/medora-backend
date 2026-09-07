@@ -54,7 +54,7 @@ public class AuthController(
     {
         Request.Cookies.TryGetValue("trusted-device-id", out var deviceId);
 
-        var (output, mfaToken) = await loginUseCase.Login(loginInput, deviceId);
+        var (output, mfaToken) = await loginUseCase.Login(loginInput, deviceId ?? loginInput.DeviceId);
 
         if (mfaToken != null)
         {

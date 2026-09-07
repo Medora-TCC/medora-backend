@@ -7,6 +7,7 @@ using Medora.Infrastructure.Data.Dapper.Queries;
 namespace Medora.Api.Tests.Integration;
 
 [Trait("Category", "Integration")]
+[Collection(SeedDevDatabaseCollection.Name)]
 public class DoctorScheduleQueriesTests
 {
     private const string ConnectionString = "Host=localhost;Port=10007;Database=medora;Username=admin;Password=admin_pwd;Pooling=false";
