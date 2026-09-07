@@ -12,8 +12,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Medora.Infrastructure.Data.EF.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260821224916_PaymentAndDocMetadados")]
-    partial class PaymentAndDocMetadados
+    [Migration("20260826155929_SeederStableDB")]
+    partial class SeederStableDB
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

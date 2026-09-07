@@ -1,0 +1,138 @@
+﻿using Medora.Api.Tests.Fakers;
+using Medora.Api.Tests.Fakers.Doctor;
+using Medora.Api.Tests.Infrastructure.Data;
+using Medora.Domain.Enums;
+using Medora.Domain.Models;
+using Medora.Infrastructure.Data.EF;
+using Microsoft.EntityFrameworkCore;
+
+namespace Medora.Api.Tests.Seeding;
+
+public static class SeedData
+{
+    
+    /// <summary>
+    /// Apenas tabelas de configuração/domínio fixo (specialties, appointment types, etc.)
+    /// Uso: subir a API rapidamente com o mínimo necessário pra não quebrar FKs.
+    /// </summary>
+    public static async Task SeedEssentialsAsync(AppDbContext db)
+    {
+        
+        await SeedSpecialtiesAsync(db);
+        await SeedRolesAsync(db);
+        
+        await db.SaveChangesAsync();
+    }
+    
+    /// <summary>
+    /// Essentials + dados fake completos (médicos, pacientes, consultas).
+    /// Uso: desenvolvimento local, testes de validação da consulta.
+    /// </summary>
+    public static async Task SeedMasterAsync(AppDbContext db)
+    {
+        await db.Database.EnsureCreatedAsync();
+        await SeedEssentialsAsync(db);
+        
+        //if (await db.Doctors.AnyAsync())
+            //return;
+
+        var doctorRole = await db.Roles.FirstAsync(r => r.Name == "DOCTOR");
+        var patientRole = await db.Roles.FirstAsync(r => r.Name == "PATIENT");
+
+
+        // 1) Cria os médicos (cada um já traz Person + User por dentro do faker)
+        var doctors = new List<Doctor>();
+        for (var i = 0; i < 5; i++)
+            doctors.Add(new DoctorFaker(doctorRole).Generate());
+
+        await db.Doctors.AddRangeAsync(doctors); // cascata: Doctor -> Person -> User -> ProfessionalRegistration
+        await db.SaveChangesAsync();
+
+        // 2) Cria os pacientes, mesma lógica
+        var patients = new List<Patient>();
+        for (var i = 0; i < 20; i++)
+            patients.Add(new PatientFaker(patientRole).Generate());
+
+        await db.Patients.AddRangeAsync(patients);
+        await db.SaveChangesAsync();
+
+        // 3) Reaproveita os médicos e pacientes já criados — não gera ninguém novo aqui
+        var random = new Random();
+        var appointments = new List<Appointment>();
+        var teleAppointments = new List<TeleAppointment>();
+
+        for (var i = 0; i < 50; i++)
+        {
+            var doctor = doctors[random.Next(doctors.Count)];
+            var patient = patients[random.Next(patients.Count)];
+            var type = random.Next(2) == 0 ? AvailabilityType.InPerson : AvailabilityType.Online;
+
+            var appointment = new AppointmentFaker(doctor, patient, type).Generate();
+            appointments.Add(appointment);
+
+            if (type == AvailabilityType.Online)
+                teleAppointments.Add(new TeleAppointmentFaker(appointment).Generate());
+        }
+
+        await db.Appointments.AddRangeAsync(appointments);
+        await db.SaveChangesAsync(); // salva antes das TeleAppointments pra garantir Appointment.Id gerado
+
+        await db.TeleAppointments.AddRangeAsync(teleAppointments);
+        await db.SaveChangesAsync();
+        
+        // 4) Agenda dos médicos — reaproveita os médicos já criados, sem gerar ninguém novo
+        var doctorSchedules = new List<DoctorSchedule>();
+        var allWeekDays = Enum.GetValues<DayOfWeek>().Where(d => d != DayOfWeek.Sunday).ToArray();
+
+        foreach (var doctor in doctors)
+        {
+            var chosenDays = allWeekDays.OrderBy(_ => random.Next()).Take(random.Next(2, 4));
+
+            foreach (var day in chosenDays)
+                doctorSchedules.Add(new DoctorScheduleFaker(doctor, day).Generate());
+        }
+
+        await db.DoctorSchedules.AddRangeAsync(doctorSchedules);
+        await db.SaveChangesAsync();
+        
+    }
+    
+
+    private static async Task SeedSpecialtiesAsync(AppDbContext db)
+    {
+        var existing = (await db.Specialties
+                .Select(s => s.Name)
+                .ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+
+        var specialtiesToAdd = TestSpecialties.All
+            .Where(s => !existing.Contains(s.Name))
+            .ToList();
+        
+        if(specialtiesToAdd.Count == 0)
+            return;
+        
+        await db.Specialties.AddRangeAsync(specialtiesToAdd);
+        await db.SaveChangesAsync();
+    }
+
+    private static async Task SeedRolesAsync(AppDbContext db)
+    {
+        var existing = (await db.Roles
+                .Select(s => s.Name)
+                .ToListAsync())
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+
+        var rolesToAdd = TestRoles.AllRoles
+            .Where(s => !existing.Contains(s.Name))
+            .ToList();
+        
+        if(rolesToAdd.Count == 0)
+            return;
+        
+        await db.Roles.AddRangeAsync(rolesToAdd);
+        await db.SaveChangesAsync();
+    }
+}

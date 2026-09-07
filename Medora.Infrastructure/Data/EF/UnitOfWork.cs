@@ -1,5 +1,9 @@
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data.EF;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Medora.Infrastructure.Data.Tables;
+using Npgsql;
 
 namespace Medora.Infrastructure.Data.EF;
 
@@ -21,9 +25,23 @@ public class UnitOfWork(AppDbContext context) : IUnitOfWork
 
     public async Task<bool> CommitAsync()
     {
-        var success = await context.SaveChangesAsync() > 0;
+        bool success;
+
+        try
+        {
+            success = await context.SaveChangesAsync() > 0;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+                                                  {
+                                                      SqlState: PostgresErrorCodes.UniqueViolation,
+                                                      ConstraintName: AppointmentConfiguration.UniqueActiveSlotIndex
+                                                  })
+        {
+            throw new ConflictException("Esse horário acabou de ser preenchido. Escolha outro.");
+        }
 
         if (_currentTransaction != null)
+        {
             try
             {
                 await _currentTransaction.CommitAsync();
@@ -33,6 +51,7 @@ public class UnitOfWork(AppDbContext context) : IUnitOfWork
                 await _currentTransaction.DisposeAsync();
                 _currentTransaction = null;
             }
+        }
 
         return success;
     }

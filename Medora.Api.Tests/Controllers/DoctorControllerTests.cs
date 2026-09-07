@@ -7,6 +7,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Medora.Api.Tests.Seeding;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Medora.Api.Tests.Controllers;
@@ -25,7 +26,7 @@ public class DoctorControllerTests : IntegrationTestBase
 
     protected override async Task SeedAsync(AppDbContext db)
     {
-        await SeedData.SeedBaseAsync(db);
+        await SeedData.SeedEssentialsAsync(db);
     }
 
     [Fact]

@@ -33,6 +33,8 @@ public static class ScheduleTime
         return (endTime - startTime).TotalMinutes % slotDurationMinutes == 0;
     }
 
+    public static DateOnly LocalDate(DateTimeOffset utc, TimeZoneInfo timeZone) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(utc, timeZone).DateTime);
+
     public static string FormatLocal(DateTimeOffset utc, TimeZoneInfo timeZone) =>
         TimeZoneInfo.ConvertTime(utc, timeZone).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture);
 }

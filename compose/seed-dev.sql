@@ -33,3 +33,18 @@ INSERT INTO "DoctorSchedules"
   ("DoctorId","RuleType","SpecificDate","StartTime","EndTime","TimeZoneId","CreatedAt","UpdatedAt")
 VALUES ('11111111-1111-1111-1111-111111111111','Blocked','2026-08-18',
         '11:00','11:30','America/Sao_Paulo',now(),now());
+
+-- Paciente de dev: precisa existir para os testes de agendamento (FK Appointments -> Patients)
+-- e para o CurrentPatientHelper resolver PatientId a partir do UserId do token.
+INSERT INTO "Roles" ("Id","Name","CreatedAt","UpdatedAt") VALUES (2,'Patient',now(),now())
+  ON CONFLICT DO NOTHING;
+
+INSERT INTO "Users" ("Id","Email","HashedPassword","RoleId","CreatedAt","UpdatedAt")
+VALUES ('44444444-4444-4444-4444-444444444444','paciente.teste@medora.dev','x',2,now(),now());
+
+INSERT INTO "People" ("Id","UserId","FullName","BirthDate","Nationality","Sex","Race","Phone","CreatedAt","UpdatedAt")
+VALUES ('55555555-5555-5555-5555-555555555555','44444444-4444-4444-4444-444444444444',
+        'Paciente Teste','1998-11-02','Brasileira','Female','None','11988888888',now(),now());
+
+INSERT INTO "Patients" ("Id","PersonId","CreatedAt","UpdatedAt")
+VALUES ('66666666-6666-6666-6666-666666666666','55555555-5555-5555-5555-555555555555',now(),now());
