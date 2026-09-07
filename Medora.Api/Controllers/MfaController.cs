@@ -53,11 +53,11 @@ public class MfaController(
     }
 
     [HttpPost("verify")]
-    public async Task<IActionResult> VerifyMfaCode([FromBody] VerifyMfaRequest input)
+    public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaRequest input)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        var output = await verifyMfaUseCase.Verify(new VerifyMfaInput(input.Code, userId));
+        var output = await verifyMfaUseCase.Verify(new VerifyMfaInput(input.Code, input.Action ,userId));
 
         return Ok(output);
     }

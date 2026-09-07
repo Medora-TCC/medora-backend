@@ -1,4 +1,5 @@
 using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.ApplicationServices.Security;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
@@ -8,6 +9,7 @@ namespace Medora.Application.UseCases.Mfa.VerifyMfa;
 public class VerifyMfaUseCase(
     IOtpService otpService,
     IEncryptionService encryptionService,
+    IMfaStepUpService mfaStepUpService,
     IRedisService redisService,
     IUserQueries userQueries
 )
@@ -38,7 +40,9 @@ public class VerifyMfaUseCase(
 
             await redisService.KeyDeleteAsync($"mfa:{input.UserId}");
         }
+        
+        var token = await mfaStepUpService.GenerateMfaStepUpTokenAsync(input.UserId, input.Action);
 
-        return new VerifyMfaOutput(true);
+        return new VerifyMfaOutput(true, token);
     }
 }

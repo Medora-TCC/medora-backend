@@ -4,9 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Medora.Api.Middlewares;
 
-public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IExceptionHandler
+public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
 {
-    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
+        CancellationToken cancellationToken)
     {
         var cookieOptions = new CookieOptions
         {
@@ -21,7 +22,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             Instance = httpContext.Request.Path,
         };
 
-         if (exception is ArgumentException)
+        if (exception is ArgumentException)
         {
             problemDetails.Title = "Erro de argumento";
             problemDetails.Status = StatusCodes.Status400BadRequest;
@@ -55,13 +56,19 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             problemDetails.Title = "MFA necessário";
             problemDetails.Type = "mfa_required";
             problemDetails.Detail = "Autenticação de dois fatores necessária.";
-            
+
             problemDetails.Extensions.Add("mfa_token", mfaRequiredException.MfaToken);
 
             if (mfaRequiredException.IsAuth)
             {
                 httpContext.Response.Cookies.Append("mfa_token", mfaRequiredException.MfaToken, cookieOptions);
             }
+        }
+        else if (exception is MfaIncorrectTokenException)
+        {
+            problemDetails.Status = StatusCodes.Status403Forbidden;
+            problemDetails.Title = "Token MFA Inválido";
+            problemDetails.Type = "mfa_incorrect_token";
         }
         else if (exception is ConflictException conflictException)
         {
@@ -78,21 +85,21 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger): IEx
             problemDetails.Type = "not_found";
             problemDetails.Detail = notFoundException.Message;
         }
-        
+
         else
         {
             logger.LogError(exception, "Erro interno do servidor");
-            
+
             problemDetails.Title = "Erro interno do servidor";
             problemDetails.Status = StatusCodes.Status500InternalServerError;
             problemDetails.Type = "internal_server_error";
             problemDetails.Detail = "Ocorreu um erro inesperado. Tente novamente mais tarde.";
         }
 
-        
+
         httpContext.Response.StatusCode = problemDetails.Status.Value;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
-        
+
         return true;
     }
 }
