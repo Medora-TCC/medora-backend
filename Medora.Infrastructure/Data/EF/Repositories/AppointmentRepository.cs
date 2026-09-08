@@ -27,4 +27,15 @@ public class AppointmentRepository(AppDbContext context) : IAppointmentRepositor
             .OrderBy(a => a.StartDateTime)
             .ToListAsync();
     }
+
+    public async Task<Payment?> GetPaymentByAppointmentIdAsync(long appointmentId)
+    {
+        return await context.Set<Payment>()
+            .FirstOrDefaultAsync(payment => payment.AppointmentId == appointmentId);
+    }
+
+    public async Task AddPaymentAsync(Payment payment)
+    {
+        await context.Set<Payment>().AddAsync(payment);
+    }
 }
