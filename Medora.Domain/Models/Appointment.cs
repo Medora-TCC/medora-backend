@@ -1,19 +1,26 @@
-﻿using Medora.Domain.Enums;
+using Medora.Domain.Enums;
 using Medora.Domain.Interfaces;
 
 namespace Medora.Domain.Models;
 
 public class Appointment : IAuditable, ISoftDeletable
 {
+    // esses status permitem mudanças
+    private static readonly AppointmentStatus[] Open = [AppointmentStatus.Scheduled, AppointmentStatus.Confirmed];
+
+    private Appointment()
+    {
+    }
+
     public long Id { get; private set; }
 
-    public Guid PatientId { get; set; }
+    public Guid PatientId { get; private set; }
 
-    public Patient Patient { get; set; } = null!;
+    public Patient Patient { get; private set; } = null!;
 
-    public Guid DoctorId { get; set; }
+    public Guid DoctorId { get; private set; }
 
-    public Doctor Doctor { get; set; } = null!;
+    public Doctor Doctor { get; private set; } = null!;
 
     public DateTimeOffset StartDateTime { get; private set; }
 
@@ -23,37 +30,57 @@ public class Appointment : IAuditable, ISoftDeletable
 
     public AvailabilityType Type { get; private set; }
 
-    public void SetAppointmentDetails(
+    public string TimeZoneId { get; private set; } = null!;
+
+    public static Appointment Schedule(
+        Guid patientId,
+        Guid doctorId,
         DateTimeOffset startDateTime,
         DateTimeOffset endDateTime,
-        AppointmentStatus status,
         AvailabilityType type,
-        string locationAddress)
+        string timeZoneId)
     {
-        if (type == AvailabilityType.InPerson && string.IsNullOrWhiteSpace(locationAddress))
-            throw new ArgumentException("Location address cannot be null or empty.");
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _))
+            throw new ArgumentException("Fuso horário desconhecido.", nameof(timeZoneId));
+
+        if (type is AvailabilityType.Any)
+            throw new ArgumentException("A consulta precisa ser presencial ou online.", nameof(type));
 
         if (startDateTime.ToUniversalTime() < DateTimeOffset.UtcNow)
-            throw new ArgumentException("Start date and time cannot be earlier than the current date and time.");
+            throw new ArgumentException("Start date and time cannot be earlier than the current date and time.", nameof(startDateTime));
 
         if (startDateTime >= endDateTime)
-            throw new ArgumentException("Start date and time must be earlier than end date and time.");
+            throw new ArgumentException("Start date and time must be earlier than end date and time.", nameof(endDateTime));
 
-        StartDateTime = startDateTime.ToUniversalTime();
-        EndDateTime = endDateTime.ToUniversalTime();
-        Status = status;
-        Type = type;
+        return new Appointment
+        {
+            PatientId = patientId,
+            DoctorId = doctorId,
+            StartDateTime = startDateTime.ToUniversalTime(),
+            EndDateTime = endDateTime.ToUniversalTime(),
+            Status = AppointmentStatus.Scheduled,
+            Type = type,
+            TimeZoneId = timeZoneId
+        };
     }
 
-    public void Cancel()
-    {
-        if (Status is AppointmentStatus.Completed)
-            throw new InvalidOperationException("A completed appointment cannot be canceled.");
+    public void Confirm() => Transition(AppointmentStatus.Confirmed, [AppointmentStatus.Scheduled], "confirmada");
 
-        if (Status is AppointmentStatus.Canceled)
+    public void Complete() => Transition(AppointmentStatus.Completed, Open, "concluída");
+
+    public void MarkAbsent() => Transition(AppointmentStatus.Absent, Open, "marcada como ausência");
+
+    public void Cancel() => Transition(AppointmentStatus.Canceled, Open, "cancelada");
+
+    private void Transition(AppointmentStatus target, IReadOnlyList<AppointmentStatus> allowedFrom, string action)
+    {
+        if (Status == target)
             return;
 
-        Status = AppointmentStatus.Canceled;
+        if (!allowedFrom.Contains(Status))
+            throw new InvalidOperationException($"Uma consulta com status '{Status}' não pode ser {action}.");
+
+        Status = target;
     }
 
     public DateTime CreatedAt { get; set; }

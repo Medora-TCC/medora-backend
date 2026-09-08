@@ -1,14 +1,13 @@
-﻿using Medora.Domain.Models;
+using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Infrastructure.Data.Tables;
 
 public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
 {
+    public const string UniqueActiveSlotIndex = "IX_Appointments_DoctorId_StartDateTime_Active";
+
     public void Configure(EntityTypeBuilder<Appointment> builder)
     {
         builder.ToTable("Appointments");
@@ -16,6 +15,12 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
         builder.HasKey(a => a.Id);
 
         builder.HasIndex(a => new { a.DoctorId, a.StartDateTime });
+
+        builder.HasIndex(
+                [nameof(Appointment.DoctorId), nameof(Appointment.StartDateTime)],
+                UniqueActiveSlotIndex)
+            .IsUnique()
+            .HasFilter("\"DeletedAt\" IS NULL AND \"Status\" <> 'Canceled'");
 
         builder.Property(a => a.Type)
             .IsRequired()
@@ -27,6 +32,10 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
 
         builder.Property(a => a.EndDateTime)
             .IsRequired();
+
+        builder.Property(a => a.TimeZoneId)
+            .IsRequired()
+            .HasMaxLength(100);
 
         builder.Property(a => a.Status)
             .IsRequired()

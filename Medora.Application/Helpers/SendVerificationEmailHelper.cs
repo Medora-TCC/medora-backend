@@ -23,8 +23,7 @@ public class SendVerificationEmailHelper(IRedisService redisService, IMessageBus
                     ["action_type"] = type,
                     ["verification_code"] = code,
                     ["email"] = email,
-                    ["expiration_time_minutes"] = "15",
-                    ["support_email"] = "suporte@medora.com.br"
+                    ["expiration_time_minutes"] = "15"
                 }));
     }
 }

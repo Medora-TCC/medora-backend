@@ -38,11 +38,24 @@ public abstract class IntegrationTestBase : IAsyncLifetime
             }
         }
 
-        await SeedAsync(db);
+        await SeedEssentialsAsync(db);
+        //await SeedAsync(db);
+
     }
 
     protected virtual Task SeedAsync(AppDbContext db) => Task.CompletedTask;
+    protected virtual Task SeedEssentialsAsync(AppDbContext db) => Task.CompletedTask;
 
+    /// <summary>
+    /// Cria um novo scope + AppDbContext, para uso fora do InitializeAsync
+    /// (ex: dentro do corpo de um [Fact] que precisa semear dados adicionais).
+    /// Chamador é responsável por fazer dispose do scope retornado.
+    /// </summary>
+    protected IServiceScope CreateScope() => _factory.Services.CreateScope();
+
+    protected AppDbContext CreateDbContext(IServiceScope scope)
+        => scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    
     public async Task DisposeAsync()
     {
         Client.Dispose();
