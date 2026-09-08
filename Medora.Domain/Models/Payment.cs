@@ -53,6 +53,46 @@ public class Payment : IAuditable
         IdempotencyKey = Guid.NewGuid().ToString("N");
     }
 
+    public static Payment CreateAuthorized(
+        long appointmentId,
+        decimal amount,
+        string? gatewayPaymentId,
+        string? cardBrand,
+        string? cardLastFour)
+    {
+        var payment = new Payment
+        {
+            AppointmentId = appointmentId,
+            GatewayPaymentId = gatewayPaymentId,
+            CardBrand = cardBrand,
+            CardLastFour = cardLastFour,
+            AuthorizedAt = DateTimeOffset.UtcNow
+        };
+
+        payment.SetPaymentDetails(amount, PaymentMethod.CreditCard);
+        payment.Status = PaymentStatus.Authorized;
+
+        return payment;
+    }
+
+    public void Capture()
+    {
+        Status = PaymentStatus.Captured;
+        CapturedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void Cancel()
+    {
+        Status = PaymentStatus.Cancelled;
+    }
+
+    public void Refund(RefundReason reason)
+    {
+        Status = PaymentStatus.Refunded;
+        RefundedAt = DateTimeOffset.UtcNow;
+        RefundReason = reason;
+    }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }
