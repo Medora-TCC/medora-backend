@@ -17,26 +17,24 @@ public class LegalGuardian : IAuditable, ISoftDeletable
 
     public string FullName { get; private set; } = string.Empty;
 
-    public string CPF { get; private set; } = string.Empty;
+    public string? CPF { get; private set; }
 
     public RelationShipType RelationShipType { get; private set; }
 
-    public void SetGuardian(string fullName, string cpf, RelationShipType relationshipType)
+    public void SetGuardian(string fullName, string? cpf, RelationShipType relationshipType)
     { 
         if (string.IsNullOrWhiteSpace(fullName))
             throw new ArgumentException("The full name cannot be null or empty.");
 
-        if (string.IsNullOrWhiteSpace(cpf))
-            throw new ArgumentException("The CPF cannot be null or empty.");
-
-        string treated = cpf.Trim();
-
-        if (treated.Length is not 11)
-            throw new ArgumentException("The CPF must have exactly 11 characters.");
-
+        if (!string.IsNullOrWhiteSpace(cpf))
+        {
+            cpf = cpf.Trim();
+            if (cpf.Length > 11)
+                throw new ArgumentException("Por favor, adicione um cpf valido");
+        }
         FullName = fullName.Trim();
-        CPF = treated;
         RelationShipType = relationshipType;
+        CPF = cpf;
     }
     public void Deactivate()
     {
