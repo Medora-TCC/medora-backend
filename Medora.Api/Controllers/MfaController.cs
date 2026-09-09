@@ -1,5 +1,9 @@
 using System.Security.Claims;
+using Medora.Api.Contracts.Mfa;
+using Medora.Application.UseCases.Mfa.ConfigureAuthenticator;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
+using Medora.Application.UseCases.Mfa.VerifyAuthenticator;
+using Medora.Application.UseCases.Mfa.VerifyAuthMfa;
 using Medora.Application.UseCases.Mfa.VerifyMfa;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,23 +11,92 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace Medora.Api.Controllers;
 
-[ApiController] 
+[ApiController]
 [EnableRateLimiting("Login")]
-[Authorize(Policy = "MfaOnly")]
+[Authorize]
 [Route("api/mfa")]
-public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCase verifyMfaUseCase, IConfiguration config) : ControllerBase
+public class MfaController(
+    IConfiguration config,
+    InitiateMfaUseCase initiateMfaUseCase,
+    VerifyAuthenticatorUseCase verifyAuthenticatorUseCase,
+    VerifyAuthMfaUseCase verifyAuthMfaUseCase,
+    VerifyMfaUseCase verifyMfaUseCase,
+    ConfigureAuthenticatorUseCase configureAuthenticatorUseCase
+) : ControllerBase
 {
-    // Função para registrar o token de confiança do dispositivo nos cookies da response
-    private void WriteTrustedDeviceCookie(string tokenId)
+    [HttpPost]
+    public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess()
     {
-        Response.Cookies.Append("trusted-device-id", tokenId, new CookieOptions
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var output = await initiateMfaUseCase.InitiateMfa(userId);
+
+        return Ok(output);
+    }
+
+    [HttpPost("auth/verify")]
+    [Authorize(Policy = "MfaOnly")]
+    public async Task<ActionResult<VerifyAuthMfaOutput>> VerifyAuthMfaCode([FromBody] VerifyMfaRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userAgent = Request.Headers.UserAgent.ToString();
+        var ipAddress = Request.HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        var output = await verifyAuthMfaUseCase.Verify(new VerifyAuthMfaInput(request.Code, request.RememberDevice,
+            userId, userAgent, ipAddress));
+
+        DeleteMfaIntermediateTokenCookie();
+        WriteTrustedDeviceCookie(output.TrustedDeviceToken);
+        WriteRefreshTokenCookie(output.RefreshToken);
+
+        return Ok(output);
+    }
+
+    [HttpPost("verify")]
+    public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaRequest input)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var output = await verifyMfaUseCase.Verify(new VerifyMfaInput(input.Code, input.Action ,userId));
+
+        return Ok(output);
+    }
+
+    [HttpPost("config/authenticator")]
+    public async Task<ActionResult<ConfigureAuthenticatorOutput>> ConfigureAuthenticatorApp()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var output = await configureAuthenticatorUseCase.ConfigureAuthenticator(userId);
+
+        return Ok(output);
+    }
+
+    [HttpPost("config/authenticator/verify")]
+    public async Task<IActionResult> VerifyAuthenticatorApp([FromBody] VerifyAuthenticatorRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        var output =
+            await verifyAuthenticatorUseCase.VerifyAuthenticator(new VerifyAuthenticatorInput(request.Code, userId));
+
+        return Ok();
+    }
+
+    // Função para registrar o token de confiança do dispositivo nos cookies da response
+    private void WriteTrustedDeviceCookie(string? token)
+    {
+        if (token is null)
+            return;
+
+        Response.Cookies.Append("trusted-device-id", token, new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
+            SameSite = SameSiteMode.Lax
         });
     }
-    
+
     // Função para registrar o refresh token nos cookies da response
     private void WriteRefreshTokenCookie(string tokenId)
     {
@@ -31,46 +104,14 @@ public class MfaController(InitiateMfaUseCase initiateMfaUseCase, VerifyMfaUseCa
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Strict,
+            SameSite = SameSiteMode.Lax,
             Expires = DateTimeOffset.UtcNow.AddHours(
                 config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
         });
     }
-    
-    
+
     private void DeleteMfaIntermediateTokenCookie()
     {
         Response.Cookies.Delete("mfa-auth");
-    }
-    
-    [HttpPost]
-    public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess()
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
-        var email = User.FindFirstValue(ClaimTypes.Email) ?? throw new UnauthorizedAccessException();
-        
-        var output = await initiateMfaUseCase.InitiateMfa(userId, email);
-        
-        return Ok(output);
-    }
-
-    [HttpPost("verify")]
-    public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaInput input)
-    {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
-        var userAgent = Request.Headers.UserAgent.ToString();
-        var ipAddress = Request.HttpContext.Connection.RemoteIpAddress?.ToString();
-        
-        var output = await verifyMfaUseCase.Verify(input, userId, userAgent, ipAddress);
-
-        if (output.TrustedDeviceToken is not null)
-        {
-            WriteTrustedDeviceCookie(output.TrustedDeviceToken);
-        }  
-        
-        DeleteMfaIntermediateTokenCookie();
-        WriteRefreshTokenCookie(output.RefreshToken);
-        
-        return Ok(output);
     }
 }

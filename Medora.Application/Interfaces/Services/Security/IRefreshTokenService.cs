@@ -1,12 +1,14 @@
-﻿namespace Medora.Application.Interfaces.Services.Security;
+﻿using Medora.Application.Dtos.RefreshTokenService;
+
+namespace Medora.Application.Interfaces.Services.Security;
 
 public interface IRefreshTokenService
 {
     Task<string> CreateAsync(string userId);
     
-    Task<(bool valid, string? newToken, string? userId)> RotateAsync( string token);
+    Task<RotateAsyncDto> RotateAsync(string token);
     
-    Task<bool> RevokeAsync(string tokenId);
+    Task<bool> RevokeAsync(string key);
     
     Task RevokeAllAsync(string userId);
 }

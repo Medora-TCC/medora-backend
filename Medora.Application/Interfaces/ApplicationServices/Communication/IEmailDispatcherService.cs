@@ -1,0 +1,6 @@
+namespace Medora.Application.Interfaces.ApplicationServices.Communication;
+
+public interface IEmailDispatcherService
+{
+    Task SendVerificationEmailAsync(string userId, string email, string type);
+}
