@@ -8,6 +8,7 @@ using Medora.Application.Interfaces.ExternalApis;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
+using Medora.Infrastructure.Data.EF.Repositories;
 using Medora.Infrastructure.ExternalApis;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -40,6 +41,8 @@ public static class InfrastructureModule
 
         //services.AddHttpClient<ICouncilValidationService, CouncilValidationService>();
         services.AddScoped<IProfessionalRegistrationQueries, ProfessionalRegistrationQueries>();
+        services.AddScoped<IPersonQueries, PersonQueries>();
+        services.AddScoped<IPersonRepository, PersonRepository>();
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)

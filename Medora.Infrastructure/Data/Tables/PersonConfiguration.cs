@@ -16,7 +16,8 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
         builder.HasKey(x => x.Id);
 
         builder.HasIndex(p => p.CPF)
-            .IsUnique();
+            .IsUnique()
+            .HasFilter("\"CPF\" IS NOT NULL");
 
         builder.Property(p => p.FullName)
             .IsRequired()

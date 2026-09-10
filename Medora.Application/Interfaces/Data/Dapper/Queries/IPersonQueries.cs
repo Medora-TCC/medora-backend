@@ -6,5 +6,5 @@ namespace Medora.Application.Interfaces.Data.Dapper.Queries;
 
 public interface IPersonQueries
 {
-    Task<bool> IsCpfNationalittyRegisteredAlready(string cpf, string nationality);
+    Task<bool> IsCpfNationalittyRegisteredAlready(string cpf);
 }

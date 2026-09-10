@@ -10,16 +10,17 @@ namespace Medora.Infrastructure.Data.Dapper.Queries;
 
 public class PersonQueries(ISqlConnectionFactory connectionFactory) : IPersonQueries
 {
-    public async Task<bool> IsCpfNationalittyRegisteredAlready(string cpf, string nationality)
+    public async Task<bool> IsCpfNationalittyRegisteredAlready(string cpf)
     {
         using var connection = connectionFactory.CreateConnection();
 
         const string sql = @$"
-                SELECT {nameof(Person.CPF)}
-                FROM ""People"" 
-                WHERE ""{nameof(Person.CPF)}"" = @Cpf AND ""{nameof(Person.Nationality)}"" = @Nationality";
+        SELECT 1 
+        FROM ""People"" 
+        WHERE ""{nameof(Person.CPF)}"" = @Cpf";
 
-        var result = await connection.QueryFirstOrDefaultAsync<int>(sql, new { Cpf = cpf, Nationality = nationality });
-        return result >= 1;
+        var result = await connection.QueryFirstOrDefaultAsync<int?>(sql, new { Cpf = cpf});
+
+        return result.HasValue;
     }
 }
