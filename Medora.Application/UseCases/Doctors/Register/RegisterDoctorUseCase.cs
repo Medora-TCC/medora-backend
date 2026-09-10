@@ -36,7 +36,7 @@ public class RegisterDoctorUseCase(
 
 
         if (await userQueries.GetUserCredentials(dto.Email) is not null)
-            throw new AccessViolationException("Esse Email ja está sendo usado, por favor utilize outro.");
+            throw new ArgumentException("Esse Email ja está sendo usado, por favor utilize outro.");
 
         var crmRqes = await councilValidation.ValidateCrmAndRqeAsync(
             dto.Crm.Trim(),
@@ -80,7 +80,7 @@ public class RegisterDoctorUseCase(
             if (dto.Cpf is null)
                 throw new ArgumentException("cpf nao pode ser vazio, se voce for um brasileiro");
 
-            if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf, dto.Nationality))
+            if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf))
                 throw new ArgumentException("cpf ja cadastrado, por favor utilize a sua conta");
 
             person.SetIdentity(dto.Cpf, dto.Nationality, null);
