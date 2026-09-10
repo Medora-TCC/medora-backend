@@ -1,26 +1,24 @@
 ﻿
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Telemedicine;
+using Medora.Application.Interfaces.Validators;
+using Medora.Application.UseCases.Telemedicine.Queries;
+using Medora.Application.UseCases.Telemedicine.Validators;
 
 namespace Medora.Application.UseCases.Telemedicine.Room;
 
-public class OpenRoomUseCase(IRoomService roomService, ITeleAppointmentQueries teleAppointmentQueries)
+public class OpenRoomUseCase(IRoomService roomService, ITeleAppointmentQueries teleAppointmentQueries, IDoctorQueries doctorQueries, ITeleAppointmentValidator validator)
 {
     public async Task Open(TelemedicinePayload telemedicinePayload)
     {
-        var teleAppointment = teleAppointmentQueries.GetTeleAppointmentByMeetingCode(telemedicinePayload.MeetingCode);
-        var appointment = teleAppointmentQueries.GetAppointmentByMeetingCode(telemedicinePayload.MeetingCode);
-        //todo verificar se o usuário faz parte da consulta
-            
+        var appointment = await teleAppointmentQueries.GetAppointmentByMeetingCode(telemedicinePayload.MeetingCode);
+
+        appointment = await validator.ValidateAndGetAppointment(appointment, telemedicinePayload);
+
         //todo validar data e status da consulta
-        
-        Guid userId = telemedicinePayload.UserId;
-        long appointmentId = appointment.Id;
-        
-        
-        
-        var roomInput = new RoomInput(appointmentId, userId);
-        
+
+        var roomInput = new RoomInput(appointment.AppointmentId, telemedicinePayload.UserId);
         await roomService.OpenRoomAsync(roomInput);
     }
 
