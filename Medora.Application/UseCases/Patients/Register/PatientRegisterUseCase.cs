@@ -18,6 +18,7 @@ public class PatientRegisterUseCase(
     IPersonRepository personRepository,
     IRoleQueries roleQueries,
     IPatientRepository patientsRepository,
+    ILegalGuardianRepository legalGuardianRepository,
     IUnitOfWork unit
     )
 {
@@ -52,6 +53,7 @@ public class PatientRegisterUseCase(
             age--;
         }
 
+        
         var person = new Person
         {
             FullName = dto.FullName,
@@ -108,6 +110,18 @@ public class PatientRegisterUseCase(
         {
             PersonId = person.Id
         };
+
+        if (age < 18 && dto.LegalGuardian is null)
+            throw new ArgumentException("Voce precisa dizer quem é o seu guardiao legal");
+        else if (age < 18 && dto.LegalGuardian is not null)
+        {
+            var legalGuardian = new Domain.Models.LegalGuardian
+            {
+                PatientId = patient.Id,
+            };
+            legalGuardian.SetGuardian(dto.LegalGuardian.Fullname, dto.LegalGuardian.cpf, dto.LegalGuardian.RelationShipType);
+            await legalGuardianRepository.Register(legalGuardian);
+        }
 
         patient.SetCnsNumber(dto.CnsNumber);
 
