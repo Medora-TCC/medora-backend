@@ -879,7 +879,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CPF")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"CPF\" IS NOT NULL");
 
                     b.HasIndex("UserId")
                         .IsUnique();
