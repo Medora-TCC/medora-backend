@@ -7,19 +7,19 @@ using Npgsql;
 public abstract class IntegrationTestBase : IAsyncLifetime
 {
     protected HttpClient Client { get; private set; } = null!;
-    private CustomWebAppFactory _factory = null!;
+    protected CustomWebAppFactory Factory { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
-        _factory = new CustomWebAppFactory();
-        await _factory.InitializeAsync();
+        Factory = new CustomWebAppFactory();
+        await Factory.InitializeAsync();
 
-        Client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             AllowAutoRedirect = false,
         });
 
-        using var scope = _factory.Services.CreateScope();
+        using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
         var retries = 5;
@@ -39,7 +39,7 @@ public abstract class IntegrationTestBase : IAsyncLifetime
         }
 
         await SeedEssentialsAsync(db);
-        //await SeedAsync(db);
+        await SeedAsync(db);
 
     }
 
@@ -51,7 +51,7 @@ public abstract class IntegrationTestBase : IAsyncLifetime
     /// (ex: dentro do corpo de um [Fact] que precisa semear dados adicionais).
     /// Chamador é responsável por fazer dispose do scope retornado.
     /// </summary>
-    protected IServiceScope CreateScope() => _factory.Services.CreateScope();
+    protected IServiceScope CreateScope() => Factory.Services.CreateScope();
 
     protected AppDbContext CreateDbContext(IServiceScope scope)
         => scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -59,6 +59,6 @@ public abstract class IntegrationTestBase : IAsyncLifetime
     public async Task DisposeAsync()
     {
         Client.Dispose();
-        await _factory.DisposeAsync();
+        await Factory.DisposeAsync();
     }
 }
