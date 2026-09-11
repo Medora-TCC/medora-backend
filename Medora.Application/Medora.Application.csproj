@@ -16,6 +16,7 @@
     <Compile Remove="Class1.cs" />
     <Compile Remove="Interfaces\TeleAppointment\ITeleAppointmentFinder.cs" />
     <Compile Remove="Interfaces\TeleAppointment\**" />
+    <Compile Remove="Interfaces\Validators\ITeleAppointmentValidator.cs" />
   </ItemGroup>
 
   <ItemGroup>

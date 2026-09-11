@@ -1,12 +1,11 @@
 ﻿using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Validators;
 using Medora.Application.UseCases.Telemedicine.Queries;
 using Medora.Domain.Models;
 
 namespace Medora.Application.UseCases.Telemedicine.Validators;
 
-public class TeleAppointmentValidator(IDoctorQueries doctorQueries) : ITeleAppointmentValidator
+public class TeleAppointmentValidator(IDoctorQueries doctorQueries)
 {
     public async Task<AppointmentRoomQuery> ValidateAndGetAppointment(
         AppointmentRoomQuery? appointment,
@@ -21,6 +20,10 @@ public class TeleAppointmentValidator(IDoctorQueries doctorQueries) : ITeleAppoi
 
         EnsureIsParticipant(appointment, doctorId);
 
+        var dateNow = DateTime.Now;
+
+        ValidateAppointmentDateTime(appointment, dateNow);
+        
         return appointment;
     }
 
@@ -44,5 +47,14 @@ public class TeleAppointmentValidator(IDoctorQueries doctorQueries) : ITeleAppoi
     {
         if (appointment.DoctorId != doctorId)
             throw new UnauthorizedAccessException("User is not in this appointment");
+    }
+
+    private static void ValidateAppointmentDateTime(AppointmentRoomQuery appointment, DateTime dateTime)
+    {
+        //todo revisar regra de negocio
+        if (appointment.StartDateTime < dateTime)
+        {
+            throw new InvalidOperationException("The start date must be after now");
+        }
     }
 }
