@@ -1,6 +1,7 @@
 ﻿using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Telemedicine.Queries;
+using Medora.Domain.Enums;
 using Medora.Domain.Models;
 
 namespace Medora.Application.UseCases.Telemedicine.Validators;
@@ -19,10 +20,10 @@ public class TeleAppointmentValidator(IDoctorQueries doctorQueries)
         var doctorId = await GetDoctorId(payload.UserId);
 
         EnsureIsParticipant(appointment, doctorId);
-
-        var dateNow = DateTime.Now;
-
-        ValidateAppointmentDateTime(appointment, dateNow);
+        EnsureIsConfirmed(appointment);
+        
+        ValidateAppointmentDateTime(appointment);
+        
         
         return appointment;
     }
@@ -49,12 +50,17 @@ public class TeleAppointmentValidator(IDoctorQueries doctorQueries)
             throw new UnauthorizedAccessException("User is not in this appointment");
     }
 
-    private static void ValidateAppointmentDateTime(AppointmentRoomQuery appointment, DateTime dateTime)
+    private static void ValidateAppointmentDateTime(AppointmentRoomQuery appointment)
     {
         //todo revisar regra de negocio
-        if (appointment.StartDateTime < dateTime)
+        
+    }
+
+    private static void EnsureIsConfirmed(AppointmentRoomQuery appointment)
+    {
+        if (appointment.Status != AppointmentStatus.Confirmed)
         {
-            throw new InvalidOperationException("The start date must be after now");
+            throw new InvalidOperationException("Appointment is not confirmed");
         }
     }
 }

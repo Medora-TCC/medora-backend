@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Telemedicine;
 using Medora.Application.UseCases.Telemedicine.Room;
 using Medora.Infrastructure.Telemedicine.Models;
@@ -6,11 +7,8 @@ using StackExchange.Redis;
 
 namespace Medora.Infrastructure.Telemedicine;
 
-public class RoomService(IConnectionMultiplexer redis) : IRoomService
+public class RoomService(IRedisService redisService) : IRoomService
 {
-    private readonly IDatabase _redisDb = redis.GetDatabase();
-    private readonly IServer _redisSrv = redis.GetServer(redis.GetEndPoints().First());
-    
     
     public async Task OpenRoomAsync(RoomInput roomInput)
     {
@@ -18,9 +16,14 @@ public class RoomService(IConnectionMultiplexer redis) : IRoomService
         var payload = JsonSerializer.Serialize(
             new RoomPayload(roomInput.AppointmentId, roomInput.UserId));
         
+        if (await IsDuplicateAsync(roomKey))
+        {
+            throw new InvalidOperationException("A sala já existe.");
+        }
+        
         //todo get se a key ja existe
 
-        await _redisDb.StringSetAsync(roomKey, payload);
+        await redisService.SetAsync(roomKey, payload);
     }
     
     public async Task EnterRoomAsync(RoomInput roomInput)
@@ -36,4 +39,10 @@ public class RoomService(IConnectionMultiplexer redis) : IRoomService
     private static string Key(RoomInput roomInput)
         => $"webrtc:room:{roomInput.AppointmentId:N}:{roomInput.UserId:N}";
 
+    private async Task<bool> IsDuplicateAsync(string key)
+    {
+        var value = await redisService.GetAsync(key);
+        return value != null; // Retorna true se já existir
+    }
+    
 }
