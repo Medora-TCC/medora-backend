@@ -12,7 +12,7 @@ namespace Medora.Api.Controllers;
 [ApiController]
 [Route("api/telemedicine")]
 
-public class TelemedicineController(OpenRoomUseCase openRoomUseCase) : ControllerBase
+public class TelemedicineController(OpenRoomUseCase openRoomUseCase, EnterRoomUseCase enterRoomUseCase) : ControllerBase
 {
 
     private Guid CurrentUserId
@@ -54,5 +54,19 @@ public class TelemedicineController(OpenRoomUseCase openRoomUseCase) : Controlle
                 CurrentUserRole));
         
         return Ok();
+    }
+
+    [HttpPost("enter-room")]
+    public async Task<IActionResult> Enter([FromBody] TelemedicineInput telemedicineInput)
+    {
+        await enterRoomUseCase.Enter(
+            new TelemedicinePayload(
+                telemedicineInput.MeetingCode,
+                CurrentUserId,
+                CurrentUserRole)
+        );
+        
+        return Ok();
+
     }
 }

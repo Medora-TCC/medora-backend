@@ -9,7 +9,7 @@ namespace Medora.Application.UseCases.Telemedicine.Room;
 
 public class OpenRoomUseCase(IRoomService roomService, ITeleAppointmentQueries teleAppointmentQueries, IDoctorQueries doctorQueries)
 {
-    private TeleAppointmentValidator _validator = new TeleAppointmentValidator(doctorQueries);
+    private readonly DoctorTeleAppointmentValidator _validator = new DoctorTeleAppointmentValidator(doctorQueries);
     
     public async Task Open(TelemedicinePayload telemedicinePayload)
     {
