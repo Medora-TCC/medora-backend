@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using Medora.Api.Contracts.Auth;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
@@ -17,63 +18,15 @@ public class AuthController(
     RefreshUseCase refreshUseCase,
     LogoutUseCase logoutUseCase) : ControllerBase
 {
-    // Função para registrar o refresh token nos cookies da response
-    private void WriteRefreshTokenCookie(string tokenId)
-    {
-        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.UtcNow.AddHours(
-                config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
-        });
-    }
-
-    // Função para registrar o mfa token nos cookies da response
-    private void WriteMfaTokenCookie(string token)
-    {
-        Response.Cookies.Append("mfa-auth", token, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Strict,
-            Expires = DateTimeOffset.UtcNow.AddMinutes(15)
-        });
-    }
-
-    // Função para deletar o refresh token dos cookies da response
-    private void DeleteRefreshTokenCookie()
-    {
-        Response.Cookies.Delete("refresh-token");
-    }
-
     [AllowAnonymous]
     [HttpPost("login")]
-    public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginInput loginInput)
+    public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginRequest loginRequest)
     {
         Request.Cookies.TryGetValue("trusted-device-id", out var deviceId);
 
-        var (output, mfaToken) = await loginUseCase.Login(loginInput, deviceId);
+        var output = await loginUseCase.Login(new LoginInput(loginRequest.Email, loginRequest.Password, deviceId ?? loginRequest.DeviceId));
 
-        if (mfaToken != null)
-        {
-            WriteMfaTokenCookie(mfaToken);
-
-            var details = new ProblemDetails
-            {
-                Status = StatusCodes.Status403Forbidden,
-                Title = "MFA necessário",
-                Type = "mfa_required",
-                Detail = "Credenciais aceitas, mas MFA necessário"
-            };
-            
-            details.Extensions.Add("mfa_token", mfaToken);
-            
-            return StatusCode(StatusCodes.Status403Forbidden, details);
-        }
-
-        WriteRefreshTokenCookie(output!.RefreshToken);
+        WriteRefreshTokenCookie(output.RefreshToken);
 
         return Ok(output);
     }
@@ -81,13 +34,11 @@ public class AuthController(
     [AllowAnonymous]
     [HttpPost("refresh")]
     [EnableRateLimiting("Refresh")]
-    public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshInput input)
+    public async Task<ActionResult<RefreshOutput>> Refresh([FromBody] RefreshRequest request)
     {
         Request.Cookies.TryGetValue("refresh-token", out var token);
 
-        if (token == null && input.RefreshToken == null) throw new UnauthorizedAccessException();
-
-        var output = await refreshUseCase.Refresh(token ?? input.RefreshToken!);
+        var output = await refreshUseCase.Refresh(new RefreshInput(token ?? request.RefreshToken));
         
         DeleteRefreshTokenCookie();
         WriteRefreshTokenCookie(output.RefreshToken);
@@ -106,5 +57,36 @@ public class AuthController(
         DeleteRefreshTokenCookie();
 
         return NoContent();
+    }
+    
+    // Função para registrar o refresh token nos cookies da response
+    private void WriteRefreshTokenCookie(string tokenId)
+    {
+        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Lax,
+            Expires = DateTimeOffset.UtcNow.AddHours(
+                config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
+        });
+    }
+
+    // Função para registrar o mfa token nos cookies da response
+    private void WriteMfaTokenCookie(string token)
+    {
+        Response.Cookies.Append("mfa-auth", token, new CookieOptions
+        {
+            HttpOnly = true,
+            Secure = true,
+            SameSite = SameSiteMode.Lax,
+            Expires = DateTimeOffset.UtcNow.AddMinutes(15)
+        });
+    }
+
+    // Função para deletar o refresh token dos cookies da response
+    private void DeleteRefreshTokenCookie()
+    {
+        Response.Cookies.Delete("refresh-token");
     }
 }

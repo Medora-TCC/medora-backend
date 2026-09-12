@@ -72,6 +72,17 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                       )
                                       """;
 
+    private const string NotTaken = """
+                                    NOT EXISTS (
+                                        SELECT 1
+                                        FROM "Appointments" a
+                                        WHERE a."DoctorId" = @DoctorId
+                                          AND a."StartDateTime" = s.slot_local AT TIME ZONE s.time_zone_id
+                                          AND a."DeletedAt" IS NULL
+                                          AND a."Status" <> 'Canceled'
+                                    )
+                                    """;
+
     public async Task<List<AppointmentScheduleQuery>> GetDoctorDailySchedule(Guid doctorId, DateOnly date)
     {
         using var connection = connectionFactory.CreateConnection();
@@ -94,6 +105,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                ON a."DoctorId" = @DoctorId
                                AND a."StartDateTime" = s.slot_local AT TIME ZONE s.time_zone_id
                                AND a."DeletedAt" IS NULL
+                               AND a."Status" <> 'Canceled'
                            LEFT JOIN "Patients" p ON p."Id" = a."PatientId" AND p."DeletedAt" IS NULL
                            LEFT JOIN "People" pe ON pe."Id" = p."PersonId" AND pe."DeletedAt" IS NULL
                            WHERE
@@ -120,19 +132,15 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                            SELECT DISTINCT ON (s.slot_local)
                                s.day AS "Date",
                                s.slot_local::time AS "SlotTime",
-                               s.availability_type AS "Type"
+                               s.availability_type AS "Type",
+                               s.slot_local AT TIME ZONE s.time_zone_id AS "StartDateTime",
+                               s.slot_local_end AT TIME ZONE s.time_zone_id AS "EndDateTime",
+                               s.time_zone_id AS "TimeZoneId"
                            FROM slots s
                            WHERE
-                           """ + "\n" + NotBlocked + "\n" +
+                           """ + "\n" + NotBlocked + "\n  AND " + NotTaken + "\n" +
                            """
 
-                             AND NOT EXISTS (
-                                 SELECT 1
-                                 FROM "Appointments" a
-                                 WHERE a."DoctorId" = @DoctorId
-                                   AND a."StartDateTime" = s.slot_local AT TIME ZONE s.time_zone_id
-                                   AND a."DeletedAt" IS NULL
-                             )
                            ORDER BY s.slot_local, s.is_specific DESC
                            """;
 

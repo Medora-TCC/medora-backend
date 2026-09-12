@@ -5,19 +5,23 @@ namespace Medora.Application.UseCases.Auth.RefreshToken;
 
 public class RefreshUseCase(IRefreshTokenService refreshTokenService, IJwtService jwtService, IUserQueries userQueries)
 {
-    public async Task<RefreshOutput> Refresh(string refreshToken)
+    public async Task<RefreshOutput> Refresh(RefreshInput input)
     {
-        var refresh = await refreshTokenService.RotateAsync(refreshToken);
+        
+        if(input.RefreshToken == null)
+            throw new UnauthorizedAccessException();
+        
+        var refresh = await refreshTokenService.RotateAsync(input.RefreshToken);
 
-        if (!refresh.valid || refresh.newToken == null || refresh.userId == null)
+        if (!refresh.Valid || refresh.NewToken == null || refresh.UserId == null)
         {
             throw new UnauthorizedAccessException();
         }
 
-        var userRole = await userQueries.GetUserRole(refresh.userId);
+        var userRole = await userQueries.GetUserRole(refresh.UserId);
         
-        var accessToken = jwtService.GenerateAccessToken(refresh.userId, userRole?.RoleName!);
+        var accessToken = jwtService.GenerateAccessToken(refresh.UserId, userRole!.RoleName);
 
-        return new RefreshOutput(accessToken, refresh.newToken);
+        return new RefreshOutput(accessToken, refresh.NewToken);
     }
 }

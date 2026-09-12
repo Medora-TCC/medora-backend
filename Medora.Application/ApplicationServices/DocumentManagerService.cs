@@ -1,17 +1,21 @@
 ﻿using Medora.Application.Dtos.Storage;
+using Medora.Application.Interfaces.ApplicationServices.Storage;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Storage;
 using Medora.Domain.Models;
 
 namespace Medora.Application.ApplicationServices;
 
-public class DocumentManagerService(IUnitOfWork unitOfWork, IFileStorageService fileStorageService, IDocumentMetadataRepository documentMetadataRepository): IDocumentManagerService
+public class DocumentManagerService(
+    IUnitOfWork unitOfWork,
+    IFileStorageService fileStorageService,
+    IDocumentMetadataRepository documentMetadataRepository) : IDocumentManagerService
 {
     public async Task<string> UploadAndSaveMetadataAsync(UploadFileInput input, DocumentMetadata metadata)
     {
         await unitOfWork.BeginTransactionAsync();
-        string generatedFileId = String.Empty;
-        
+        var generatedFileId = string.Empty;
+
         try
         {
             await documentMetadataRepository.AddAsync(metadata);
@@ -26,13 +30,11 @@ public class DocumentManagerService(IUnitOfWork unitOfWork, IFileStorageService 
             return generatedFileId;
         }
         catch (Exception)
-        {   
+        {
             await unitOfWork.RollbackAsync();
-            
+
             if (!string.IsNullOrEmpty(generatedFileId))
-            {
-                await fileStorageService.DeleteFileAsync(input.BucketName, generatedFileId); 
-            }
+                await fileStorageService.DeleteFileAsync(input.BucketName, generatedFileId);
             throw;
         }
     }
