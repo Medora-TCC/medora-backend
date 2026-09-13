@@ -3,5 +3,6 @@
 public enum MfaAction
 {
     ChangePassword,
+    CreateBackupCodes,
     ResetPassword
 }

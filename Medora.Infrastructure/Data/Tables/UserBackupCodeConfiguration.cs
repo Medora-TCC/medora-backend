@@ -4,11 +4,11 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Medora.Infrastructure.Data.Tables;
 
-public class UserRecoveryCodeConfiguration : IEntityTypeConfiguration<UserBackupCodes>
+public class UserBackupCodeConfiguration : IEntityTypeConfiguration<UserBackupCodes>
 {
     public void Configure(EntityTypeBuilder<UserBackupCodes> builder)
     {
-        builder.ToTable("UserRecoveryCodes");
+        builder.ToTable("UserBackupCodes");
 
         builder.HasKey(urc => new { urc.UserId, urc.Code });
 

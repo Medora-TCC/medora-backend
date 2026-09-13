@@ -1,5 +1,4 @@
 ﻿using Medora.Application.Interfaces.Data.EF;
-using Medora.Application.UseCases.RecoveryCodes.Use;
 using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,19 +6,20 @@ namespace Medora.Infrastructure.Data.EF.Repositories;
 
 public class UserBackupCodeRepository(AppDbContext context, IUnitOfWork unitOfWork) : IUserBackupCodeRepository
 {
-    public Task Add(UserBackupCodes backupCodes)
+    public async Task AddRangeAsync(List<UserBackupCodes> backupCodes)
     {
-        throw new NotImplementedException();
+        await context.Set<UserBackupCodes>().AddRangeAsync(backupCodes);
+        await unitOfWork.CommitAsync();
     }
 
-    public async Task<bool> UseBackupCode(UseBackupCodeInput input)
+    public async Task<bool> UseBackupCode(string userId, string backupCode)
     {
         await context.Set<UserBackupCodes>()
-            .Where(rc => rc.UserId == Guid.Parse(input.UserId) && rc.Code == input.BackupCode)
+            .Where(rc => rc.UserId == Guid.Parse(userId) && rc.Code == backupCode)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(rc => rc.IsUsed, true)
                 .SetProperty(rc => rc.UpdatedAt, DateTime.UtcNow));
 
-        return true;
+        return await unitOfWork.CommitAsync();
     }
 }
