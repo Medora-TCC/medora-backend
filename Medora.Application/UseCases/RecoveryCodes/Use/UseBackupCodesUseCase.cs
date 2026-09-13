@@ -1,11 +1,15 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.Interfaces.Services.Security;
 
 namespace Medora.Application.UseCases.RecoveryCodes.Use;
 
 public class UseBackupCodesUseCase(
     IUserBackupCodeQueries userBackupCodeQueries,
-    IUserBackupCodeRepository userBackupCodeRepository
+    IUserQueries userQueries,
+    IUserBackupCodeRepository userBackupCodeRepository,
+    IJwtService jwtService,
+    IRefreshTokenService refreshTokenService
     )
 {
     public async Task<UseBackupCodeOutput> Use(UseBackupCodeInput input)
@@ -16,14 +20,16 @@ public class UseBackupCodesUseCase(
         var isUsed = await userBackupCodeQueries.IsBackupCodeUsed(input.UserId, input.BackupCode);
         
         // TODO: Criar Exception personalizada
-        if (isUsed is null)
-            throw new ArgumentException();
-
-        if (isUsed == true)
+        if (isUsed is null || isUsed == true)
             throw new ArgumentException();
 
         await userBackupCodeRepository.UseBackupCode(input);
         
-        throw new NotImplementedException();
+        var role = await userQueries.GetUserRole(input.UserId);
+        
+        var accessToken = jwtService.GenerateAccessToken(input.UserId, role!.RoleName);
+        var refreshToken = await refreshTokenService.CreateAsync(input.UserId);
+
+        return new UseBackupCodeOutput(accessToken, refreshToken);
     } 
 }
