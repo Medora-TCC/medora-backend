@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Medora.Api.Contracts.RecoveryCode;
+using Medora.Api.Contracts.BackupCode;
 using Medora.Application.UseCases.RecoveryCodes.Create;
 using Medora.Application.UseCases.RecoveryCodes.Use;
 using Microsoft.AspNetCore.Authorization;
@@ -12,9 +12,9 @@ namespace Medora.Api.Controllers;
 [Route("api/recovery-codes")]
 [EnableRateLimiting("Refresh")]
 [Authorize]
-public class RecoveryCodesController(
-    CreateRecoveryCodesUseCase createRecoveryCodesUseCase,
-    UseRecoveryCodesUseCase useRecoveryCodesUseCase
+public class BackupCodesController(
+    CreateBackupCodesUseCase createBackupCodesUseCase,
+    UseBackupCodesUseCase useBackupCodesUseCase
     ) : ControllerBase
 {
     // Endpoints:
@@ -28,11 +28,11 @@ public class RecoveryCodesController(
     }
 
     [HttpPost("use")]
-    public async Task<IActionResult> UseRecoveryCode([FromBody] UseRecoveryCodeRequest request)
+    public async Task<IActionResult> UseRecoveryCode([FromBody] UseBackupCodeRequest request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         
-        var output = await useRecoveryCodesUseCase.Use(new UseRecoveryCodeInput(request.RecoveryCode, userId));
+        var output = await useBackupCodesUseCase.Use(new UseBackupCodeInput(request.BackupCode, userId));
         
         return Ok(output);
     }

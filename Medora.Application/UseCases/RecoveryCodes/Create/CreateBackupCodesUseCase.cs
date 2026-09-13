@@ -2,7 +2,7 @@
 
 namespace Medora.Application.UseCases.RecoveryCodes.Create;
 
-public class CreateRecoveryCodesUseCase(
+public class CreateBackupCodesUseCase(
     IEncryptionService encryptionService
     )
 {

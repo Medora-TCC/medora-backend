@@ -5,17 +5,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Medora.Infrastructure.Data.EF.Repositories;
 
-public class UserRecoveryCodeRepository(AppDbContext context, IUnitOfWork unitOfWork) : IUserRecoveryCodeRepository
+public class UserBackupCodeRepository(AppDbContext context, IUnitOfWork unitOfWork) : IUserBackupCodeRepository
 {
-    public Task Add(UserRecoveryCode recoveryCode)
+    public Task Add(UserBackupCodes backupCodes)
     {
         throw new NotImplementedException();
     }
 
-    public async Task<bool> UseRecoveryCode(UseRecoveryCodeInput input)
+    public async Task<bool> UseBackupCode(UseBackupCodeInput input)
     {
-        await context.Set<UserRecoveryCode>()
-            .Where(rc => rc.UserId == Guid.Parse(input.UserId) && rc.Code == input.RecoveryCode)
+        await context.Set<UserBackupCodes>()
+            .Where(rc => rc.UserId == Guid.Parse(input.UserId) && rc.Code == input.BackupCode)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(rc => rc.IsUsed, true)
                 .SetProperty(rc => rc.UpdatedAt, DateTime.UtcNow));

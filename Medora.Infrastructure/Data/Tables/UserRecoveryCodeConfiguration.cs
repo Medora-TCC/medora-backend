@@ -1,15 +1,12 @@
 ﻿using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Infrastructure.Data.Tables;
 
-public class UserRecoveryCodeConfiguration : IEntityTypeConfiguration<UserRecoveryCode>
+public class UserRecoveryCodeConfiguration : IEntityTypeConfiguration<UserBackupCodes>
 {
-    public void Configure(EntityTypeBuilder<UserRecoveryCode> builder)
+    public void Configure(EntityTypeBuilder<UserBackupCodes> builder)
     {
         builder.ToTable("UserRecoveryCodes");
 
@@ -23,7 +20,7 @@ public class UserRecoveryCodeConfiguration : IEntityTypeConfiguration<UserRecove
 
         builder.HasOne(u => u.User)
             .WithOne()
-            .HasForeignKey<UserRecoveryCode>(urc => urc.UserId)
+            .HasForeignKey<UserBackupCodes>(urc => urc.UserId)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

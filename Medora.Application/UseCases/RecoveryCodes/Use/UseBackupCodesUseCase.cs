@@ -3,17 +3,17 @@ using Medora.Application.Interfaces.Data.EF;
 
 namespace Medora.Application.UseCases.RecoveryCodes.Use;
 
-public class UseRecoveryCodesUseCase(
-    IUserRecoveryCodeQueries userRecoveryCodeQueries,
-    IUserRecoveryCodeRepository userRecoveryCodeRepository
+public class UseBackupCodesUseCase(
+    IUserBackupCodeQueries userBackupCodeQueries,
+    IUserBackupCodeRepository userBackupCodeRepository
     )
 {
-    public async Task<UseRecoveryCodeOutput> Use(UseRecoveryCodeInput input)
+    public async Task<UseBackupCodeOutput> Use(UseBackupCodeInput input)
     {
         if(input.UserId == null) 
             throw new UnauthorizedAccessException();
         
-        var isUsed = await userRecoveryCodeQueries.IsRecoveryCodeUsed(input.UserId, input.RecoveryCode);
+        var isUsed = await userBackupCodeQueries.IsBackupCodeUsed(input.UserId, input.BackupCode);
         
         // TODO: Criar Exception personalizada
         if (isUsed is null)
@@ -22,7 +22,7 @@ public class UseRecoveryCodesUseCase(
         if (isUsed == true)
             throw new ArgumentException();
 
-        await userRecoveryCodeRepository.UseRecoveryCode(input);
+        await userBackupCodeRepository.UseBackupCode(input);
         
         throw new NotImplementedException();
     } 
