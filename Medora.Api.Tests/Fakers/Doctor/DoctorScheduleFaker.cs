@@ -6,12 +6,12 @@ namespace Medora.Api.Tests.Fakers.Doctor;
 
 public class DoctorScheduleFaker : Faker<DoctorSchedule>
 {
-    public Domain.Models.Doctor Doctor { get; }
+    public Medora.Domain.Models.Doctor Doctor { get; }
     private static readonly int[] SlotDurations = {15, 30 ,60};
     
     
 
-    public DoctorScheduleFaker(Domain.Models.Doctor doctor, DayOfWeek weekDay, AvailabilityType? type = null) : base ("pt_BR")
+    public DoctorScheduleFaker(Medora.Domain.Models.Doctor doctor, DayOfWeek weekDay, AvailabilityType? type = null) : base ("pt_BR")
     {
         Doctor = doctor;
         

@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using Medora.Api.Contracts.BackupCode;
 using Medora.Api.Extensions;
-using Medora.Application.UseCases.BackupCodes.Create;
-using Medora.Application.UseCases.BackupCodes.Use;
+using Medora.Application.UseCases.UserBackupCodes.Create;
+using Medora.Application.UseCases.UserBackupCodes.Use;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
