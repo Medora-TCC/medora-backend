@@ -5,7 +5,7 @@ using Person = Medora.Domain.Models.Person;
 
 namespace Medora.Api.Tests.Fakers.Doctor;
 
-public class DoctorFaker : Faker<Domain.Models.Doctor>
+public class DoctorFaker : Faker<Medora.Domain.Models.Doctor>
 {
 
     public DoctorFaker(Role doctorRole, Person? person = null) : base("pt_BR")

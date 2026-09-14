@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using Medora.Api.Contracts.Auth;
+using Medora.Api.Extensions;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
@@ -26,7 +27,9 @@ public class AuthController(
 
         var output = await loginUseCase.Login(new LoginInput(loginRequest.Email, loginRequest.Password, deviceId ?? loginRequest.DeviceId));
 
-        WriteRefreshTokenCookie(output.RefreshToken);
+        var expirationHours = config.GetValue<int>("Jwt:RefreshTokenExpirationHours");
+        
+        Response.WriteRefreshTokenCookie(output.RefreshToken, expirationHours);
 
         return Ok(output);
     }
@@ -40,8 +43,10 @@ public class AuthController(
 
         var output = await refreshUseCase.Refresh(new RefreshInput(token ?? request.RefreshToken));
         
-        DeleteRefreshTokenCookie();
-        WriteRefreshTokenCookie(output.RefreshToken);
+        var expirationHours = config.GetValue<int>("Jwt:RefreshTokenExpirationHours");
+        
+        Response.DeleteRefreshTokenCookie();
+        Response.WriteRefreshTokenCookie(output.RefreshToken, expirationHours);
 
         return Ok(output);
     }
@@ -54,39 +59,8 @@ public class AuthController(
 
         await logoutUseCase.Logout(new LogoutInput(userId));
 
-        DeleteRefreshTokenCookie();
+        Response.DeleteRefreshTokenCookie();
 
         return NoContent();
-    }
-    
-    // Função para registrar o refresh token nos cookies da response
-    private void WriteRefreshTokenCookie(string tokenId)
-    {
-        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Lax,
-            Expires = DateTimeOffset.UtcNow.AddHours(
-                config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
-        });
-    }
-
-    // Função para registrar o mfa token nos cookies da response
-    private void WriteMfaTokenCookie(string token)
-    {
-        Response.Cookies.Append("mfa-auth", token, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Lax,
-            Expires = DateTimeOffset.UtcNow.AddMinutes(15)
-        });
-    }
-
-    // Função para deletar o refresh token dos cookies da response
-    private void DeleteRefreshTokenCookie()
-    {
-        Response.Cookies.Delete("refresh-token");
     }
 }

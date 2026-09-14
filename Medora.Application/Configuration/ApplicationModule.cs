@@ -24,7 +24,7 @@ public static class ApplicationModule
             .FromAssemblies(applicationAssembly)
             .AddClasses(classes => classes.Where(type =>
                 type.Name.EndsWith("UseCase") || type.Name.EndsWith("Service") || type.Name.EndsWith("Helper")))
-            .AsSelf()
+            .AsSelfWithInterfaces()
             .WithScopedLifetime());
 
         services.AddAvailabilityCache(configuration);

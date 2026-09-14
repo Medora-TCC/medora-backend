@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Medora.Api.Contracts.Mfa;
+using Medora.Api.Extensions;
 using Medora.Application.UseCases.Mfa.ConfigureAuthenticator;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
 using Medora.Application.UseCases.Mfa.VerifyAuthenticator;
@@ -45,9 +46,11 @@ public class MfaController(
         var output = await verifyAuthMfaUseCase.Verify(new VerifyAuthMfaInput(request.Code, request.RememberDevice,
             userId, userAgent, ipAddress));
 
-        DeleteMfaIntermediateTokenCookie();
-        WriteTrustedDeviceCookie(output.TrustedDeviceToken);
-        WriteRefreshTokenCookie(output.RefreshToken);
+        var expirationHours = config.GetValue<int>("Jwt:RefreshTokenExpirationHours");
+        
+        Response.DeleteMfaIntermediateTokenCookie();
+        Response.WriteTrustedDeviceCookie(output.TrustedDeviceToken);
+        Response.WriteRefreshTokenCookie(output.RefreshToken, expirationHours);
 
         return Ok(output);
     }
@@ -81,37 +84,5 @@ public class MfaController(
             await verifyAuthenticatorUseCase.VerifyAuthenticator(new VerifyAuthenticatorInput(request.Code, userId));
 
         return Ok();
-    }
-
-    // Função para registrar o token de confiança do dispositivo nos cookies da response
-    private void WriteTrustedDeviceCookie(string? token)
-    {
-        if (token is null)
-            return;
-
-        Response.Cookies.Append("trusted-device-id", token, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Lax
-        });
-    }
-
-    // Função para registrar o refresh token nos cookies da response
-    private void WriteRefreshTokenCookie(string tokenId)
-    {
-        Response.Cookies.Append("refresh-token", tokenId, new CookieOptions
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Lax,
-            Expires = DateTimeOffset.UtcNow.AddHours(
-                config.GetValue<int>("Jwt:RefreshTokenExpirationHours"))
-        });
-    }
-
-    private void DeleteMfaIntermediateTokenCookie()
-    {
-        Response.Cookies.Delete("mfa-auth");
     }
 }
