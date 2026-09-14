@@ -1,18 +1,14 @@
-using Medora.Application.Exceptions;
+﻿using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Interfaces;
 using Medora.Domain.Models;
-using Medora.Infrastructure.Data.Tables;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Npgsql;
 
 namespace Medora.Infrastructure.Data.EF;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    private IDbContextTransaction? _currentTransaction;
-
     public DbSet<Address> Addresses { get; set; }
 
     public DbSet<Appointment> Appointments { get; set; }
@@ -61,76 +57,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<UserConsent> UserConsents { get; set; }
 
-    public DbSet<UserRecoveryCode> UserRecoveryCodes { get; set; }
+    public DbSet<UserBackupCodes> UserRecoveryCodes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-    }
-
-    void IUnitOfWork.Attach<TEntity>(TEntity entity) => Attach(entity);
-
-    public async Task BeginTransactionAsync(CancellationToken cancellationToken = default)
-    {
-        if (_currentTransaction != null)
-        {
-            throw new InvalidOperationException("Uma transação já está em andamento.");
-        }
-
-        _currentTransaction = await Database.BeginTransactionAsync(cancellationToken);
-    }
-    
-    public async Task<bool> CommitAsync()
-    {
-        bool success;
-
-        try
-        {
-            success = await SaveChangesAsync() > 0;
-        }
-        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-               {
-                   SqlState: PostgresErrorCodes.UniqueViolation,
-                   ConstraintName: AppointmentConfiguration.UniqueActiveSlotIndex
-               })
-        {
-            throw new ConflictException("Esse horário acabou de ser preenchido. Escolha outro.");
-        }
-
-        if (_currentTransaction != null)
-        {
-            try
-            {
-                await _currentTransaction.CommitAsync();
-            }
-            finally
-            {
-                await _currentTransaction.DisposeAsync();
-                _currentTransaction = null;
-            }
-        }
-
-        return success;
-    }
-
-    public async Task RollbackAsync(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            if (_currentTransaction != null)
-            {
-                await _currentTransaction.RollbackAsync(cancellationToken);
-            }
-        }
-        finally
-        {
-            if (_currentTransaction != null)
-            {
-                await _currentTransaction.DisposeAsync();
-                _currentTransaction = null;
-            }
-        }
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

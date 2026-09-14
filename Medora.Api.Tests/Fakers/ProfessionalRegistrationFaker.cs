@@ -6,7 +6,7 @@ namespace Medora.Api.Tests.Fakers;
 
 public class ProfessionalRegistrationFaker : Faker<ProfessionalRegistration>
 {
-    public ProfessionalRegistrationFaker(Domain.Models.Doctor doctor) : base ("pt_BR")
+    public ProfessionalRegistrationFaker(Medora.Domain.Models.Doctor doctor) : base ("pt_BR")
     {
 
         RuleFor(pr => pr.Doctor, f => doctor);

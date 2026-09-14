@@ -1,0 +1,55 @@
+﻿using Medora.Application.Interfaces.Data;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Services.Security;
+
+namespace Medora.Application.UseCases.Mfa.VerifyAuthMfa;
+
+public class VerifyAuthMfaUseCase(
+    ITrustedDeviceService trustedDeviceService,
+    IOtpService otpService,
+    IRedisService redisService,
+    IEncryptionService encryptionService,
+    IUserQueries userQueries,
+    IJwtService jwtService,
+    IRefreshTokenService refreshTokenService)
+
+{
+    public async Task<VerifyAuthMfaOutput> Verify(VerifyAuthMfaInput input)
+    {
+        if(input.UserId == null) 
+            throw new UnauthorizedAccessException();
+        
+        var useAuthenticationApp =
+            await userQueries.VerifyAuthenticationApp(input.UserId) ?? throw new UnauthorizedAccessException();
+
+        if (useAuthenticationApp)
+        {
+
+            var userSecretKey = await userQueries.GetUserTotpSecretKey(input.UserId) ??
+                                throw new UnauthorizedAccessException();
+            
+            var decryptedSecret = encryptionService.Decrypt(userSecretKey);
+
+            if (!otpService.VerifyMfaCode(decryptedSecret, input.Code)) throw new UnauthorizedAccessException();
+        }
+        else
+        {
+            var code = await redisService.GetAsync($"mfa:{input.UserId}") ?? throw new UnauthorizedAccessException();
+
+            if (code != input.Code) throw new UnauthorizedAccessException();
+
+            await redisService.KeyDeleteAsync($"mfa:{input.UserId}");
+        }
+
+        var deviceId = string.Empty;
+
+        if (input.RememberDevice) deviceId = await trustedDeviceService.TrustDeviceAsync(input.UserId, input.UserAgent, input.IpAddress);
+
+        var role = await userQueries.GetUserRole(input.UserId);
+        
+        var accessToken = jwtService.GenerateAccessToken(input.UserId, role!.RoleName);
+        var refreshToken = await refreshTokenService.CreateAsync(input.UserId);
+
+        return new VerifyAuthMfaOutput(accessToken, refreshToken, deviceId != string.Empty ? deviceId : null);
+    }
+}

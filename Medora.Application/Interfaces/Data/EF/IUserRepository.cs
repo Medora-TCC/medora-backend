@@ -8,4 +8,5 @@ namespace Medora.Application.Interfaces.Data.EF;
 public interface IUserRepository
 {
     Task Register(User user);
+    Task UpdateTotpSecret(Guid userId, string newSecret, CancellationToken cancellationToken = default);
 }

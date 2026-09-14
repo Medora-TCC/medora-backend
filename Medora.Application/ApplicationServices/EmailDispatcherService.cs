@@ -1,14 +1,15 @@
 using System.Security.Cryptography;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Messages;
 using Medora.Domain.Enums;
 
-namespace Medora.Application.Helpers;
+namespace Medora.Application.ApplicationServices;
 
-public class SendVerificationEmailHelper(IRedisService redisService, IMessageBus messageBus)
+public class EmailDispatcherService(IRedisService redisService, IMessageBus messageBus) : IEmailDispatcherService
 {
-    public async Task SendAsync(string userId, string email, string type)
+    public async Task SendVerificationEmailAsync(string userId, string email, string type)
     {
         var secureNumber = RandomNumberGenerator.GetInt32(0, 999999);
         
