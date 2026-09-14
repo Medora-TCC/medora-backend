@@ -1,8 +1,8 @@
 using Medora.Application.DTOs.Payments;
-using Medora.Application.Interfaces;
+using Medora.Application.Interfaces.ExternalApis;
 using Medora.Domain.Enums;
 
-namespace Medora.Infrastructure.External.Payments;
+namespace Medora.Infrastructure.ExternalApis.Payments;
 
 /// <summary>
 /// In-memory fake payment gateway used for development and testing.

@@ -1,6 +1,6 @@
-using Medora.Application.Interfaces;
+using Medora.Application.Interfaces.ExternalApis;
 using Medora.Domain.Enums;
-using Medora.Infrastructure.External.Payments;
+using Medora.Infrastructure.ExternalApis.Payments;
 
 namespace Medora.Api.Tests.External.Payments;
 

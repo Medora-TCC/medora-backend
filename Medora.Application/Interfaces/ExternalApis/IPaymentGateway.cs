@@ -1,6 +1,6 @@
 using Medora.Application.DTOs.Payments;
 
-namespace Medora.Application.Interfaces;
+namespace Medora.Application.Interfaces.ExternalApis;
 
 /// <summary>
 /// Defines operations for authorizing, capturing, cancelling and refunding payments.

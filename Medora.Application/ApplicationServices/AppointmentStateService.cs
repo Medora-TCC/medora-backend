@@ -1,9 +1,10 @@
+using Medora.Application.Interfaces.Services;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 
-namespace Medora.Application.Services;
+namespace Medora.Application.ApplicationServices;
 
-public sealed class AppointmentStateService
+public sealed class AppointmentStateService : IAppointmentStateService
 {
     /// <summary>
     /// Moves an online appointment from Scheduled to AwaitingPayment.

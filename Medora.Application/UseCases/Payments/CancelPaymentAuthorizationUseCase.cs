@@ -1,7 +1,7 @@
-using Medora.Application.Interfaces;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
-using Medora.Application.Services;
+using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.Interfaces.Services;
 using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.Payments;
@@ -9,7 +9,7 @@ namespace Medora.Application.UseCases.Payments;
 public sealed class CancelPaymentAuthorizationUseCase(
     IPaymentGateway gateway,
     IUnitOfWork unitOfWork,
-    AppointmentStateService stateService,
+    IAppointmentStateService stateService,
     IAppointmentRepository appointmentRepository)
 {
     /// <summary>
