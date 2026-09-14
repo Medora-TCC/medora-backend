@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Medora.Domain.Models;
 
-public class UserRecoveryCode : IAuditable
+public class UserBackupCodes : IAuditable
 {
     public Guid UserId { get; set; }
     public User User { get; set; } = null!;

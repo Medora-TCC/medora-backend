@@ -25,7 +25,7 @@ public class MfaStepUpService(
         return $"{action}:{rawToken}";
     }
 
-    public async Task<bool> VerifyMfaStepUpTokenAsync(string userId, string token)
+    public async Task<bool> VerifyMfaStepUpTokenAsync(string userId, string token, MfaAction action)
     {
         if (string.IsNullOrWhiteSpace(token))
             throw new MfaIncorrectTokenException();
@@ -34,11 +34,14 @@ public class MfaStepUpService(
         if (info.Length != 2)
             throw new MfaIncorrectTokenException();
         
-        var action = info[0];
+        var requestAction = info[0];
+        
         var rawToken = info[1];
+        if(requestAction != action.ToString())
+            throw new MfaIncorrectTokenException();
         
         var tokenHash = hashService.HashString(rawToken);
-        var key = Key(userId, action, tokenHash);
+        var key = Key(userId, requestAction, tokenHash);
         
         var wasDeleted = await redisService.KeyDeleteAsync(key);
         
