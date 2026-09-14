@@ -19,7 +19,7 @@ public static class InfrastructureModule
 {
     public static void AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<IPaymentGateway>(_ => new FakePaymentGateway(
+        services.AddSingleton<IPaymentGateway>(_ => new FakePaymentGateway(
             configuration["PaymentGateway:Scenario"] ?? "success"));
 
         services.AddContext(configuration);
