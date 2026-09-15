@@ -84,7 +84,7 @@ public class AppointmentFlowTests : IAsyncLifetime
             new AppointmentQueries(Factory),
             new AppointmentRepository(context),
             new RecordingMessageBus(_published),
-            context,
+            new UnitOfWork(context),
             Cache);
 
     private ChangeAppointmentStatusUseCase Transitions(AppDbContext context) =>
@@ -92,7 +92,7 @@ public class AppointmentFlowTests : IAsyncLifetime
             new AppointmentAccessHelper(new PatientQueries(Factory), new DoctorQueries(Factory), new AppointmentRepository(context)),
             new AppointmentQueries(Factory),
             new RecordingMessageBus(_published),
-            context,
+            new UnitOfWork(context),
             Cache);
 
     private static GetPatientAppointmentsUseCase Listing() =>
