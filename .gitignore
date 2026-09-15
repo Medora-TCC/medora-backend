@@ -480,3 +480,21 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Spike de assinatura digital: chaves privadas e artefatos descartaveis
+tools/spike/tmp/
+tools/spike/xmp/bin/
+tools/spike/xmp/obj/
+tools/pki/out/
+
+# Roteiro de fumaca da assinatura digital: o codigo secreto do paciente e o
+# estado da execucao. O driver escreve em SMOKE_OUT_DIR (padrao /tmp/medora-smoke),
+# fora do repo -- estas linhas sao cinto e suspensorio para o dia em que alguem
+# apontar SMOKE_OUT_DIR para dentro da arvore de trabalho.
+smoke-secret.txt
+smoke-state.env
+
+# A regra `Backup*/` do template do Visual Studio casa com Contracts/BackupCode/,
+# o diretorio dos contratos dos backup codes. Foi por isso que eles nunca entraram
+# no repositorio e o main passou a nao compilar.
+!Medora.Api/Contracts/BackupCode/

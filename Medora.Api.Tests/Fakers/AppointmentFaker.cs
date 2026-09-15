@@ -14,30 +14,24 @@ public class AppointmentFaker : Faker<Appointment>
         Doctor = doctor;
         Patient = patient;
 
+        CustomInstantiator(f =>
+        {
+            var start = new DateTimeOffset(f.Date.Soon(30).ToUniversalTime());
+
+            var appointmentType = type ?? f.PickRandom(AvailabilityType.InPerson, AvailabilityType.Online);
+
+            return Appointment.Schedule(
+                patientId: patient.Id,
+                doctorId: doctor.Id,
+                startDateTime: start,
+                endDateTime: start.AddMinutes(30),
+                type: appointmentType,
+                timeZoneId: DoctorSchedule.DefaultTimeZoneId);
+        });
+
         RuleFor(a => a.Doctor, f => Doctor);
-        RuleFor(a => a.DoctorId, (f, a) => a.Doctor.Id);
         RuleFor(a => a.Patient, f => Patient);
-        RuleFor(a => a.PatientId, (f, a) => a.Patient.Id);
         RuleFor(a => a.CreatedAt, f => DateTime.UtcNow);
         RuleFor(a => a.UpdatedAt, f => DateTime.UtcNow);
-
-        FinishWith((f, a) =>
-        {
-            var start = f.Date.Soon(30).ToUniversalTime();
-            var end = start.AddMinutes(30);
-            var appointmentType = type ?? f.PickRandom<AvailabilityType>();
-
-            // se o tipo for presencial, a validação de domínio exige endereço não vazio
-            var locationAddress = appointmentType == AvailabilityType.InPerson
-                ? f.Address.FullAddress()
-                : string.Empty;
-
-            a.SetAppointmentDetails(
-                startDateTime: new DateTimeOffset(start),
-                endDateTime: new DateTimeOffset(end),
-                status: AppointmentStatus.Scheduled,
-                type: appointmentType,
-                locationAddress: locationAddress);
-        });
     }
 }
