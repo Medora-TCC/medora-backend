@@ -11,32 +11,28 @@ public class PrescriptionConfiguration : IEntityTypeConfiguration<Prescription>
 {
     public void Configure(EntityTypeBuilder<Prescription> builder)
     {
+        builder.ToTable("Prescriptions");
+
         builder.HasKey(p => p.Id);
-        
+
         builder.Property(p => p.Id)
             .UseIdentityColumn();
 
         builder.HasIndex(p => p.PatientId);
-        builder.HasIndex(p => p.DocumentHash)
+
+        builder.HasIndex(p => p.PublicId)
             .IsUnique();
 
+        builder.Property(p => p.PublicId)
+            .IsRequired();
 
         builder.Property(p => p.ContentText)
             .IsRequired()
             .HasColumnType("text");
 
-        builder.Property(p => p.PdfFilePath)
+        builder.Property(p => p.SecretCode)
             .IsRequired()
-            .HasMaxLength(500);
-
-        builder.Property(p => p.DocumentHash)
-            .IsRequired()
-            .HasMaxLength(500);
-
-        builder.Property(p => p.SignatureType)
-            .IsRequired()
-            .HasConversion<string>()
-            .HasMaxLength(50);
+            .HasMaxLength(64);
 
         builder.HasOne(p => p.MedicalRecord)
             .WithMany()
