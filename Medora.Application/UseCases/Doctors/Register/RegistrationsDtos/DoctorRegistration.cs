@@ -14,7 +14,7 @@ public record DoctorRegistration
     public required string FullName { get; init; }
     public required string Nationality { get; init; }
 
-    public required DateTime BirthDate { get; init; }
+    public required DateOnly BirthDate { get; init; }
     public required Sex Sex { get; init; }
     public required Race Race { get; init; }
     public required string Phone { get; init; }
