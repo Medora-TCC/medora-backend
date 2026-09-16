@@ -1,5 +1,6 @@
 ﻿using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Medora.Api.Controllers;
@@ -12,6 +13,7 @@ public class DoctorController(
 {
 
     [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
+    [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> RegisterDoctor([FromBody] DoctorRegistration dto)
     {
