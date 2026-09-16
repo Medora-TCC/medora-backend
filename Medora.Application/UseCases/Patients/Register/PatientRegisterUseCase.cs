@@ -1,4 +1,5 @@
-﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+﻿using Medora.Application.Helpers;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Application.UseCases.Patients.Register.Dtos;
@@ -19,7 +20,8 @@ public class PatientRegisterUseCase(
     IRoleQueries roleQueries,
     IPatientRepository patientsRepository,
     ILegalGuardianRepository legalGuardianRepository,
-    IUnitOfWork unit
+    IUnitOfWork unit,
+    SendVerificationEmailHelper SendEmail
     )
 {
 
@@ -70,7 +72,7 @@ public class PatientRegisterUseCase(
             if (dto.Cpf is null)
                 throw new ArgumentException("cpf nao pode ser vazio, se voce for um brasileiro");
 
-            if (!validateCpf(dto.Cpf))
+            if (!ValidateCpf(dto.Cpf))
                 throw new ArgumentException("Cpf invalido, por favor coloque um cpf valido");
 
             if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf))
@@ -96,7 +98,7 @@ public class PatientRegisterUseCase(
 
             if (dto.Cpf is not null)
             {
-                if (!validateCpf(dto.Cpf))
+                if (!ValidateCpf(dto.Cpf))
                     throw new ArgumentException("Cpf invalido, por favor coloque um cpf valido");
 
                 if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf))
@@ -145,6 +147,8 @@ public class PatientRegisterUseCase(
         await patientsRepository.Register(patient);
         await unit.CommitAsync();
 
+        await SendEmail.SendAsync(user.Id.ToString(), dto.Email, "email_verification");
+
         return new PatientReturn
         {
             FullName = dto.FullName,
@@ -155,7 +159,7 @@ public class PatientRegisterUseCase(
         };
     }
 
-    private bool validateCpf(string cpf)
+    private bool ValidateCpf(string cpf)
     {
         if (string.IsNullOrWhiteSpace(cpf))
             return false;
