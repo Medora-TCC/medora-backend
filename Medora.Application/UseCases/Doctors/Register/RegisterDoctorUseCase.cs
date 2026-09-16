@@ -1,9 +1,11 @@
 ﻿using FluentValidation;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Services.Security;
+using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
@@ -23,7 +25,8 @@ public class RegisterDoctorUseCase(
     IValidator<DoctorRegistration> validator,
     IUnitOfWork unit,
     IProfessionalRegistrationQueries professionalRegistrationQueries,
-    IPersonQueries personQueries)
+    IPersonQueries personQueries,
+    SendVerificationEmailHelper SendEmail)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -63,12 +66,10 @@ public class RegisterDoctorUseCase(
         unit.Attach(doctorRole);
         user.SetRole(doctorRole);
 
-        var birth = DateOnly.FromDateTime(dto.BirthDate);
-
         var person = new Person
         {
             FullName = dto.FullName,
-            BirthDate = DateOnly.FromDateTime(dto.BirthDate),
+            BirthDate = dto.BirthDate,
             Sex = dto.Sex,
             Race = dto.Race,
             Phone = dto.Phone,
@@ -177,8 +178,9 @@ public class RegisterDoctorUseCase(
         }
 
         await unit.CommitAsync();
-
-        return new ResponseDoctor(user.Id, dto.FullName, dto.Email, rqesResponse, crmsResponses, doctor.Status);
+        
+        await SendEmail.SendAsync(user.Id.ToString(), dto.Email, "email_verification");
+        return new ResponseDoctor(user.Id, doctor.Status);
         
     }
 }
