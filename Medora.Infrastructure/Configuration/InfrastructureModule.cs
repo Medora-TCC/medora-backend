@@ -42,7 +42,9 @@ public static class InfrastructureModule
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(pgMasterConnectionString,
-                b => b.MigrationsAssembly("Medora.Infrastructure")));
+                b => b
+                    .UseNetTopologySuite()
+                    .MigrationsAssembly("Medora.Infrastructure")));
         
         services.AddScoped<IUnitOfWork, UnitOfWork>();
     }
