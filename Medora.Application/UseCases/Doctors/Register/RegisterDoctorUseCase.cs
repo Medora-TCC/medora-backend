@@ -81,10 +81,14 @@ public class RegisterDoctorUseCase(
             if (dto.Cpf is null)
                 throw new ArgumentException("cpf nao pode ser vazio, se voce for um brasileiro");
 
+            if (!ValidateCpf(dto.Cpf))
+                throw new ArgumentException("Cpf invalido, por favor coloque um cpf valido");
+
             if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf))
                 throw new ArgumentException("cpf ja cadastrado, por favor utilize a sua conta");
 
             person.SetIdentity(dto.Cpf, dto.Nationality, null);
+
         }
         else
         {
@@ -101,8 +105,17 @@ public class RegisterDoctorUseCase(
                 dto.Foreigner.PassportExpirationDate
                 );
 
+            if (dto.Cpf is not null)
+            {
+                if (!ValidateCpf(dto.Cpf))
+                    throw new ArgumentException("Cpf invalido, por favor coloque um cpf valido");
+
+                if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf))
+                    throw new ArgumentException("cpf ja cadastrado, por favor utilize a sua conta");
+            }
+
             person.SetIdentity(dto.Cpf, dto.Nationality, foreigner);
-            
+
         }
 
         var doctor = new Doctor
@@ -182,5 +195,41 @@ public class RegisterDoctorUseCase(
         await SendEmail.SendAsync(user.Id.ToString(), dto.Email, "email_verification");
         return new ResponseDoctor(user.Id, doctor.Status);
         
+    }
+
+    private bool ValidateCpf(string cpf)
+    {
+        if (string.IsNullOrWhiteSpace(cpf))
+            return false;
+
+        var cleanedCpf = new string(cpf.Where(char.IsDigit).ToArray());
+
+        if (cleanedCpf.Length != 11)
+            return false;
+
+        if (cleanedCpf.Distinct().Count() == 1)
+            return false;
+
+        int[] multiplier1 = new int[9] { 10, 9, 8, 7, 6, 5, 4, 3, 2 };
+        var tempCpf = cleanedCpf[..9];
+        var sum = 0;
+
+        for (var i = 0; i < 9; i++)
+            sum += (tempCpf[i] - '0') * multiplier1[i];
+
+        var remainder = sum % 11;
+        var digit1 = remainder < 2 ? 0 : 11 - remainder;
+
+        int[] multiplier2 = new int[10] { 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 };
+        tempCpf += digit1;
+        sum = 0;
+
+        for (var i = 0; i < 10; i++)
+            sum += (tempCpf[i] - '0') * multiplier2[i];
+
+        remainder = sum % 11;
+        var digit2 = remainder < 2 ? 0 : 11 - remainder;
+
+        return cleanedCpf.EndsWith($"{digit1}{digit2}");
     }
 }
