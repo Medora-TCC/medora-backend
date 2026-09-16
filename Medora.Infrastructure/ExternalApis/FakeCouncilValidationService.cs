@@ -17,7 +17,7 @@ public class FakeCouncilValidationService : ICouncilValidationService
         if (string.IsNullOrEmpty(inscription) || string.IsNullOrEmpty(name) || string.IsNullOrEmpty(uf))
             throw new ArgumentException("Inscrição, nome e UF são obrigatórios para validação.");
 
-        if (inscription != "12345")
+        if (inscription != "12345678")
             return null;
 
         var multipleRqesJson = @"
@@ -26,15 +26,15 @@ public class FakeCouncilValidationService : ICouncilValidationService
                   ""data"": [
                     {
                       ""nome"": ""Teste"",
-                      ""inscricao"": ""12345"",
+                      ""inscricao"": ""12345678"",
                       ""inscricao_tipo"": ""Principal"",
                       ""primeira_inscricao_uf_data"": ""SP"",
-                      ""outras_inscricoes"": ""PR - 54321; SC - 98765"",
+                      ""outras_inscricoes"": ""PR - 54320; SC - 187650"",
                       ""situacao"": ""Regular"",
                       ""especialidade_lista"": [
-                        ""CARDIOLOGIA - RQE Nº: 8888"",
-                        ""CLÍNICA MÉDICA - RQE Nº: 9999"",
-                        ""MEDICINA INTENSIVA - RQE Nº: 7777""
+                        ""CARDIOLOGIA - RQE Nº: 88889"",
+                        ""CLÍNICA MÉDICA - RQE Nº: 99999"",
+                        ""MEDICINA INTENSIVA - RQE Nº: 77779""
                       ]
                     }
                   ]
