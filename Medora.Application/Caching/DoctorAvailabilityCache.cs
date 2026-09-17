@@ -12,7 +12,7 @@ public sealed class DoctorAvailabilityCache(IRedisService redis, TimeProvider ti
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private sealed record CachedSlot(string Time, string Type);
+    private sealed record CachedSlot(string Time, string Type, string? Start, string? End, string? TimeZoneId);
 
     public int WindowDays => options.WindowDays;
 
@@ -64,7 +64,10 @@ public sealed class DoctorAvailabilityCache(IRedisService redis, TimeProvider ti
             pair => JsonSerializer.Serialize(
                 pair.Value.Select(slot => new CachedSlot(
                     slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture),
-                    slot.Type.ToString())),
+                    slot.Type.ToString(),
+                    slot.StartDateTime.ToString("O", CultureInfo.InvariantCulture),
+                    slot.EndDateTime.ToString("O", CultureInfo.InvariantCulture),
+                    slot.TimeZoneId)),
                 JsonOptions));
 
         return redis.SetManyAsync(payload, options.Ttl);
@@ -82,6 +85,14 @@ public sealed class DoctorAvailabilityCache(IRedisService redis, TimeProvider ti
             .ToList();
 
         return redis.KeyDeleteAsync(keys);
+    }
+
+    private static bool TryParseUtc(string? raw, out DateTime value)
+    {
+        value = default;
+
+        return raw is not null
+               && DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out value);
     }
 
     private static List<AvailableSlotQuery>? Deserialize(DateOnly day, string? raw)
@@ -108,10 +119,13 @@ public sealed class DoctorAvailabilityCache(IRedisService redis, TimeProvider ti
         foreach (var slot in cached)
         {
             if (!TimeOnly.TryParseExact(slot.Time, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time)
-                || !Enum.TryParse<AvailabilityType>(slot.Type, out var type))
+                || !Enum.TryParse<AvailabilityType>(slot.Type, out var type)
+                || slot.TimeZoneId is null
+                || !TryParseUtc(slot.Start, out var start)
+                || !TryParseUtc(slot.End, out var end))
                 return null;
 
-            slots.Add(new AvailableSlotQuery(day, time, type));
+            slots.Add(new AvailableSlotQuery(day, time, type, start, end, slot.TimeZoneId));
         }
 
         return slots;

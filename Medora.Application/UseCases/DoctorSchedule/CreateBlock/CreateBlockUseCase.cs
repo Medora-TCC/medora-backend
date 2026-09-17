@@ -93,8 +93,7 @@ public class CreateBlockUseCase(
                     ["recipient_name"] = name,
                     ["appointment_datetime"] = when,
                     ["doctor_name"] = appointment.DoctorName,
-                    ["patient_name"] = appointment.PatientName,
-                    ["support_email"] = "contatomedora@gmail.com.br"
+                    ["patient_name"] = appointment.PatientName
                 }));
         }
     }

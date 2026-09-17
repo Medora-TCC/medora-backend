@@ -1,47 +1,48 @@
-﻿using Medora.Application.Interfaces.Data;
+using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.ApplicationServices.Security;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
 
 namespace Medora.Application.UseCases.Mfa.VerifyMfa;
 
 public class VerifyMfaUseCase(
-    ITrustedDeviceService trustedDeviceService,
     IOtpService otpService,
+    IEncryptionService encryptionService,
+    IMfaStepUpService mfaStepUpService,
     IRedisService redisService,
-    IUserQueries userQueries,
-    IJwtService jwtService,
-    IRefreshTokenService refreshTokenService)
-
+    IUserQueries userQueries
+)
 {
-    public async Task<VerifyMfaOutput> Verify(VerifyMfaInput input, string userId, string userAgent, string? ipAddress)
+    public async Task<VerifyMfaOutput> Verify(VerifyMfaInput input)
     {
+        if(input.UserId == null) 
+            throw new UnauthorizedAccessException();
+        
         var useAuthenticationApp =
-            await userQueries.VerifyAuthenticationApp(userId) ?? throw new UnauthorizedAccessException();
+            await userQueries.VerifyAuthenticationApp(input.UserId) ?? throw new UnauthorizedAccessException();
 
         if (useAuthenticationApp)
         {
 
-            var userSecretKey = await userQueries.GetUserTotpSecretKey(userId) ??
+            var userSecretKey = await userQueries.GetUserTotpSecretKey(input.UserId) ??
                                 throw new UnauthorizedAccessException();
+            
+            var decryptedSecret = encryptionService.Decrypt(userSecretKey);
 
-            if (!otpService.VerifyMfaCode(userSecretKey, input.Code)) throw new UnauthorizedAccessException();
+            if (!otpService.VerifyMfaCode(decryptedSecret, input.Code)) throw new MfaValidationFailureException();
         }
         else
         {
-            var code = await redisService.GetAsync($"mfa:{userId}") ?? throw new UnauthorizedAccessException();
+            var code = await redisService.GetAsync($"mfa:{input.UserId}") ?? throw new MfaValidationFailureException();
 
-            if (code != input.Code) throw new UnauthorizedAccessException();
+            if (code != input.Code) throw new MfaValidationFailureException();
 
-            await redisService.KeyDeleteAsync($"mfa:{userId}");
+            await redisService.KeyDeleteAsync($"mfa:{input.UserId}");
         }
+        
+        var token = await mfaStepUpService.GenerateMfaStepUpTokenAsync(input.UserId, input.Action);
 
-        var deviceId = string.Empty;
-
-        if (input.RememberDevice) deviceId = await trustedDeviceService.TrustDeviceAsync(userId, userAgent, ipAddress);
-
-        var accessToken = jwtService.GenerateAccessToken(userId);
-        var refreshToken = await refreshTokenService.CreateAsync(userId);
-
-        return new VerifyMfaOutput(accessToken, refreshToken, deviceId != string.Empty ? deviceId : null);
+        return new VerifyMfaOutput(true, token);
     }
 }

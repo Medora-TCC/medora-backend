@@ -53,7 +53,8 @@ public static class InfrastructureModule
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(pgMasterConnectionString,
                 b => b.MigrationsAssembly("Medora.Infrastructure")));
-        services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<AppDbContext>());
+        
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
     }
 
     private static void AddDapper(this IServiceCollection services, IConfiguration configuration)

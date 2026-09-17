@@ -1,12 +1,16 @@
-using Medora.Application.Helpers;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Services.Communication;
 
 namespace Medora.Application.UseCases.Mfa.InitiateMfa;
 
-public class InitiateMfaUseCase(IUserQueries userQueries, SendVerificationEmailHelper verificationEmailHelper)
+public class InitiateMfaUseCase(IUserQueries userQueries, IEmailDispatcherService emailDispatcherService)
 {
-    public async Task<OutputInitiateMfa> InitiateMfa(string userId, string email)
+    public async Task<OutputInitiateMfa> InitiateMfa(string? userId)
     {
+        if (userId == null)
+            throw new UnauthorizedAccessException();
+        
         var useAuthenticationApp =
             await userQueries.VerifyAuthenticationApp(userId) ?? throw new UnauthorizedAccessException();
 
@@ -15,7 +19,9 @@ public class InitiateMfaUseCase(IUserQueries userQueries, SendVerificationEmailH
             return new OutputInitiateMfa(true, null);
         }
         
-        await verificationEmailHelper.SendAsync(userId, email, "mfa");
+        var email = await userQueries.GetUserEmail(userId);
+        
+        await emailDispatcherService.SendVerificationEmailAsync(userId, email!, "mfa");
 
         return new OutputInitiateMfa(false, email);
     }

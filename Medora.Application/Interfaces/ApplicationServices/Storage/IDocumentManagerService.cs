@@ -1,7 +1,7 @@
 ﻿using Medora.Application.Dtos.Storage;
 using Medora.Domain.Models;
 
-namespace Medora.Application.Interfaces.Services.Storage;
+namespace Medora.Application.Interfaces.ApplicationServices.Storage;
 
 public interface IDocumentManagerService
 {
