@@ -1,5 +1,6 @@
 ﻿using FluentValidation;
 using Medora.Application.Helpers;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
@@ -26,7 +27,7 @@ public class RegisterDoctorUseCase(
     IUnitOfWork unit,
     IProfessionalRegistrationQueries professionalRegistrationQueries,
     IPersonQueries personQueries,
-    SendVerificationEmailHelper SendEmail)
+    IEmailDispatcherService SendEmail)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -192,7 +193,7 @@ public class RegisterDoctorUseCase(
 
         await unit.CommitAsync();
         
-        await SendEmail.SendAsync(user.Id.ToString(), dto.Email, "email_verification");
+        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, "email_verification");
         return new ResponseDoctor(user.Id, doctor.Status);
         
     }

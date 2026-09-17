@@ -1,4 +1,5 @@
 ﻿using Medora.Application.Helpers;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Security;
@@ -21,7 +22,7 @@ public class PatientRegisterUseCase(
     IPatientRepository patientsRepository,
     ILegalGuardianRepository legalGuardianRepository,
     IUnitOfWork unit,
-    SendVerificationEmailHelper SendEmail
+    IEmailDispatcherService SendEmail
     )
 {
 
@@ -147,7 +148,7 @@ public class PatientRegisterUseCase(
         await patientsRepository.Register(patient);
         await unit.CommitAsync();
 
-        await SendEmail.SendAsync(user.Id.ToString(), dto.Email, "email_verification");
+        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, "email_verification");
 
         return new PatientReturn
         {
