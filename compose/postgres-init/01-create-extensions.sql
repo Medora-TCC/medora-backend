@@ -1,0 +1,2 @@
+\c medora
+CREATE EXTENSION IF NOT EXISTS postgis;
