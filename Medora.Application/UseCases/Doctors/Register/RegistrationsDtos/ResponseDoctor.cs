@@ -7,8 +7,4 @@ namespace Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 
 public record ResponseDoctor(
     Guid Id,
-    string FullName,
-    string Email,
-    List<RqeResponse> Rqe,
-    List<CrmsResponse> Crm,
-    DoctorStatus Status);
+    DoctorStatus doctorStatus);

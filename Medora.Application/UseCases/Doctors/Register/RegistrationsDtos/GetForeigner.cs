@@ -8,7 +8,7 @@ public record GetForeigner
 {
     public required string BirthCountry { get; init; }
 
-    public DateOnly NaturalizationDate { get; init; }
+    public DateOnly? NaturalizationDate { get; init; }
 
     public required string PassportNumber { get; init; }
 

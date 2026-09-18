@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -12,8 +13,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Medora.Infrastructure.Data.EF.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260826155929_SeederStableDB")]
-    partial class SeederStableDB
+    [Migration("20260917231838_InitialMigrations")]
+    partial class InitialMigrations
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -23,6 +24,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 .HasAnnotation("ProductVersion", "10.0.9")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "postgis");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Medora.Domain.Models.Address", b =>
@@ -50,6 +52,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.Property<Guid>("DoctorId")
                         .HasColumnType("uuid");
+
+                    b.Property<Point>("Location")
+                        .HasColumnType("geography (point, 4326)");
 
                     b.Property<string>("Neighborhood")
                         .IsRequired()
@@ -83,6 +88,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("DoctorId")
                         .IsUnique();
+
+                    b.HasIndex("Location");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Location"), "gist");
 
                     b.ToTable("Addresses", (string)null);
                 });
@@ -118,6 +127,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -131,6 +145,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("PatientId");
 
                     b.HasIndex("DoctorId", "StartDateTime");
+
+                    b.HasIndex(new[] { "DoctorId", "StartDateTime" }, "IX_Appointments_DoctorId_StartDateTime_Active")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL AND \"Status\" <> 'Canceled'");
 
                     b.ToTable("Appointments", (string)null);
                 });
@@ -429,7 +447,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("PatientId");
 
-                    b.ToTable("DocumentCategories", (string)null);
+                    b.ToTable("DocumentMetadata", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
@@ -873,7 +891,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CPF")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"CPF\" IS NOT NULL");
 
                     b.HasIndex("UserId")
                         .IsUnique();
@@ -1187,6 +1206,31 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.ToTable("Users", (string)null);
                 });
 
+            modelBuilder.Entity("Medora.Domain.Models.UserBackupCodes", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsUsed")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "Code");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("UserBackupCodes", (string)null);
+                });
+
             modelBuilder.Entity("Medora.Domain.Models.UserConsent", b =>
                 {
                     b.Property<long>("Id")
@@ -1231,28 +1275,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("UserId", "TermId");
 
                     b.ToTable("UserConsents", (string)null);
-                });
-
-            modelBuilder.Entity("Medora.Domain.Models.UserRecoveryCode", b =>
-                {
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Code")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("UserId", "Code");
-
-                    b.HasIndex("UserId")
-                        .IsUnique();
-
-                    b.ToTable("UserRecoveryCodes", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Address", b =>
@@ -1528,6 +1550,17 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("Medora.Domain.Models.UserBackupCodes", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("Medora.Domain.Models.UserBackupCodes", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Medora.Domain.Models.UserConsent", b =>
                 {
                     b.HasOne("Medora.Domain.Models.ConsentTerm", "Term")
@@ -1543,17 +1576,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsRequired();
 
                     b.Navigation("Term");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Medora.Domain.Models.UserRecoveryCode", b =>
-                {
-                    b.HasOne("Medora.Domain.Models.User", "User")
-                        .WithOne()
-                        .HasForeignKey("Medora.Domain.Models.UserRecoveryCode", "UserId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
 
                     b.Navigation("User");
                 });

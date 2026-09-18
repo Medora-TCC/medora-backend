@@ -45,6 +45,12 @@ public class AddressConfiguration : IEntityTypeConfiguration<Address>
         builder.Property(a => a.Complement)
             .HasMaxLength(100);
 
+        builder.Property(a => a.Location)
+            .HasColumnType("geography (point, 4326)");
+
+        builder.HasIndex(a => a.Location)
+            .HasMethod("gist");
+
         builder.HasOne(a => a.Doctor)
             .WithOne()
             .HasForeignKey<Address>(a => a.DoctorId)

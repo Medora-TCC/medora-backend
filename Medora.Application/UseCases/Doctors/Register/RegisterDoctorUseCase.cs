@@ -1,9 +1,12 @@
 ﻿using FluentValidation;
+using Medora.Application.Helpers;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Services.Security;
+using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
@@ -21,7 +24,10 @@ public class RegisterDoctorUseCase(
     IHashService hashService,
     IRoleQueries roleQueries,
     IValidator<DoctorRegistration> validator,
-    IUnitOfWork unit)
+    IUnitOfWork unit,
+    IProfessionalRegistrationQueries professionalRegistrationQueries,
+    IPersonQueries personQueries,
+    IEmailDispatcherService SendEmail)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -34,8 +40,7 @@ public class RegisterDoctorUseCase(
 
 
         if (await userQueries.GetUserCredentials(dto.Email) is not null)
-            throw new AccessViolationException("Usuário já cadastrado, " +
-                "por favor logue em sua conta ou tente com outro Email");
+            throw new ArgumentException("Esse Email ja está sendo usado, por favor utilize outro.");
 
         var crmRqes = await councilValidation.ValidateCrmAndRqeAsync(
             dto.Crm.Trim(),
@@ -48,7 +53,7 @@ public class RegisterDoctorUseCase(
         if (!crmRqes.Situation)
             throw new ArgumentException("Você não está apto para usar o nosso software, por favor arrume a sua situação no CFM");
 
-        var doctorRole = await roleQueries.GetByNameAsync("DOUTOR");
+        var doctorRole = await roleQueries.GetByNameAsync("DOCTOR");
 
         if (doctorRole is null)
             throw new InvalidOperationException("Role 'DOUTOR' não encontrada. Verifique o seed do banco.");
@@ -62,19 +67,31 @@ public class RegisterDoctorUseCase(
         unit.Attach(doctorRole);
         user.SetRole(doctorRole);
 
-        var birth = DateOnly.FromDateTime(dto.BirthDate);
-
         var person = new Person
         {
             FullName = dto.FullName,
-            BirthDate = DateOnly.FromDateTime(dto.BirthDate),
+            BirthDate = dto.BirthDate,
             Sex = dto.Sex,
             Race = dto.Race,
             Phone = dto.Phone,
             User = user,
         };
 
-        if (dto.Nationality is not "BR")
+        if (dto.Nationality is "BR")
+        {
+            if (dto.Cpf is null)
+                throw new ArgumentException("cpf nao pode ser vazio, se voce for um brasileiro");
+
+            if (!ValidateCpf(dto.Cpf))
+                throw new ArgumentException("Cpf invalido, por favor coloque um cpf valido");
+
+            if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf))
+                throw new ArgumentException("cpf ja cadastrado, por favor utilize a sua conta");
+
+            person.SetIdentity(dto.Cpf, dto.Nationality, null);
+
+        }
+        else
         {
             Foreigner foreigner = new Foreigner
             {
@@ -88,11 +105,18 @@ public class RegisterDoctorUseCase(
                 dto.Foreigner.PassportIssueDate,
                 dto.Foreigner.PassportExpirationDate
                 );
-            
+
+            if (dto.Cpf is not null)
+            {
+                if (!ValidateCpf(dto.Cpf))
+                    throw new ArgumentException("Cpf invalido, por favor coloque um cpf valido");
+
+                if (await personQueries.IsCpfNationalittyRegisteredAlready(dto.Cpf))
+                    throw new ArgumentException("cpf ja cadastrado, por favor utilize a sua conta");
+            }
+
             person.SetIdentity(dto.Cpf, dto.Nationality, foreigner);
-        }else
-        {
-            person.SetIdentity(dto.Cpf, dto.Nationality, null);
+
         }
 
         var doctor = new Doctor
@@ -119,7 +143,10 @@ public class RegisterDoctorUseCase(
 
             string crmState = crmSplited[0].Trim();
             string crmNumber = crmSplited[1].Trim();
-            
+            if(await professionalRegistrationQueries.IsRegistrationAlreadyRegistered(crmNumber, crmState))
+            {
+                throw new ArgumentException("crm ja esta cadastrado, por favor use a sua conta");
+            }
             professionalRegistration = new ProfessionalRegistration
             {
                 DoctorId = doctor.Id,
@@ -133,7 +160,6 @@ public class RegisterDoctorUseCase(
         doctor.ProfessionalRegistration = professionalRegistrations;
 
         await doctorRepository.Register(doctor);
-
 
         var specialtyNames = crmRqes.Rqes.Select(r => r.Split(";")[0].Trim()).ToList();
 
@@ -154,7 +180,7 @@ public class RegisterDoctorUseCase(
             {
                 var rqeDoctor = new RqeDoctor { SpecialtyId = specialtyId };
                 rqeDoctor.SetRqeCode(rqeNumber);
-
+                
                 doctor.RqeDoctors.Add(rqeDoctor);
                 
                 doctor.Status = DoctorStatus.Approved;
@@ -165,10 +191,46 @@ public class RegisterDoctorUseCase(
             }
         }
 
-
         await unit.CommitAsync();
-
-        return new ResponseDoctor(user.Id, dto.FullName, dto.Email, rqesResponse, crmsResponses, doctor.Status);
         
+        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, "email_verification");
+        return new ResponseDoctor(user.Id, doctor.Status);
+        
+    }
+
+    private bool ValidateCpf(string cpf)
+    {
+        if (string.IsNullOrWhiteSpace(cpf))
+            return false;
+
+        var cleanedCpf = new string(cpf.Where(char.IsDigit).ToArray());
+
+        if (cleanedCpf.Length != 11)
+            return false;
+
+        if (cleanedCpf.Distinct().Count() == 1)
+            return false;
+
+        int[] multiplier1 = new int[9] { 10, 9, 8, 7, 6, 5, 4, 3, 2 };
+        var tempCpf = cleanedCpf[..9];
+        var sum = 0;
+
+        for (var i = 0; i < 9; i++)
+            sum += (tempCpf[i] - '0') * multiplier1[i];
+
+        var remainder = sum % 11;
+        var digit1 = remainder < 2 ? 0 : 11 - remainder;
+
+        int[] multiplier2 = new int[10] { 11, 10, 9, 8, 7, 6, 5, 4, 3, 2 };
+        tempCpf += digit1;
+        sum = 0;
+
+        for (var i = 0; i < 10; i++)
+            sum += (tempCpf[i] - '0') * multiplier2[i];
+
+        remainder = sum % 11;
+        var digit2 = remainder < 2 ? 0 : 11 - remainder;
+
+        return cleanedCpf.EndsWith($"{digit1}{digit2}");
     }
 }
