@@ -10,6 +10,7 @@ using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
 using Medora.Infrastructure.Data.EF.Repositories;
 using Medora.Infrastructure.ExternalApis;
+using Medora.Infrastructure.ExternalApis.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,9 @@ public static class InfrastructureModule
 {
     public static void AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<IPaymentGateway>(_ => new FakePaymentGateway(
+            configuration["PaymentGateway:Scenario"] ?? "success"));
+
         services.AddContext(configuration);
         services.AddDapper(configuration);
         services.AddMinio(configuration);
