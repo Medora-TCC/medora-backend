@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using StackExchange.Redis;
 using Testcontainers.PostgreSql;
+using Testcontainers.RabbitMq;
 using Testcontainers.Redis;
 
 public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
@@ -22,13 +23,14 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
     .WithPassword("test")
     .Build();
     private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
+    private readonly RabbitMqContainer _rabbitmq = new RabbitMqBuilder("rabbitmq:3-management-alpine").Build();
 
     private string _connectionString = null!;
     private string _redisConnectionString = null!;
 
     public async Task InitializeAsync()
     {
-        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
+        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync(), _rabbitmq.StartAsync());
         _connectionString = _postgres.GetConnectionString();
         _redisConnectionString = _redis.GetConnectionString();
     }
@@ -37,6 +39,7 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
     {
         await _postgres.StopAsync();
         await _redis.StopAsync();
+        await _rabbitmq.StopAsync();
         await base.DisposeAsync();
     }
 
@@ -85,7 +88,11 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
                 ConnectionMultiplexer.Connect(_redisConnectionString));
 
             Remove<IConnection>(services);
-            services.AddSingleton<IConnection>(_ => new NoOpRabbitConnection());
+            services.AddSingleton<IConnection>(_ =>
+            {
+                var factory = new ConnectionFactory { Uri = new Uri(_rabbitmq.GetConnectionString()) };
+                return factory.CreateConnectionAsync().GetAwaiter().GetResult();
+            });
         });
     }
 

@@ -42,7 +42,7 @@ public class DoctorControllerTests : IntegrationTestBase
             Sex = Sex.Male,
             Race = Race.White,
             Phone = "123456789",
-            Cpf = "12345678901",
+            Cpf = "82909398684",
             Crm = "12345678",
             CrmState = "SP",
         };
