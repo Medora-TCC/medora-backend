@@ -12,27 +12,31 @@ using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 using StackExchange.Redis;
 using Testcontainers.PostgreSql;
+using Testcontainers.Redis;
 
 public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder()
-    .WithImage("postgres:16-alpine")
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgis/postgis:16-3.4-alpine")
     .WithDatabase("medora_test")
     .WithUsername("test")
     .WithPassword("test")
     .Build();
+    private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
 
     private string _connectionString = null!;
+    private string _redisConnectionString = null!;
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
         _connectionString = _postgres.GetConnectionString();
+        _redisConnectionString = _redis.GetConnectionString();
     }
 
     public new async Task DisposeAsync()
     {
         await _postgres.StopAsync();
+        await _redis.StopAsync();
         await base.DisposeAsync();
     }
 
@@ -77,7 +81,8 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
                 new PgSqlConnectionFactory(_connectionString));
 
             Remove<IConnectionMultiplexer>(services);
-            services.AddSingleton<IConnectionMultiplexer>(_ => NoOpRedis.Instance);
+            services.AddSingleton<IConnectionMultiplexer>(_ =>
+                ConnectionMultiplexer.Connect(_redisConnectionString));
 
             Remove<IConnection>(services);
             services.AddSingleton<IConnection>(_ => new NoOpRabbitConnection());
