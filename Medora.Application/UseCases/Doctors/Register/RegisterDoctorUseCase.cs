@@ -53,7 +53,7 @@ public class RegisterDoctorUseCase(
         if (!crmRqes.Situation)
             throw new ArgumentException("Você não está apto para usar o nosso software, por favor arrume a sua situação no CFM");
 
-        var doctorRole = await roleQueries.GetByNameAsync("DOUTOR");
+        var doctorRole = await roleQueries.GetByNameAsync("DOCTOR");
 
         if (doctorRole is null)
             throw new InvalidOperationException("Role 'DOUTOR' não encontrada. Verifique o seed do banco.");
