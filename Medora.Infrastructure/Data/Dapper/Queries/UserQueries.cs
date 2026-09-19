@@ -33,7 +33,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            WHERE u."Id" = @UserId
                            AND u."IsActive" = TRUE
                            """;
-        
+
         return await connection.QueryFirstOrDefaultAsync<string>(sql, new { UserId = Guid.Parse(userId) });
     }
 
@@ -64,6 +64,20 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<string?>(sql, new { UserId = Guid.Parse(userId) });
+    }
+
+    public async Task<bool?> IsEmailRegistered(string email)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = """
+                           SELECT (u."Email" IS NOT NULL) AS "IsEmailRegistered"
+                           FROM "Users" u
+                           Where u."Email" = @Email
+                           AND u."IsActive" = TRUE
+                           """;
+
+        return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { Email = email });
     }
 
     public async Task<bool?> VerifyAuthenticationApp(string userId)

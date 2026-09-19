@@ -10,7 +10,7 @@ public static class MfaActionExtensions
         MfaAction.CreateBackupCodes => "create_backup_code",
         MfaAction.EmailVerification => "email_verification",
         MfaAction.Login => "login",
-        MfaAction.ResetPassword => "reset_password",
+        MfaAction.ResetPassword => "password_reset",
         _ => throw new ArgumentOutOfRangeException(nameof(action))
     };
 }
