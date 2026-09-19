@@ -17,12 +17,12 @@ public class PatientController
     [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
     public async Task<IActionResult> RegisterPatient(RegisterPatient patient)
     {
-        var patientreturn = await patientRegister.RegisterPatient(patient);
+        var patientReturn = await patientRegister.RegisterPatient(patient);
 
         return Ok(new
         {
             Message = "Paciente cadastrado com sucesso!",
-            Data = patientreturn
+            Data = patientReturn
         });
     }
 }
