@@ -9,6 +9,7 @@ using Microsoft.IdentityModel.Tokens;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.Patients.Register;
 
@@ -148,7 +149,7 @@ public class PatientRegisterUseCase(
         await patientsRepository.Register(patient);
         await unit.CommitAsync();
 
-        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, "email_verification");
+        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, MfaAction.EmailVerification);
 
         return new PatientReturn
         {

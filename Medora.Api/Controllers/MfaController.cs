@@ -28,11 +28,11 @@ public class MfaController(
     [HttpPost]
     // TODO: Criar política de acesso para esse endpoint
     [AllowAnonymous]
-    public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess()
+    public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess(InitiateMfaRequest request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        var output = await initiateMfaUseCase.InitiateMfa(userId);
+        var output = await initiateMfaUseCase.InitiateMfa(new InitiateMfaInput(userId, request.Action));
 
         return Ok(output);
     }

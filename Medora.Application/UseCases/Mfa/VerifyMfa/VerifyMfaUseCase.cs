@@ -1,3 +1,4 @@
+using Medora.Application.Common.Extensions;
 using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.ApplicationServices.Security;
 using Medora.Application.Interfaces.Data;
@@ -34,7 +35,7 @@ public class VerifyMfaUseCase(
         }
         else
         {
-            var code = await redisService.GetAsync($"mfa:{input.UserId}") ?? throw new MfaValidationFailureException();
+            var code = await redisService.GetAsync($"{input.Action.ToValue()}:{input.UserId}") ?? throw new MfaValidationFailureException();
 
             if (code != input.Code) throw new MfaValidationFailureException();
 
