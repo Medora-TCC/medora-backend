@@ -22,7 +22,7 @@ public class Patient : IAuditable, ISoftDeletable
              cnsNumber = cnsNumber.Trim();
 
             if (cnsNumber.Length is not 15)
-                throw new ArgumentException("The CNS number must have exactly 11 characters.");
+                throw new ArgumentException("The CNS number must have exactly 15 characters.");
         }
         CnsNumber = cnsNumber;
     }
