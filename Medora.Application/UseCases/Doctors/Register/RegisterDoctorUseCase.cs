@@ -193,7 +193,7 @@ public class RegisterDoctorUseCase(
 
         await unit.CommitAsync();
         
-        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, "email_verification");
+        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, MfaAction.EmailVerification);
         return new ResponseDoctor(user.Id, doctor.Status);
         
     }

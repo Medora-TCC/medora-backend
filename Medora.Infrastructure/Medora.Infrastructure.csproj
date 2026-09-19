@@ -37,7 +37,6 @@
   <ItemGroup>
     <Folder Include="Communication\Email\Templates\" />
     <Folder Include="Data\EF\Migrations\" />
-    <Folder Include="External\Payments\" />
   </ItemGroup>
 
   <PropertyGroup>
