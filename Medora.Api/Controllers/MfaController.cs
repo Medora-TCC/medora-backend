@@ -26,6 +26,8 @@ public class MfaController(
 ) : ControllerBase
 {
     [HttpPost]
+    // TODO: Criar política de acesso para esse endpoint
+    [AllowAnonymous]
     public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);

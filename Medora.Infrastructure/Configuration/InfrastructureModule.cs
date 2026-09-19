@@ -2,9 +2,15 @@
 using Amazon.S3;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.Interfaces.ExternalApis;
 using Medora.Infrastructure.Data.Dapper;
+using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
+using Medora.Infrastructure.Data.EF.Repositories;
+using Medora.Infrastructure.ExternalApis;
+using Medora.Infrastructure.ExternalApis.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +23,9 @@ public static class InfrastructureModule
 {
     public static void AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddSingleton<IPaymentGateway>(_ => new FakePaymentGateway(
+            configuration["PaymentGateway:Scenario"] ?? "success"));
+
         services.AddContext(configuration);
         services.AddDapper(configuration);
         services.AddMinio(configuration);
@@ -33,6 +42,11 @@ public static class InfrastructureModule
                 || type.Name.EndsWith("Publisher")))
             .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
             .WithScopedLifetime());
+
+        //services.AddHttpClient<ICouncilValidationService, CouncilValidationService>();
+        services.AddScoped<IProfessionalRegistrationQueries, ProfessionalRegistrationQueries>();
+        services.AddScoped<IPersonQueries, PersonQueries>();
+        services.AddScoped<IPersonRepository, PersonRepository>();
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
@@ -42,7 +56,9 @@ public static class InfrastructureModule
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(pgMasterConnectionString,
-                b => b.MigrationsAssembly("Medora.Infrastructure")));
+                b => b
+                    .UseNetTopologySuite()
+                    .MigrationsAssembly("Medora.Infrastructure")));
         
         services.AddScoped<IUnitOfWork, UnitOfWork>();
     }

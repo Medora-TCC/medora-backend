@@ -1,4 +1,5 @@
 ﻿using Medora.Domain.Interfaces;
+using NetTopologySuite.Geometries;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -27,6 +28,8 @@ public class Address : IAuditable, ISoftDeletable
     public string? PostalCode { get; private set; }
 
     public string? Complement {  get; set; }
+
+    public Point? Location { get; private set; }
 
     public void SetAddress(
         string street,
@@ -66,6 +69,7 @@ public class Address : IAuditable, ISoftDeletable
         State = state.Trim();
         Complement = completement.Trim();
     }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
