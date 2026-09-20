@@ -2,4 +2,4 @@
 
 namespace Medora.Api.Contracts.Mfa;
 
-public record InitiateMfaRequest(MfaAction Action);
+public record InitiateMfaRequest(string Action);
