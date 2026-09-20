@@ -59,6 +59,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("ForgotPassword")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
         await forgotPasswordUseCase.Init(new ForgotPasswordInput(request.Email));
@@ -68,6 +69,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [HttpPost("reset-password")]
+    [EnableRateLimiting("ForgotPassword")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
     {
         await resetPasswordUseCase.Reset(new ResetPasswordInput(request.Email, request.ResetCode, request.NewPassword));

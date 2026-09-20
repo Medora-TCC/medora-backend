@@ -1,4 +1,5 @@
-﻿using Medora.Application.Exceptions;
+﻿using Medora.Application.Common.Extensions;
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
@@ -20,7 +21,7 @@ public class ResetPasswordUseCase(
     {
         var credentials = await userQueries.GetUserCredentials(input.Email) ?? throw new MfaValidationFailureException();
 
-        var key = $"{MfaAction.ResetPassword}:{credentials.Id}";
+        var key = $"{MfaAction.ResetPassword.ToValue()}:{credentials.Id}";
         
         var value = await redisService.GetAsync(key) ?? throw new MfaValidationFailureException();
 
