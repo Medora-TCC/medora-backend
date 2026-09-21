@@ -46,7 +46,11 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("Admin", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("Admin", policy => policy.RequireRole("ADMIN"));
+    
+    options.AddPolicy("Doctor", policy => policy.RequireRole("DOCTOR"));
+    
+    options.AddPolicy("Patient", policy => policy.RequireRole("PATIENT"));
 
     options.AddPolicy("StandardAccess", policy =>
         policy.RequireAuthenticatedUser()

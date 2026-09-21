@@ -1,6 +1,8 @@
+using Medora.Domain.Enums;
+
 namespace Medora.Application.Interfaces.ApplicationServices.Communication;
 
 public interface IEmailDispatcherService
 {
-    Task SendVerificationEmailAsync(string userId, string email, string type);
+    Task SendVerificationEmailAsync(string userId, string email, MfaAction action);
 }

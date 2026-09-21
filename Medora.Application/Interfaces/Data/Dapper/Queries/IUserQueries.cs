@@ -8,5 +8,6 @@ public interface IUserQueries
     Task<string?> GetUserEmail(string userId);
     Task<UserRolesQuery?>  GetUserRole(string userId);
     Task<string?> GetUserTotpSecretKey(string userId);
+    Task<bool?> IsEmailRegistered(string email);
     Task<bool?> VerifyAuthenticationApp(string userId);
 }
