@@ -17,7 +17,7 @@ public class EnterRoomUseCase(IRoomService roomService, ITeleAppointmentQueries 
         
         appointment = await _validator.ValidateAndGetAppointment(appointment, telemedicinePayload);
 
-        //todo validar data e status da consulta
+        
 
         var roomInput = new RoomInput(appointment.AppointmentId, telemedicinePayload.UserId);
         await roomService.EnterRoomAsync(roomInput);

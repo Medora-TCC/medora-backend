@@ -21,19 +21,32 @@ public class RoomService(IRedisService redisService) : IRoomService
             throw new InvalidOperationException("A sala já existe.");
         }
         
-        //todo get se a key ja existe
-
         await redisService.SetAsync(roomKey, payload);
     }
     
     public async Task EnterRoomAsync(RoomInput roomInput)
     {
-        throw new NotImplementedException();
+        var roomKey = Key(roomInput);
+        var payload = JsonSerializer.Serialize(
+            new RoomPayload(roomInput.AppointmentId, roomInput.UserId));
+   
+        if (!(await IsRoomOpen(roomInput)))
+        {
+            throw new InvalidOperationException("A sala ainda não foi criada.");
+        }
+
+        await redisService.SetAsync(roomKey, payload);
     }
 
     public async Task LeaveRoomAsync(RoomInput roomInput)
     {
         throw new NotImplementedException();
+    }
+
+    private async Task<bool> IsRoomOpen(RoomInput roomInput)
+    {
+        var value = await redisService.GetAsync($"webrtc:room:{roomInput.AppointmentId}:*");
+        return value != null;
     }
 
     private static string Key(RoomInput roomInput)
