@@ -7,4 +7,5 @@ public interface IRoomService
     Task OpenRoomAsync(RoomInput roomInput);
     Task EnterRoomAsync(RoomInput roomInput);
     Task LeaveRoomAsync(RoomInput roomInput);
+    Task<string?> GetTargetConnectionIdAsync(long appointmentId, string targetRole);
 }

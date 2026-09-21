@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using Medora.Application.UseCases.Telemedicine;
 using Medora.Application.UseCases.Telemedicine.Room;
+using Medora.Infrastructure.Hubs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +13,7 @@ namespace Medora.Api.Controllers;
 [ApiController]
 [Route("api/telemedicine")]
 
-public class TelemedicineController(OpenRoomUseCase openRoomUseCase, EnterRoomUseCase enterRoomUseCase) : ControllerBase
+public class TelemedicineController(TeleAppointmentHub teleAppointmentHub) : ControllerBase
 {
 
     private Guid CurrentUserId
@@ -44,22 +45,11 @@ public class TelemedicineController(OpenRoomUseCase openRoomUseCase, EnterRoomUs
     private string CurrentUserRole =>
         User.FindFirstValue(ClaimTypes.Role);
     
-    [HttpPost("open-room")]
-    public async Task<IActionResult> Open([FromBody] TelemedicineInput telemedicineInput)
+    
+    [HttpPost("join-room")]
+    public async Task<IActionResult> Join([FromBody] TelemedicineInput telemedicineInput)
     {
-        await openRoomUseCase.Open(
-            new TelemedicinePayload(
-                telemedicineInput.MeetingCode,
-                CurrentUserId,
-                CurrentUserRole));
-        
-        return Ok();
-    }
-
-    [HttpPost("enter-room")]
-    public async Task<IActionResult> Enter([FromBody] TelemedicineInput telemedicineInput)
-    {
-        await enterRoomUseCase.Enter(
+        await teleAppointmentHub.JoinRoomAsync(
             new TelemedicinePayload(
                 telemedicineInput.MeetingCode,
                 CurrentUserId,
