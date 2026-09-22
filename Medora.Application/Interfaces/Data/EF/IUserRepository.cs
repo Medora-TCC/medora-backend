@@ -9,4 +9,6 @@ public interface IUserRepository
 {
     Task Register(User user);
     Task UpdateTotpSecret(Guid userId, string newSecret, CancellationToken cancellationToken = default);
+
+    Task UpdateVerifyEmail(Guid userId, CancellationToken cancellationToken);
 }
