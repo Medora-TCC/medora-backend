@@ -47,7 +47,7 @@ public class IssuePrescriptionUseCase(
         var baseUrl = configuration["Signatures:PublicBaseUrl"]
             ?? throw new InvalidOperationException("Signatures:PublicBaseUrl não está configurado.");
 
-        var verificationUrl = $"{baseUrl.TrimEnd('/')}/receitas/{prescription.PublicId}";
+        var verificationUrl = $"{baseUrl.TrimEnd('/')}/prescriptions/{prescription.PublicId}";
 
         var pdf = pdfGenerator.GeneratePrescription(new PrescriptionPdfInput(
             PatientName: record.Patient.Person.FullName,
