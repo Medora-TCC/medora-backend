@@ -8,6 +8,8 @@ builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
 builder.Services.AddHostedService<EmailWorker>();
+builder.Services.AddHostedService<SignatureWorker>();
+builder.Services.AddHostedService<SignatureReconciliationWorker>();
 
 var host = builder.Build();
 host.Run();
