@@ -59,4 +59,18 @@ public class TelemedicineController(TeleAppointmentHub teleAppointmentHub) : Con
         return Ok();
 
     }
+    
+    [HttpGet("ice-servers")]
+    public IActionResult GetIceServers()
+    {
+        // Exemplo de retorno para configuração de WebRTC no Frontend
+        var iceServers = new[]
+        {
+            new { urls = new[] { "stun:stun.l.google.com:19302" } },
+            // Adicione seu servidor COTURN aqui para conexões 4G/Mobile:
+            // new { urls = new[] { "turn:seu-turn.com:3478" }, username = "user", credential = "pass" }
+        };
+
+        return Ok(iceServers);
+    }
 }

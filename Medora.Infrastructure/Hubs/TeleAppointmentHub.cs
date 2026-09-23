@@ -6,6 +6,9 @@ using Medora.Application.UseCases.Telemedicine.Room;
 namespace Medora.Infrastructure.Hubs;
 using Microsoft.AspNetCore.SignalR;
 
+
+//todo validar se precisa adicionar mais alguma coisa no program.cs
+//todo validar com claude implementação
 public class TeleAppointmentHub(
     OpenRoomUseCase openRoomUseCase,
     EnterRoomUseCase enterRoomUseCase,
@@ -39,6 +42,7 @@ public class TeleAppointmentHub(
         if (!string.IsNullOrEmpty(targetConnectionId))
         {
             // Encaminha o sinal SDP/ICE diretamente para o socket do usuário destino
+            
             await Clients.Client(targetConnectionId).SendAsync("ReceiveSignal", signal);
         }
     }
