@@ -3,11 +3,22 @@ using Amazon.S3;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.Interfaces.Services.Documents;
+using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.EF;
+using Medora.Infrastructure.Documents;
+using Medora.Infrastructure.ExternalApis.Documenso;
+using Medora.Infrastructure.Security;
+using Medora.Infrastructure.Signatures;
+using Medora.Application.Interfaces.Services.Signatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
+using Microsoft.Extensions.Options;
+using Polly;
 using RabbitMQ.Client;
 using StackExchange.Redis;
 
@@ -22,6 +33,13 @@ public static class InfrastructureModule
         services.AddMinio(configuration);
         services.AddRedis(configuration);
         services.AddRabbitMQ(configuration);
+        services.AddDocumenso(configuration);
+
+        services.AddSingleton<ISignedPdfInspector, SignedPdfInspector>();
+        services.AddSingleton<IClinicalPdfGenerator, ClinicalPdfGenerator>();
+        services.AddSingleton<ISecretCodeGenerator, SecretCodeGenerator>();
+
+        services.AddSingleton<IScopedSignatureCollector, ScopedSignatureCollector>();
 
         // Queries, repositórios, serviços e publishers entram pela interface Medora que implementam
         services.Scan(scan => scan
@@ -108,5 +126,65 @@ public static class InfrastructureModule
             };
             return factory.CreateConnectionAsync().GetAwaiter().GetResult();
         });
+    }
+
+    internal static void AddDocumenso(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<DocumensoOptions>(configuration.GetSection(DocumensoOptions.SectionName));
+
+        services.AddSingleton<DocumensoCircuitState>();
+        services.AddSingleton<ISignatureServiceHealth>(sp => sp.GetRequiredService<DocumensoCircuitState>());
+
+        services.AddHttpClient<IDocumensoClient, DocumensoClient>((sp, http) =>
+        {
+            var options = sp.GetRequiredService<IOptions<DocumensoOptions>>().Value;
+            http.BaseAddress = new Uri(options.BaseUrl);
+            http.Timeout = TimeSpan.FromSeconds(30);
+        })
+        .SetHandlerLifetime(Timeout.InfiniteTimeSpan)
+        .AddResilienceHandler("documenso", (pipeline, context) =>
+        {
+            var circuit = context.ServiceProvider.GetRequiredService<DocumensoCircuitState>();
+
+            pipeline.AddRetry(new HttpRetryStrategyOptions
+            {
+                ShouldHandle = args =>
+                {
+                    var isGet = args.Context.GetRequestMessage()?.Method == HttpMethod.Get;
+                    return new ValueTask<bool>(isGet && HttpClientResiliencePredicates.IsTransient(args.Outcome));
+                },
+                MaxRetryAttempts = 3,
+                BackoffType = DelayBackoffType.Exponential,
+                UseJitter = true,
+                Delay = TimeSpan.FromSeconds(2)
+            });
+
+            pipeline.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+            {
+                FailureRatio = 0.5,
+                SamplingDuration = TimeSpan.FromSeconds(60),
+                MinimumThroughput = 4,
+                BreakDuration = TimeSpan.FromSeconds(30),
+                OnOpened = _ =>
+                {
+                    circuit.Set(SignatureServiceState.Unavailable);
+                    return default;
+                },
+                OnHalfOpened = _ =>
+                {
+                    circuit.Set(SignatureServiceState.Degraded);
+                    return default;
+                },
+                OnClosed = _ =>
+                {
+                    circuit.Set(SignatureServiceState.Healthy);
+                    return default;
+                }
+            });
+
+            pipeline.AddTimeout(TimeSpan.FromSeconds(20));
+        });
+
+        services.AddScoped<ISignatureProvider, DocumensoSignatureProvider>();
     }
 }

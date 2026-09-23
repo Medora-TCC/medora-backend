@@ -1,11 +1,15 @@
 using System.Globalization;
 using System.Reflection;
 using FluentValidation;
+using Medora.Application.ApplicationServices;
 using Medora.Application.Caching;
+using Medora.Application.Interfaces.Services.Communication;
+using Medora.Application.Interfaces.Services.Storage;
 using Medora.Domain.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Medora.Application.Configuration;
 
@@ -28,6 +32,12 @@ public static class ApplicationModule
             .WithScopedLifetime());
 
         services.AddAvailabilityCache(configuration);
+
+        services.AddScoped(sp => new ClinicalDocumentFreezer(
+            sp.GetRequiredService<IFileStorageService>(),
+            sp.GetRequiredService<IMessageBus>(),
+            sp.GetRequiredService<ILogger<ClinicalDocumentFreezer>>(),
+            configuration["Storage:ClinicalBucket"] ?? "medora-clinical"));
     }
 
     private static void AddAvailabilityCache(this IServiceCollection services, IConfiguration configuration)
