@@ -2,6 +2,7 @@ using System.Security.Authentication;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Medora.Api.Configuration;
+using Medora.Api.Hubs;
 using Medora.Api.Middlewares;
 using Medora.Application.Configuration;
 using Medora.Infrastructure.Configuration;
@@ -40,7 +41,7 @@ builder.Services.AddCors(options =>
     {
         policy.WithOrigins("https://localhost:7069", "http://localhost:5173", "http://localhost:5174")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-            .WithHeaders("Content-Type", "Authorization")
+            .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "X-SignalR-User-Agent")
             .AllowCredentials()
             .SetPreflightMaxAge(TimeSpan.FromHours(1));
     });
@@ -175,5 +176,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<TeleAppointmentHub>("/hubs/telemedicine");
 
 app.Run();

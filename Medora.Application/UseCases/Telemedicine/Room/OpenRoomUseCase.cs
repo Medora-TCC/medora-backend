@@ -14,7 +14,7 @@ public class OpenRoomUseCase(
 {
     private readonly DoctorTeleAppointmentValidator _validator = new DoctorTeleAppointmentValidator(doctorQueries);
     
-    public async Task Open(TelemedicinePayload telemedicinePayload, string connectionId)
+    public async Task<long> Open(TelemedicinePayload telemedicinePayload, string connectionId)
     {
         var appointment = await teleAppointmentQueries.GetAppointmentByMeetingCode(telemedicinePayload.MeetingCode);
         
@@ -27,6 +27,8 @@ public class OpenRoomUseCase(
             "doctor");
         
         await roomService.OpenRoomAsync(roomInput);
+        
+        return appointment.AppointmentId;
     }
 
 

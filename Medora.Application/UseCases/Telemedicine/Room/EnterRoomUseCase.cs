@@ -13,7 +13,7 @@ public class EnterRoomUseCase(
     private readonly PatientTeleAppointmentValidator _validator = new PatientTeleAppointmentValidator(patientQueries);
 
 
-    public async Task Enter(TelemedicinePayload telemedicinePayload, string connectionId)
+    public async Task<long> Enter(TelemedicinePayload telemedicinePayload, string connectionId)
     {
         var appointment = await teleAppointmentQueries.GetAppointmentByMeetingCode(telemedicinePayload.MeetingCode);
         
@@ -26,5 +26,7 @@ public class EnterRoomUseCase(
             "patient");
         
         await roomService.EnterRoomAsync(roomInput);
+
+        return appointment.AppointmentId;
     }
 }

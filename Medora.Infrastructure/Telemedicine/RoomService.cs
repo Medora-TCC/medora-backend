@@ -11,50 +11,28 @@ namespace Medora.Infrastructure.Telemedicine;
 public class RoomService(IRedisService redisService) : IRoomService
 {
     private static readonly TimeSpan DefaultRoomExpiry = TimeSpan.FromHours(2);
-    public async Task OpenRoomAsync(RoomInput roomInput)
-    {
-        var roomKey = Key(roomInput.AppointmentId, roomInput.UserRole);
-        
-        var payload = JsonSerializer.Serialize(
-            new RoomPayload(
-                roomInput.AppointmentId, 
-                roomInput.UserId,
-                roomInput.ConnectionId,
-                roomInput.UserRole));
-        
-        var created = await redisService.SetAsync(roomKey, payload, DefaultRoomExpiry, CacheCondition.NotExists);
-
-        if (!created)
-            throw new InvalidOperationException("A sala para essa consulta ja foi aberta");
-    }
+    public async Task OpenRoomAsync(RoomInput roomInput) => await RegisterAsync(roomInput);
     
     public async Task EnterRoomAsync(RoomInput roomInput)
     {
         if (!await IsRoomOpenAsync(roomInput.AppointmentId))
-        {
             throw new InvalidOperationException("A sala de telemedicina ainda não foi aberta pelo médico.");
-        }
         
-        var roomKey = Key(roomInput.AppointmentId, roomInput.UserRole);
-        var payload = JsonSerializer.Serialize(
-            new RoomPayload(
-                roomInput.AppointmentId, 
-                roomInput.UserId,
-                roomInput.ConnectionId,
-                roomInput.UserRole));
-
-        var created = await redisService.SetAsync(roomKey, payload, DefaultRoomExpiry, CacheCondition.NotExists);
-        if (!created)
-            throw new InvalidOperationException("Não foi possivel criar a sala para essa consulta.");
+        await RegisterAsync(roomInput);
     }
 
     public async Task LeaveRoomAsync(RoomInput roomInput)
     {
         var roomKey = Key(roomInput.AppointmentId, roomInput.UserRole);
-        var deleted = await redisService.KeyDeleteAsync(roomKey);
+        var json = await redisService.GetAsync(roomKey);
+        if (string.IsNullOrEmpty(json)) return;
         
-        if (!deleted)
-            throw new InvalidOperationException("Não foi possivel deleter a key para essa consulta.");
+        // só apaga se a key ainda pertence a ESTA conexão (evita apagar a reconexão nova)
+        //todo revisar isso, pois oq acontece com conexões antigas que não foram apagadas?
+        //posso expirar pelo ttl e no front deixar um pulse de 20 min para renovar essa chave toda vez enquanto tiver conexão
+        var stored = JsonSerializer.Deserialize<RoomPayload>(json);
+        if (stored?.ConnectionId == roomInput.ConnectionId)
+            await redisService.KeyDeleteAsync(roomKey);
     }
 
     //todo validar isso aqui
@@ -70,6 +48,27 @@ public class RoomService(IRedisService redisService) : IRoomService
         return payload?.ConnectionId;
     }
     
+    private async Task RegisterAsync(RoomInput roomInput)
+    {
+        var roomKey = Key(roomInput.AppointmentId, roomInput.UserRole);
+        
+        var existingJson = await redisService.GetAsync(roomKey);
+        if (!string.IsNullOrEmpty(existingJson))
+        {
+            var existing = JsonSerializer.Deserialize<RoomInput>(existingJson);
+            if (existing?.UserId != roomInput.UserId)
+                throw new InvalidOperationException("Já existe outro participante nesta sala.");
+        }
+        
+        var payload = JsonSerializer.Serialize(
+            new RoomPayload(
+                roomInput.AppointmentId, 
+                roomInput.UserId,
+                roomInput.ConnectionId,
+                roomInput.UserRole));
+        
+        await redisService.SetAsync(roomKey, payload, DefaultRoomExpiry);
+    }
 
     private async Task<bool> IsRoomOpenAsync(long appointmentId)
     {
