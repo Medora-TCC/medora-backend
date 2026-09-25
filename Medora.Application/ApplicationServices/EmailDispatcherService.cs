@@ -28,4 +28,9 @@ public class EmailDispatcherService(IRedisService redisService, IMessageBus mess
                     ["expiration_time_minutes"] = "15"
                 }));
     }
+
+    public async Task SendPasswordResetAlertAsync(string email)
+    {
+        
+    }
 }
