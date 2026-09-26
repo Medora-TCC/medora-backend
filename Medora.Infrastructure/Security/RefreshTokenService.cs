@@ -31,7 +31,7 @@ public class RefreshTokenService(IRedisService redisService, IConfiguration conf
     {
         var info = token.Split(':');
         
-        var key = Key(info[1],hashService.HashString(info[1]));
+        var key = Key(info[0],hashService.HashString(info[1]));
         var value = await redisService.GetAsync(key);
 
         if (value is null)

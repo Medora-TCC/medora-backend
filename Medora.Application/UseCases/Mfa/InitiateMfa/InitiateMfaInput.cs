@@ -2,4 +2,4 @@
 
 namespace Medora.Application.UseCases.Mfa.InitiateMfa;
 
-public record InitiateMfaInput(String? UserId, MfaAction Action);
+public record InitiateMfaInput(String? UserId, string? Action);

@@ -27,5 +27,13 @@ public class UserRepository(AppDbContext context) : IUserRepository
         await context.Users.Where(u => u.Id == userId)
             .ExecuteUpdateAsync(setter => setter
                 .SetProperty(u => u.IsEmailVerified, true), cancellationToken);
+     }
+     
+    public async Task UpdatePassword(Guid userId, string newPassword, CancellationToken cancellationToken = default)
+    {
+        await context.Users
+            .Where(u => u.Id == userId)
+            .ExecuteUpdateAsync(setter => setter
+                .SetProperty(u => u.HashedPassword, newPassword), cancellationToken);
     }
 }

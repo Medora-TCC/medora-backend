@@ -5,11 +5,11 @@ public static class CookiesExtensions
 {
     public static void WriteMfaTokenCookie(this HttpResponse response, string token)
     {
-        response.Cookies.Append("mfa-auth", token, new CookieOptions
+        response.Cookies.Append("mfa_token", token, new CookieOptions
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Lax,
+            SameSite = SameSiteMode.None,
             Expires = DateTimeOffset.UtcNow.AddMinutes(15)
         });
     }
@@ -28,7 +28,7 @@ public static class CookiesExtensions
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Lax
+            SameSite = SameSiteMode.None
         });
     }
     
@@ -38,7 +38,7 @@ public static class CookiesExtensions
         {
             HttpOnly = true,
             Secure = true,
-            SameSite = SameSiteMode.Lax,
+            SameSite = SameSiteMode.None,
             Expires = DateTimeOffset.UtcNow.AddHours(expirationHours)
         });
     }

@@ -1,12 +1,16 @@
 ﻿using System.Security.Claims;
-using Medora.Api.Contracts.Auth;
 using Medora.Api.Extensions;
+using Medora.Application.UseCases.Auth.ForgotPassword;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
+using Medora.Application.UseCases.Auth.ResetPassword;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using LoginRequest = Medora.Api.Contracts.Auth.LoginRequest;
+using RefreshRequest = Medora.Api.Contracts.Auth.RefreshRequest;
 
 namespace Medora.Api.Controllers;
 
@@ -17,6 +21,8 @@ public class AuthController(
     IConfiguration config,
     LoginUseCase loginUseCase,
     RefreshUseCase refreshUseCase,
+    ForgotPasswordUseCase forgotPasswordUseCase,
+    ResetPasswordUseCase  resetPasswordUseCase,
     LogoutUseCase logoutUseCase) : ControllerBase
 {
     [AllowAnonymous]
@@ -49,6 +55,26 @@ public class AuthController(
         Response.WriteRefreshTokenCookie(output.RefreshToken, expirationHours);
 
         return Ok(output);
+    }
+
+    [AllowAnonymous]
+    [HttpPost("forgot-password")]
+    [EnableRateLimiting("ForgotPassword")]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
+    {
+        await forgotPasswordUseCase.Init(new ForgotPasswordInput(request.Email));
+
+        return Ok();
+    }
+
+    [AllowAnonymous]
+    [HttpPost("reset-password")]
+    [EnableRateLimiting("ForgotPassword")]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
+    {
+        await resetPasswordUseCase.Reset(new ResetPasswordInput(request.Email, request.ResetCode, request.NewPassword));
+        
+        return Ok();
     }
 
     [Authorize]
