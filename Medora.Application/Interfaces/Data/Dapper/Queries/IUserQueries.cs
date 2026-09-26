@@ -10,4 +10,6 @@ public interface IUserQueries
     Task<string?> GetUserTotpSecretKey(string userId);
     Task<bool?> IsEmailRegistered(string email);
     Task<bool?> VerifyAuthenticationApp(string userId);
+
+    Task<string?> GetUserIdByEmail(string userId);
 }
