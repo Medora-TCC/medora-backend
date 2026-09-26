@@ -16,7 +16,7 @@ public static class CookiesExtensions
     
     public static void DeleteMfaIntermediateTokenCookie(this HttpResponse response)
     {
-        response.Cookies.Delete("mfa-auth");
+        response.Cookies.Delete("mfa_token");
     }
     
     public static void WriteTrustedDeviceCookie(this HttpResponse response, string? token)
