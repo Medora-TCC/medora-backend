@@ -17,16 +17,14 @@ public class Patient : IAuditable, ISoftDeletable
 
     public void SetCnsNumber(string? cnsNumber)
     {
-        
-        if (cnsNumber is null)
-            throw new ArgumentNullException("The CNS number cannot be null.");
+        if (!string.IsNullOrEmpty(cnsNumber))
+        {
+             cnsNumber = cnsNumber.Trim();
 
-        string treated = cnsNumber.Trim();
-
-        if (treated.Length is not 15)
-            throw new ArgumentException("The CNS number must have exactly 15 characters.");
-
-        CnsNumber = treated;
+            if (cnsNumber.Length is not 15)
+                throw new ArgumentException("The CNS number must have exactly 15 characters.");
+        }
+        CnsNumber = cnsNumber;
     }
 
     public DateTime CreatedAt { get; set; }

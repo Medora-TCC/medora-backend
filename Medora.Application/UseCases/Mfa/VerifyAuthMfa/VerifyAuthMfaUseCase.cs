@@ -1,6 +1,9 @@
-﻿using Medora.Application.Interfaces.Data;
+﻿using Medora.Application.Common.Extensions;
+using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.Mfa.VerifyAuthMfa;
 
@@ -30,18 +33,18 @@ public class VerifyAuthMfaUseCase(
             
             var decryptedSecret = encryptionService.Decrypt(userSecretKey);
 
-            if (!otpService.VerifyMfaCode(decryptedSecret, input.Code)) throw new UnauthorizedAccessException();
+            if (!otpService.VerifyMfaCode(decryptedSecret, input.Code)) throw new MfaValidationFailureException();
         }
         else
         {
-            var code = await redisService.GetAsync($"mfa:{input.UserId}") ?? throw new UnauthorizedAccessException();
+            var code = await redisService.GetAsync($"{MfaAction.Login.ToValue()}:{input.UserId}") ?? throw new UnauthorizedAccessException();
 
-            if (code != input.Code) throw new UnauthorizedAccessException();
+            if (code != input.Code) throw new MfaValidationFailureException();
 
-            await redisService.KeyDeleteAsync($"mfa:{input.UserId}");
+            await redisService.KeyDeleteAsync($"{MfaAction.Login}:{input.UserId}");
         }
 
-        var deviceId = string.Empty;
+          var deviceId = string.Empty;
 
         if (input.RememberDevice) deviceId = await trustedDeviceService.TrustDeviceAsync(input.UserId, input.UserAgent, input.IpAddress);
 

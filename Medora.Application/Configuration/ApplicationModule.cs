@@ -5,6 +5,7 @@ using Medora.Application.ApplicationServices;
 using Medora.Application.Caching;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Interfaces.Services.Storage;
+using Medora.Application.Interfaces.Services;
 using Medora.Domain.Models;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public static class ApplicationModule
         services.AddAutoMapper(_ => { }, applicationAssembly);
 
         services.AddValidatorsFromAssembly(applicationAssembly);
+        services.AddScoped<IAppointmentStateService, AppointmentStateService>();
 
         // Use cases e helpers entram por convenção de nomes
         services.Scan(scan => scan

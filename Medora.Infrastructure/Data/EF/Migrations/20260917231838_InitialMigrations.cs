@@ -1,5 +1,6 @@
 ﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
+using NetTopologySuite.Geometries;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
@@ -7,11 +8,14 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Medora.Infrastructure.Data.EF.Migrations
 {
     /// <inheritdoc />
-    public partial class SeederStableDB : Migration
+    public partial class InitialMigrations : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AlterDatabase()
+                .Annotation("Npgsql:PostgresExtension:postgis", ",,");
+
             migrationBuilder.CreateTable(
                 name: "ConsentTerms",
                 columns: table => new
@@ -203,6 +207,27 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "UserBackupCodes",
+                columns: table => new
+                {
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Code = table.Column<string>(type: "text", nullable: false),
+                    IsUsed = table.Column<bool>(type: "boolean", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserBackupCodes", x => new { x.UserId, x.Code });
+                    table.ForeignKey(
+                        name: "FK_UserBackupCodes_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UserConsents",
                 columns: table => new
                 {
@@ -229,26 +254,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_UserConsents_Users_UserId",
-                        column: x => x.UserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "UserRecoveryCodes",
-                columns: table => new
-                {
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Code = table.Column<string>(type: "text", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_UserRecoveryCodes", x => new { x.UserId, x.Code });
-                    table.ForeignKey(
-                        name: "FK_UserRecoveryCodes_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
@@ -339,6 +344,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     State = table.Column<string>(type: "character varying(2)", maxLength: 2, nullable: false),
                     PostalCode = table.Column<string>(type: "character varying(8)", maxLength: 8, nullable: false),
                     Complement = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    Location = table.Column<Point>(type: "geography (point, 4326)", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -485,6 +491,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     EndDateTime = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     Status = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     Type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    TimeZoneId = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
@@ -507,7 +514,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "DocumentCategories",
+                name: "DocumentMetadata",
                 columns: table => new
                 {
                     Id = table.Column<long>(type: "bigint", nullable: false)
@@ -526,15 +533,15 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_DocumentCategories", x => x.Id);
+                    table.PrimaryKey("PK_DocumentMetadata", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_DocumentCategories_Doctors_DoctorId",
+                        name: "FK_DocumentMetadata_Doctors_DoctorId",
                         column: x => x.DoctorId,
                         principalTable: "Doctors",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
-                        name: "FK_DocumentCategories_Patients_PatientId",
+                        name: "FK_DocumentMetadata_Patients_PatientId",
                         column: x => x.PatientId,
                         principalTable: "Patients",
                         principalColumn: "Id",
@@ -714,9 +721,22 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_Addresses_Location",
+                table: "Addresses",
+                column: "Location")
+                .Annotation("Npgsql:IndexMethod", "gist");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Appointments_DoctorId_StartDateTime",
                 table: "Appointments",
                 columns: new[] { "DoctorId", "StartDateTime" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Appointments_DoctorId_StartDateTime_Active",
+                table: "Appointments",
+                columns: new[] { "DoctorId", "StartDateTime" },
+                unique: true,
+                filter: "\"DeletedAt\" IS NULL AND \"Status\" <> 'Canceled'");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Appointments_PatientId",
@@ -756,13 +776,13 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 columns: new[] { "DoctorId", "RuleType" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_DocumentCategories_DoctorId",
-                table: "DocumentCategories",
+                name: "IX_DocumentMetadata_DoctorId",
+                table: "DocumentMetadata",
                 column: "DoctorId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_DocumentCategories_PatientId",
-                table: "DocumentCategories",
+                name: "IX_DocumentMetadata_PatientId",
+                table: "DocumentMetadata",
                 column: "PatientId");
 
             migrationBuilder.CreateIndex(
@@ -836,7 +856,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "IX_People_CPF",
                 table: "People",
                 column: "CPF",
-                unique: true);
+                unique: true,
+                filter: "\"CPF\" IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_People_UserId",
@@ -906,6 +927,12 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_UserBackupCodes_UserId",
+                table: "UserBackupCodes",
+                column: "UserId",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserConsents_TermId",
                 table: "UserConsents",
                 column: "TermId");
@@ -914,12 +941,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "IX_UserConsents_UserId_TermId",
                 table: "UserConsents",
                 columns: new[] { "UserId", "TermId" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UserRecoveryCodes_UserId",
-                table: "UserRecoveryCodes",
-                column: "UserId",
-                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Users_Email",
@@ -949,7 +970,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "DoctorSchedules");
 
             migrationBuilder.DropTable(
-                name: "DocumentCategories");
+                name: "DocumentMetadata");
 
             migrationBuilder.DropTable(
                 name: "Foreigners");
@@ -976,10 +997,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "TeleAppointments");
 
             migrationBuilder.DropTable(
-                name: "UserConsents");
+                name: "UserBackupCodes");
 
             migrationBuilder.DropTable(
-                name: "UserRecoveryCodes");
+                name: "UserConsents");
 
             migrationBuilder.DropTable(
                 name: "HealthInsurances");

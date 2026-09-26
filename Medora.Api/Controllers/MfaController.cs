@@ -6,6 +6,7 @@ using Medora.Application.UseCases.Mfa.InitiateMfa;
 using Medora.Application.UseCases.Mfa.VerifyAuthenticator;
 using Medora.Application.UseCases.Mfa.VerifyAuthMfa;
 using Medora.Application.UseCases.Mfa.VerifyMfa;
+using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -26,11 +27,13 @@ public class MfaController(
 ) : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess()
+    // TODO: Criar política de acesso para esse endpoint
+    [AllowAnonymous]
+    public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess(InitiateMfaRequest request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        var output = await initiateMfaUseCase.InitiateMfa(userId);
+        
+        var output = await initiateMfaUseCase.InitiateMfa(new InitiateMfaInput(userId, request.Action));
 
         return Ok(output);
     }
@@ -47,7 +50,7 @@ public class MfaController(
             userId, userAgent, ipAddress));
 
         var expirationHours = config.GetValue<int>("Jwt:RefreshTokenExpirationHours");
-        
+
         Response.DeleteMfaIntermediateTokenCookie();
         Response.WriteTrustedDeviceCookie(output.TrustedDeviceToken);
         Response.WriteRefreshTokenCookie(output.RefreshToken, expirationHours);
@@ -56,11 +59,11 @@ public class MfaController(
     }
 
     [HttpPost("verify")]
-    public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaRequest input)
+    public async Task<ActionResult<VerifyMfaOutput>> VerifyMfaCode([FromBody] VerifyMfaRequest request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        var output = await verifyMfaUseCase.Verify(new VerifyMfaInput(input.Code, input.Action ,userId));
+        var output = await verifyMfaUseCase.Verify(new VerifyMfaInput(request.Code, request.Action, userId));
 
         return Ok(output);
     }
@@ -80,8 +83,7 @@ public class MfaController(
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        var output =
-            await verifyAuthenticatorUseCase.VerifyAuthenticator(new VerifyAuthenticatorInput(request.Code, userId));
+        _ = await verifyAuthenticatorUseCase.VerifyAuthenticator(new VerifyAuthenticatorInput(request.Code, userId));
 
         return Ok();
     }

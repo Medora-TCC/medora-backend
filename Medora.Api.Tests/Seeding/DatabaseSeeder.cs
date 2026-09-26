@@ -44,7 +44,7 @@ public class DatabaseSeeder
         _output.WriteLine($"Connected in: {connectionString}");
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(connectionString)
+            .UseNpgsql(connectionString, x => x.UseNetTopologySuite())
             .Options;
         
         await using var db =  new AppDbContext(options);

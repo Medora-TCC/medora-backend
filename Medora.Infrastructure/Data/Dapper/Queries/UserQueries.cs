@@ -17,6 +17,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            u."HashedPassword"
                            FROM "Users" u
                            WHERE u."Email" = @Email
+                           AND u."IsActive" = TRUE
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<UserCredentialsQuery>(sql, new { Email = email });
@@ -30,9 +31,9 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT u."Email"
                            FROM "Users" u
                            WHERE u."Id" = @UserId
-                           AND u."IsActive" = 1
+                           AND u."IsActive" = TRUE
                            """;
-        
+
         return await connection.QueryFirstOrDefaultAsync<string>(sql, new { UserId = Guid.Parse(userId) });
     }
 
@@ -45,7 +46,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            FROM "Users" u
                            INNER JOIN "Roles" r ON u."RoleId" = r."Id"
                            WHERE u."Id" = @UserId
-                           AND u."IsActive" = 1
+                           AND u."IsActive" = TRUE
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<UserRolesQuery>(sql, new { UserId = Guid.Parse(userId) });
@@ -59,10 +60,24 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT u."TotpSecret"
                            FROM "Users" u
                            Where u."Id" = @UserId
-                           AND u."IsActive" = 1
+                           AND u."IsActive" = TRUE
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<string?>(sql, new { UserId = Guid.Parse(userId) });
+    }
+
+    public async Task<bool?> IsEmailRegistered(string email)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = """
+                           SELECT (u."Email" IS NOT NULL) AS "IsEmailRegistered"
+                           FROM "Users" u
+                           Where u."Email" = @Email
+                           AND u."IsActive" = TRUE
+                           """;
+
+        return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { Email = email });
     }
 
     public async Task<bool?> VerifyAuthenticationApp(string userId)
@@ -73,7 +88,7 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            SELECT (u."TotpSecret" IS NOT NULL) AS "UseAuthenticationApp"
                            FROM "Users" u
                            WHERE u."Id" = @UserId
-                           AND u."IsActive" = 1
+                           AND u."IsActive" = TRUE
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { UserId = Guid.Parse(userId) });
