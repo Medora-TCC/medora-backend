@@ -31,6 +31,7 @@ public static class InfrastructureModule
         services.AddMinio(configuration);
         services.AddRedis(configuration);
         services.AddRabbitMQ(configuration);
+        services.AddMapbox(configuration);
 
         // Queries, repositórios, serviços e publishers entram pela interface Medora que implementam
         services.Scan(scan => scan
@@ -123,6 +124,24 @@ public static class InfrastructureModule
                 Password = rabbitPassword
             };
             return factory.CreateConnectionAsync().GetAwaiter().GetResult();
+        });
+    }
+
+    private static void AddMapbox(this IServiceCollection services, IConfiguration configuration)
+    {
+        var baseUrl = configuration["Mapbox:BaseUrl"] ?? "https://api.mapbox.com/";
+        var timeoutValue = configuration["Mapbox:TimeoutSeconds"] ?? "10";
+
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var mapboxUri))
+            throw new InvalidOperationException("URL base do Mapbox inválida.");
+
+        if (!int.TryParse(timeoutValue, out var timeoutSeconds) || timeoutSeconds <= 0)
+            throw new InvalidOperationException("Timeout do Mapbox inválido.");
+
+        services.AddHttpClient("MapboxGeocoding", client =>
+        {
+            client.BaseAddress = mapboxUri;
+            client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
         });
     }
 }

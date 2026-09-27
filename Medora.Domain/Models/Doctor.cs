@@ -14,6 +14,8 @@ public class Doctor : IAuditable, ISoftDeletable
 
     public Person Person { get; set; } = null!;
 
+    public Address? Address { get; set; }
+
     public DoctorStatus Status { get; set; }
 
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; set; } = new List<ProfessionalRegistration>();

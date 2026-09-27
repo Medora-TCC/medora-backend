@@ -10,6 +10,8 @@ using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
+using FluentValidation.Results;
+using System.Net.Http;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -27,7 +29,8 @@ public class RegisterDoctorUseCase(
     IUnitOfWork unit,
     IProfessionalRegistrationQueries professionalRegistrationQueries,
     IPersonQueries personQueries,
-    IEmailDispatcherService SendEmail)
+    IEmailDispatcherService SendEmail,
+    IGeocodingService geocodingService)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -56,7 +59,7 @@ public class RegisterDoctorUseCase(
         var doctorRole = await roleQueries.GetByNameAsync("DOCTOR");
 
         if (doctorRole is null)
-            throw new InvalidOperationException("Role 'DOUTOR' não encontrada. Verifique o seed do banco.");
+            throw new InvalidOperationException("Role 'DOCTOR' não encontrada. Verifique o seed do banco.");
 
         var user = new User
         {
@@ -158,6 +161,55 @@ public class RegisterDoctorUseCase(
         }
 
         doctor.ProfessionalRegistration = professionalRegistrations;
+
+        if (dto.Address is not null)
+        {
+            var address = new Address
+            {
+                DoctorId = doctor.Id,
+                Doctor = doctor
+            };
+
+            address.SetAddress(
+                dto.Address.Street!,
+                dto.Address.Number!,
+                dto.Address.Neighborhood!,
+                dto.Address.City!,
+                dto.Address.State!,
+                dto.Address.PostalCode!,
+                dto.Address.Complement ?? string.Empty);
+
+            try
+            {
+                var geocodingResult = await geocodingService.GeocodeAsync(
+                    new GeocodingAddress(
+                        dto.Address.Street!,
+                        dto.Address.Number!,
+                        dto.Address.Neighborhood!,
+                        dto.Address.City!,
+                        dto.Address.State!,
+                        dto.Address.PostalCode!,
+                        dto.Address.Complement));
+
+                if (geocodingResult is null)
+                {
+                    throw new ValidationException(new[]
+                    {
+                        new ValidationFailure("Address", "Não foi possível encontrar o endereço informado.")
+                    });
+                }
+
+                address.SetLocation(geocodingResult.Latitude, geocodingResult.Longitude);
+            }
+            catch (HttpRequestException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+
+            doctor.Address = address;
+        }
 
         await doctorRepository.Register(doctor);
 

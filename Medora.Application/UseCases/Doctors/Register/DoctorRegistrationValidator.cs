@@ -30,5 +30,35 @@ public class DoctorRegistrationValidator : AbstractValidator<DoctorRegistration>
             .NotEmpty().WithMessage("O CRM é obrigatório")
             .Matches("^[0-9]+$").WithMessage("O CRM deve conter apenas números.");
 
+        When(d => d.Address is not null, () =>
+        {
+            RuleFor(d => d.Address!.Street)
+                .NotEmpty().WithMessage("A rua do endereço é obrigatória.")
+                .MaximumLength(100).WithMessage("A rua deve ter no máximo 100 caracteres.");
+
+            RuleFor(d => d.Address!.Number)
+                .NotEmpty().WithMessage("O número do endereço é obrigatório.")
+                .MaximumLength(8).WithMessage("O número deve ter no máximo 8 caracteres.");
+
+            RuleFor(d => d.Address!.Neighborhood)
+                .NotEmpty().WithMessage("O bairro do endereço é obrigatório.")
+                .MaximumLength(100).WithMessage("O bairro deve ter no máximo 100 caracteres.");
+
+            RuleFor(d => d.Address!.City)
+                .NotEmpty().WithMessage("A cidade do endereço é obrigatória.")
+                .MaximumLength(100).WithMessage("A cidade deve ter no máximo 100 caracteres.");
+
+            RuleFor(d => d.Address!.State)
+                .NotEmpty().WithMessage("O estado do endereço é obrigatório.")
+                .Length(2).WithMessage("O estado do endereço deve ter exatamente 2 caracteres.");
+
+            RuleFor(d => d.Address!.PostalCode)
+                .NotEmpty().WithMessage("O CEP do endereço é obrigatório.")
+                .MaximumLength(8).WithMessage("O CEP deve ter no máximo 8 caracteres.");
+
+            RuleFor(d => d.Address!.Complement)
+                .MaximumLength(100).WithMessage("O complemento deve ter no máximo 100 caracteres.");
+        });
+
     }
 }
