@@ -2,6 +2,7 @@ using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Domain.Enums;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -46,6 +47,7 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                            INNER JOIN "Doctors" d
                                ON d."Id" = a."DoctorId"
                               AND d."DeletedAt" IS NULL
+                              AND d."Status" = @ApprovedStatus
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
                               AND p."DeletedAt" IS NULL
@@ -67,14 +69,17 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                     a."Neighborhood",
                                     a."City",
                                     a."State"
-                           ORDER BY "DistanceMeters";
+                           ORDER BY "DistanceMeters"
+                           LIMIT @MaxResults;
                            """;
 
         var results = await connection.QueryAsync<DoctorProximityQuery>(sql, new
         {
             Latitude = latitude,
             Longitude = longitude,
-            RadiusMeters = radiusMeters
+            RadiusMeters = radiusMeters,
+            ApprovedStatus = (int)DoctorStatus.Approved,
+            MaxResults = 50
         });
 
         return results.AsList();

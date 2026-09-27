@@ -34,20 +34,25 @@ public class DoctorController(
     [AllowAnonymous]
     [HttpGet("nearby")]
     public async Task<ActionResult<IReadOnlyList<DoctorProximityQuery>>> GetNearby(
-        [FromQuery] double latitude,
-        [FromQuery] double longitude,
-        [FromQuery] double radiusMeters)
+        [FromQuery] double? latitude,
+        [FromQuery] double? longitude,
+        [FromQuery] double? radiusMeters)
     {
-        if (!double.IsFinite(latitude) || latitude is < -90 or > 90)
+        const double maxRadiusMeters = 50_000;
+
+        if (latitude is null || longitude is null || radiusMeters is null)
+            throw new ArgumentException("Latitude, longitude e raio são obrigatórios.");
+
+        if (!double.IsFinite(latitude.Value) || latitude is < -90 or > 90)
             throw new ArgumentOutOfRangeException(nameof(latitude), "A latitude deve estar entre -90 e 90.");
 
-        if (!double.IsFinite(longitude) || longitude is < -180 or > 180)
+        if (!double.IsFinite(longitude.Value) || longitude is < -180 or > 180)
             throw new ArgumentOutOfRangeException(nameof(longitude), "A longitude deve estar entre -180 e 180.");
 
-        if (!double.IsFinite(radiusMeters) || radiusMeters <= 0)
-            throw new ArgumentOutOfRangeException(nameof(radiusMeters), "O raio deve ser maior que zero.");
+        if (!double.IsFinite(radiusMeters.Value) || radiusMeters is <= 0 or > maxRadiusMeters)
+            throw new ArgumentOutOfRangeException(nameof(radiusMeters), "O raio deve ser maior que zero e no máximo 50000 metros.");
 
-        var doctors = await doctorQueries.GetDoctorsNearby(latitude, longitude, radiusMeters);
+        var doctors = await doctorQueries.GetDoctorsNearby(latitude.Value, longitude.Value, radiusMeters.Value);
 
         return Ok(doctors);
     }
