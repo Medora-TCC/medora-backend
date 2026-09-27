@@ -10,7 +10,7 @@ namespace Medora.Api.Hubs;
 
 //todo validar se precisa adicionar mais alguma coisa no program.cs
 //todo validar com claude implementação
-[Authorize (Policy = "StandardAccess")]
+[Authorize]
 public class TeleAppointmentHub(
     JoinRoomUseCase joinUseCase,
     LeaveRoomUseCase leaveRoomUseCase) : Hub
@@ -25,10 +25,25 @@ public class TeleAppointmentHub(
 
     private static string Group(long appointmentId) => $"consulta:{appointmentId}";
     
-    private string Role =>
-        Context.User?.FindFirstValue(ClaimTypes.Role)?.ToLowerInvariant()
-        ?? throw new HubException("Perfil inválido.");
+    //private string Role =>
+     //   Context.User?.FindFirstValue(ClaimTypes.Role)?.ToLowerInvariant()
+     //   ?? throw new HubException("Perfil inválido.");
     
+     private string Role
+     {
+         get
+         {
+             Console.WriteLine("[DEBUG] Claims do usuário no Hub:");
+             foreach (var claim in Context.User?.Claims ?? Enumerable.Empty<Claim>())
+             {
+                 Console.WriteLine($"  - {claim.Type} = {claim.Value}");
+             }
+
+             return Context.User?.FindFirstValue(ClaimTypes.Role)?.ToLowerInvariant()
+                    ?? throw new HubException("Perfil inválido.");
+         }
+     }
+     
     public async Task JoinRoom(string meetingCode)
     {
         var payload = new TelemedicinePayload(meetingCode, UserId, Role);
