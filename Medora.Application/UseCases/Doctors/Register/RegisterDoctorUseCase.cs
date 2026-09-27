@@ -1,4 +1,5 @@
 ﻿using FluentValidation;
+using Medora.Application.Exceptions;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
@@ -59,7 +60,7 @@ public class RegisterDoctorUseCase(
         var doctorRole = await roleQueries.GetByNameAsync("DOCTOR");
 
         if (doctorRole is null)
-            throw new InvalidOperationException("Role 'DOCTOR' não encontrada. Verifique o seed do banco.");
+            throw new InvalidOperationException("Role 'DOUTOR' não encontrada. Verifique o seed do banco.");
 
         var user = new User
         {
@@ -205,6 +206,9 @@ public class RegisterDoctorUseCase(
             {
             }
             catch (TaskCanceledException)
+            {
+            }
+            catch (GeocodingUnavailableException)
             {
             }
 

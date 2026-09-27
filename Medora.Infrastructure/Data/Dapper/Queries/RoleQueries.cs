@@ -20,7 +20,7 @@ public class RoleQueries(ISqlConnectionFactory connectionFactory) : IRoleQueries
         const string sql = @"
         SELECT ""Id"", ""Name"", ""CreatedAt"", ""UpdatedAt"", ""DeletedAt""
         FROM ""Roles"" 
-        WHERE UPPER(""Name"") = @Name 
+        WHERE ""Name"" = @Name 
           AND ""DeletedAt"" IS NULL";
 
         var normalizedName = name.Trim().ToUpperInvariant();

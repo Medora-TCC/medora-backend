@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.ExternalApis;
 using Microsoft.Extensions.Configuration;
 
@@ -17,7 +18,7 @@ public sealed class MapboxGeocodingService(
     {
         var accessToken = configuration["Mapbox:AccessToken"];
         if (string.IsNullOrWhiteSpace(accessToken))
-            throw new InvalidOperationException("Token do Mapbox não encontrado.");
+            throw new GeocodingUnavailableException("Token do Mapbox não encontrado.");
 
         var searchText = string.Join(", ", new[]
         {

@@ -17,12 +17,8 @@ public class FakeCouncilValidationService : ICouncilValidationService
         if (string.IsNullOrEmpty(inscription) || string.IsNullOrEmpty(name) || string.IsNullOrEmpty(uf))
             throw new ArgumentException("Inscrição, nome e UF são obrigatórios para validação.");
 
-        if (inscription is not ("12345678" or "12345679"))
+        if (inscription != "12345678")
             return null;
-
-        var otherRegistrations = inscription == "12345679"
-            ? "PR - 654321; SC - 765432"
-            : "PR - 54320; SC - 187650";
 
         var multipleRqesJson = @"
                 {
@@ -30,10 +26,10 @@ public class FakeCouncilValidationService : ICouncilValidationService
                   ""data"": [
                     {
                       ""nome"": ""Teste"",
-                      ""inscricao"": ""__INSCRIPTION__"",
+                      ""inscricao"": ""12345678"",
                       ""inscricao_tipo"": ""Principal"",
                       ""primeira_inscricao_uf_data"": ""SP"",
-                      ""outras_inscricoes"": ""__OTHER_REGISTRATIONS__"",
+                      ""outras_inscricoes"": ""PR - 54320; SC - 187650"",
                       ""situacao"": ""Regular"",
                       ""especialidade_lista"": [
                         ""CARDIOLOGIA - RQE Nº: 88889"",
@@ -42,9 +38,7 @@ public class FakeCouncilValidationService : ICouncilValidationService
                       ]
                     }
                   ]
-                }"
-            .Replace("__INSCRIPTION__", inscription)
-            .Replace("__OTHER_REGISTRATIONS__", otherRegistrations);
+                }";
 
         var cfmResponse = JsonSerializer.Deserialize<CfmApiResponse>(multipleRqesJson);
         var data = cfmResponse!.Data.FirstOrDefault();
