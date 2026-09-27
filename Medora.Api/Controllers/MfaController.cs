@@ -1,8 +1,9 @@
-using System.Security.Claims;
 using Medora.Api.Contracts.Mfa;
 using Medora.Api.Extensions;
 using Medora.Application.UseCases.Mfa.ConfigureAuthenticator;
 using Medora.Application.UseCases.Mfa.InitiateMfa;
+using Medora.Application.UseCases.Mfa.ResendEmail;
+using Medora.Application.UseCases.Mfa.ValidEmail;
 using Medora.Application.UseCases.Mfa.VerifyAuthenticator;
 using Medora.Application.UseCases.Mfa.VerifyAuthMfa;
 using Medora.Application.UseCases.Mfa.VerifyMfa;
@@ -10,6 +11,8 @@ using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Org.BouncyCastle.Asn1.Ocsp;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -23,7 +26,9 @@ public class MfaController(
     VerifyAuthenticatorUseCase verifyAuthenticatorUseCase,
     VerifyAuthMfaUseCase verifyAuthMfaUseCase,
     VerifyMfaUseCase verifyMfaUseCase,
-    ConfigureAuthenticatorUseCase configureAuthenticatorUseCase
+    ConfigureAuthenticatorUseCase configureAuthenticatorUseCase,
+    ValidateEmailUseCase validateEmail,
+    ResendEmailUseCase resendEmail
 ) : ControllerBase
 {
     [HttpPost]
@@ -86,5 +91,26 @@ public class MfaController(
         _ = await verifyAuthenticatorUseCase.VerifyAuthenticator(new VerifyAuthenticatorInput(request.Code, userId));
 
         return Ok();
+    }
+
+    [HttpPost("config/authenticator/verify-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyEmail([FromBody] VerifyAuthenticatorInput request, CancellationToken cancellationToken)
+    {
+        if (request.UserId is null)
+            throw new ArgumentException("Sem userId, por favor contate o suporte");
+
+        var output = await validateEmail.MarkEmailAsVerifiedAsync(Guid.Parse(request.UserId), request.Code, cancellationToken);
+
+        return Ok(output);
+    }
+
+    [HttpPost("config/authenticator/resend-email")]
+    [AllowAnonymous]
+    public async Task<IActionResult> InitiateMfaProcess(string ids)
+    {
+        await resendEmail.Excute(ids);
+
+        return Ok("Reenviado");
     }
 }

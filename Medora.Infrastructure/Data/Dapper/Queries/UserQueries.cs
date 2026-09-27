@@ -2,6 +2,7 @@ using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Auth.QueryResult;
+using Medora.Domain.Models;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -92,5 +93,18 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<bool?>(sql, new { UserId = Guid.Parse(userId) });
+    }
+
+    public async Task<string?> GetUserIdByEmail(string email)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT ""{nameof(User.Id)}""::text FROM ""Users"" 
+        WHERE ""{nameof(User.Email)}"" = @Email
+        AND ""{nameof(User.DeletedAt)}"" IS NULL"
+            ;
+
+        return await connection.QueryFirstOrDefaultAsync<string>(sql, new { Email = email });
     }
 }
