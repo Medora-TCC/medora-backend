@@ -55,7 +55,7 @@ public class TeleAppointmentHub(
             appointmentId = await joinUseCase.Join(payload, connectionId);
         }
         catch (InvalidOperationException ex)  { throw new HubException(ex.Message); }
-        catch (UnauthorizedAccessException)   { throw new HubException("Acesso negado."); }
+        catch (UnauthorizedAccessException ex)   { throw new HubException(ex.Message); }
         catch (Exception ex) when (ex.GetType().Name == "NotFoundException")
         { throw new HubException("Consulta não encontrada."); } //todo revisar essas exceptions
 

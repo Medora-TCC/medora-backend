@@ -8,8 +8,8 @@ public class PatientTeleAppointmentValidator(IPatientQueries patientQueries) : T
 {
     protected override void EnsureRole(string userRole)
     {
-        if (userRole != "PATIENT")
-            throw new UnauthorizedAccessException("Patient is not a patient");
+        if (userRole != "patient")
+            throw new UnauthorizedAccessException("User is not a patient");
     }
 
     protected override async Task<Guid> GetParticipantId(Guid userId)

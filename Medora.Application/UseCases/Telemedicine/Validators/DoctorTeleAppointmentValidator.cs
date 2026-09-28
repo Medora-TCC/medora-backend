@@ -8,7 +8,7 @@ public class DoctorTeleAppointmentValidator(IDoctorQueries doctorQueries) : Tele
 {
     protected override void EnsureRole(string userRole)
     {
-        if (userRole != "DOCTOR")
+        if (userRole != "doctor")
             throw new UnauthorizedAccessException("User is not a doctor");
     }
 
