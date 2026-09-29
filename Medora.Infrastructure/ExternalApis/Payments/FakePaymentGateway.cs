@@ -30,7 +30,13 @@ public sealed class FakePaymentGateway : IPaymentGateway
     }
 
     /// <inheritdoc />
-    public Task<PaymentResult> AuthorizeAsync(long appointmentId, decimal amount, string token, int installments)
+    public Task<PaymentResult> AuthorizeAsync(
+        long appointmentId,
+        decimal amount,
+        string token,
+        int installments,
+        string paymentMethodId,
+        string payerEmail)
     {
         if (amount <= 0)
             return Task.FromResult(Failure(PaymentStatus.Failed, "The payment amount must be greater than zero."));
