@@ -33,9 +33,7 @@ public static class InfrastructureModule
 {
     public static void AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddSingleton<IPaymentGateway>(_ => new FakePaymentGateway(
-            configuration["PaymentGateway:Scenario"] ?? "success"));
-
+        services.AddPaymentGateway(configuration);
         services.AddContext(configuration);
         services.AddDapper(configuration);
         services.AddMinio(configuration);
@@ -65,6 +63,24 @@ public static class InfrastructureModule
         services.AddScoped<IProfessionalRegistrationQueries, ProfessionalRegistrationQueries>();
         services.AddScoped<IPersonQueries, PersonQueries>();
         services.AddScoped<IPersonRepository, PersonRepository>();
+    }
+
+    private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)
+    {
+        var type = configuration["PaymentGateway:Type"] ?? "Fake";
+
+        if (type.Equals("MercadoPago", StringComparison.OrdinalIgnoreCase))
+        {
+            var options = configuration.GetSection(MercadoPagoOptions.SectionName).Get<MercadoPagoOptions>()
+                ?? new MercadoPagoOptions();
+
+            services.AddHttpClient<IPaymentGateway, MercadoPagoGateway>(client =>
+                MercadoPagoGateway.ConfigureClient(client, options));
+            return;
+        }
+
+        services.AddSingleton<IPaymentGateway>(_ => new FakePaymentGateway(
+            configuration["PaymentGateway:Scenario"] ?? "success"));
     }
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
