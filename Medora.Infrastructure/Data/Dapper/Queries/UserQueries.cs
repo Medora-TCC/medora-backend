@@ -107,4 +107,16 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
 
         return await connection.QueryFirstOrDefaultAsync<string>(sql, new { Email = email });
     }
+
+    public async Task<bool> IsEmailVerifiedById(string userId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = $@"
+        SELECT ""{nameof(User.IsEmailVerified)}"" 
+        FROM ""Users"" 
+        WHERE ""{nameof(User.Id)}"" = @UserId";
+
+        return await connection.QueryFirstOrDefaultAsync<bool>(sql, new { UserId = userId});
+    }
 }

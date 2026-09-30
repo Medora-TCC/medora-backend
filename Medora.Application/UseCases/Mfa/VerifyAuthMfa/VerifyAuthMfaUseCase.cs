@@ -2,6 +2,7 @@
 using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Domain.Enums;
 
@@ -14,6 +15,7 @@ public class VerifyAuthMfaUseCase(
     IEncryptionService encryptionService,
     IUserQueries userQueries,
     IJwtService jwtService,
+    IUserRepository userRepository,
     IRefreshTokenService refreshTokenService)
 
 {
@@ -42,6 +44,8 @@ public class VerifyAuthMfaUseCase(
             if (code != input.Code) throw new MfaValidationFailureException();
 
             await redisService.KeyDeleteAsync($"{MfaAction.Login}:{input.UserId}");
+
+            await userRepository.UpdateVerifyEmail(Guid.Parse(input.UserId));
         }
 
           var deviceId = string.Empty;

@@ -22,7 +22,7 @@ public class UserRepository(AppDbContext context) : IUserRepository
                 .SetProperty(u => u.TotpSecret, newSecret), cancellationToken);
     }
 
-    public async Task UpdateVerifyEmail(Guid userId, CancellationToken cancellationToken)
+    public async Task UpdateVerifyEmail(Guid userId, CancellationToken cancellationToken = default)
     {
         await context.Users.Where(u => u.Id == userId)
             .ExecuteUpdateAsync(setter => setter
