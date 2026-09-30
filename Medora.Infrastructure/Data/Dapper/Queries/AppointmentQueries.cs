@@ -1,8 +1,10 @@
 using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Appointments.GetDoctorAppointmentsUseCase;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
+using Medora.Domain.Models;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -32,7 +34,8 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                            WHERE a."Id" = ANY(@Ids)
                            """;
 
-        var result = await connection.QueryAsync<AppointmentNotificationQuery>(sql, new { Ids = appointmentIds.ToArray() });
+        var result =
+            await connection.QueryAsync<AppointmentNotificationQuery>(sql, new { Ids = appointmentIds.ToArray() });
 
         return [.. result];
     }
@@ -77,6 +80,56 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
         var result = await connection.QueryAsync<PatientAppointmentQuery>(
             sql,
             new { PatientId = patientId, PageSize = pageSize, Offset = (page - 1) * pageSize });
+
+        return [.. result];
+    }
+
+    public async Task<List<DoctorAppointmentQuery>> GetDoctorAppointments(
+        Guid doctorId,
+        DoctorAppointmentFilter filter,
+        int page,
+        int pageSize
+    )
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        var window = filter switch
+        {
+            DoctorAppointmentFilter.Today =>
+                """a."StartDateTime" >= CURRENT_DATE AND a."StartDateTime" < CURRENT_DATE + INTERVAL '1 day' AND a."Status" <> 'Canceled'""",
+            DoctorAppointmentFilter.Tomorrow =>
+                """a."StartDateTime" >= CURRENT_DATE + INTERVAL '1 DAY' AND a."StartDateTime" < CURRENT_DATE + INTERVAL '2 day' AND a."Status" <> 'Canceled'""",
+            DoctorAppointmentFilter.Week =>
+                """a."StartDateTime" >=date_trunc('week', now()) AND a."StartDateTime" < date_trunc('week', now()) + INTERVAL '1 week' AND a."Status" <> 'Canceled'""",
+            _ => "TRUE"
+        };
+
+        var sql = $"""
+                   SELECT a."Id" AS "AppointmentId",
+                          a."PatientId" AS "PatientId",
+                          c."FullName" AS "FullName",
+                          a."StartDateTime" AS "StartDateTime",
+                          a."EndDateTime" AS "EndDateTime",
+                          a."Status" AS "Status",
+                          a."Type" AS "Type",
+                          a."TimeZoneId" AS "TimeZoneId",
+                          d."MeetingUrl" AS "MeetingUrl",
+                          d."Platform" AS "Platform",
+                          d."MeetingCode" AS "MeetingCode"
+                          FROM "Appointments" a
+                          INNER JOIN "Patients" b ON b."Id" = a."PatientId"
+                          INNER JOIN "People" c ON c."Id" = b."PersonId"
+                          LEFT JOIN "TeleAppointments" d ON a."Id" = d."AppointmentId"
+                          WHERE a."DoctorId" = @DoctorId
+                            AND a."DeletedAt" IS NULL
+                            AND {window}
+                          ORDER BY a."StartDateTime", a."Id" ASC
+                          LIMIT @PageSize OFFSET @Offset
+                   """;
+        
+        var result = await connection.QueryAsync<DoctorAppointmentQuery>(
+            sql,
+            new { DoctorId = doctorId, PageSize = pageSize, Offset = (page - 1) * pageSize });
 
         return [.. result];
     }
