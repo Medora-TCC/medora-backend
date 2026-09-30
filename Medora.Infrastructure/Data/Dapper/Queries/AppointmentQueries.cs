@@ -1,7 +1,7 @@
 using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.UseCases.Appointments.GetDoctorAppointmentsUseCase;
+using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 using Medora.Domain.Models;
@@ -84,9 +84,9 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
         return [.. result];
     }
 
-    public async Task<List<DoctorAppointmentQuery>> GetDoctorAppointments(
+    public async Task<List<DoctorAppointmentsQuery>> GetDoctorAppointments(
         Guid doctorId,
-        DoctorAppointmentFilter filter,
+        DoctorAppointmentsFilter filter,
         int page,
         int pageSize
     )
@@ -95,11 +95,11 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
 
         var window = filter switch
         {
-            DoctorAppointmentFilter.Today =>
+            DoctorAppointmentsFilter.Today =>
                 """a."StartDateTime" >= CURRENT_DATE AND a."StartDateTime" < CURRENT_DATE + INTERVAL '1 day' AND a."Status" <> 'Canceled'""",
-            DoctorAppointmentFilter.Tomorrow =>
+            DoctorAppointmentsFilter.Tomorrow =>
                 """a."StartDateTime" >= CURRENT_DATE + INTERVAL '1 DAY' AND a."StartDateTime" < CURRENT_DATE + INTERVAL '2 day' AND a."Status" <> 'Canceled'""",
-            DoctorAppointmentFilter.Week =>
+            DoctorAppointmentsFilter.Week =>
                 """a."StartDateTime" >=date_trunc('week', now()) AND a."StartDateTime" < date_trunc('week', now()) + INTERVAL '1 week' AND a."Status" <> 'Canceled'""",
             _ => "TRUE"
         };
@@ -115,7 +115,8 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                           a."TimeZoneId" AS "TimeZoneId",
                           d."MeetingUrl" AS "MeetingUrl",
                           d."Platform" AS "Platform",
-                          d."MeetingCode" AS "MeetingCode"
+                          d."MeetingCode" AS "MeetingCode",
+                          COUNT(*) OVER() AS "TotalCount"
                           FROM "Appointments" a
                           INNER JOIN "Patients" b ON b."Id" = a."PatientId"
                           INNER JOIN "People" c ON c."Id" = b."PersonId"
@@ -127,7 +128,7 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                           LIMIT @PageSize OFFSET @Offset
                    """;
         
-        var result = await connection.QueryAsync<DoctorAppointmentQuery>(
+        var result = await connection.QueryAsync<DoctorAppointmentsQuery>(
             sql,
             new { DoctorId = doctorId, PageSize = pageSize, Offset = (page - 1) * pageSize });
 

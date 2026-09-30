@@ -1,8 +1,8 @@
 ﻿using Medora.Domain.Enums;
 
-namespace Medora.Application.UseCases.Appointments.GetDoctorAppointmentsUseCase;
+namespace Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 
-public record DoctorAppointmentQuery(
+public record DoctorAppointmentsQuery(
     long AppointmentId,
     Guid PatientId,
     string PatientName,
@@ -10,8 +10,9 @@ public record DoctorAppointmentQuery(
     DateTime EndDateTime,
     AppointmentStatus Status,
     AvailabilityType Type,
+    long TotalCount,
     string TimeZoneId,
     string? MeetingUrl,
     string? Platform,
     string? MeetingCode
-    );
+);

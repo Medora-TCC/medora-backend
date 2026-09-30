@@ -1,4 +1,4 @@
-using Medora.Application.UseCases.Appointments.GetDoctorAppointmentsUseCase;
+using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 
@@ -10,6 +10,6 @@ public interface IAppointmentQueries
 
     Task<List<PatientAppointmentQuery>> GetPatientAppointments(Guid patientId, AppointmentListFilter filter, int page, int pageSize);
 
-    Task<List<DoctorAppointmentQuery>> GetDoctorAppointments(Guid doctorId, DoctorAppointmentFilter filter, int page, int pageSize
+    Task<List<DoctorAppointmentsQuery>> GetDoctorAppointments(Guid doctorId, DoctorAppointmentsFilter filter, int page, int pageSize
     );
 }
