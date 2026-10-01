@@ -6,14 +6,17 @@ namespace Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 
 public class GetDoctorAppointmentsUseCase(
     IValidator<GetDoctorAppointmentsInput> validator,
-    IAppointmentQueries appointmentQueries
+    IAppointmentQueries appointmentQueries,
+    CurrentDoctorHelper currentDoctorHelper
 )
 {
     public async Task<GetDoctorAppointmentsOutput> GetDoctorAppointments(GetDoctorAppointmentsInput input)
     {
         await validator.ValidateAndThrowAsync(input);
 
-        var rows = await appointmentQueries.GetDoctorAppointments(input.UserId, input.Filter, input.Page,
+        var doctorId = await currentDoctorHelper.ResolveDoctorId(input.UserId);
+
+        var rows = await appointmentQueries.GetDoctorAppointments(doctorId, input.Filter, input.Page,
             input.PageSize);
 
         var items = rows.Select(ToOutput).ToList();
