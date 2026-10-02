@@ -41,6 +41,7 @@ public static class InfrastructureModule
         services.AddMinio(configuration);
         services.AddRedis(configuration);
         services.AddRabbitMQ(configuration);
+        services.AddMapbox(configuration);
         services.AddDocumenso(configuration);
 
         services.AddSingleton<ISignedPdfInspector, SignedPdfInspector>();
@@ -143,6 +144,24 @@ public static class InfrastructureModule
         });
     }
 
+    private static void AddMapbox(this IServiceCollection services, IConfiguration configuration)
+    {
+        var baseUrl = configuration["Mapbox:BaseUrl"] ?? "https://api.mapbox.com/";
+        var timeoutValue = configuration["Mapbox:TimeoutSeconds"] ?? "10";
+
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var mapboxUri))
+            throw new InvalidOperationException("URL base do Mapbox inválida.");
+
+        if (!int.TryParse(timeoutValue, out var timeoutSeconds) || timeoutSeconds <= 0)
+            throw new InvalidOperationException("Timeout do Mapbox inválido.");
+
+        services.AddHttpClient("MapboxGeocoding", client =>
+        {
+            client.BaseAddress = mapboxUri;
+            client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
+        });
+    }
+  
     internal static void AddDocumenso(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<DocumensoOptions>(configuration.GetSection(DocumensoOptions.SectionName));
