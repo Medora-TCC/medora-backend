@@ -27,6 +27,16 @@ public class MinioFileStorageService(IAmazonS3 s3Client) : IFileStorageService
         return fileId;
     }
 
+    public async Task<byte[]> DownloadFileAsync(string bucketName, string fileId)
+    {
+        using var response = await s3Client.GetObjectAsync(bucketName, fileId);
+        using var buffer = new MemoryStream();
+
+        await response.ResponseStream.CopyToAsync(buffer);
+
+        return buffer.ToArray();
+    }
+
     public async Task DeleteFileAsync(string bucketName, string fileId)
     {
         var deleteRequest = new DeleteObjectRequest
@@ -47,7 +57,8 @@ public class MinioFileStorageService(IAmazonS3 s3Client) : IFileStorageService
             BucketName = bucketName,
             Key = fileId,
             Verb = HttpVerb.GET,
-            Expires = expirationDate
+            Expires = expirationDate,
+            Protocol = ProtocolOf(s3Client.Config.ServiceURL)
         };
         
         var url = await s3Client.GetPreSignedURLAsync(request);
@@ -56,4 +67,9 @@ public class MinioFileStorageService(IAmazonS3 s3Client) : IFileStorageService
 
         return output;
     }
+
+    private static Protocol ProtocolOf(string? serviceUrl) =>
+        Uri.TryCreate(serviceUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttp
+            ? Protocol.HTTP
+            : Protocol.HTTPS;
 }

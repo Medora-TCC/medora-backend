@@ -154,7 +154,7 @@ services:
       - "10001:5433"
       - "10002:8404"
     volumes:
-      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro,Z
     depends_on:
       pgbouncer-replica-1:
         condition: service_started
@@ -210,7 +210,7 @@ services:
     
   # Minio  
   minio:
-    image: minio/minio:latest
+    image: quay.io/minio/minio:latest
     command:
       - "server"
       - "/data"
@@ -239,6 +239,65 @@ services:
       - "10009:8025" # Interface web
     environment:
       MP_MAP_MESSAGES: 500
+    networks:
+      - medora-network
+
+  # Assinatura digital (rodamos localmente pq eles disponibilizam as imagens e, se não for assim, é pago)
+  documenso:
+    image: documenso/documenso:v2.9.1
+    container_name: medora_documenso
+    restart: on-failure:5
+    ports:
+      - "10011:3000"
+    env_file: .env
+    environment:
+      NEXTAUTH_SECRET: ${DOCUMENSO_NEXTAUTH_SECRET}
+      NEXT_PRIVATE_ENCRYPTION_KEY: ${DOCUMENSO_ENCRYPTION_KEY}
+      NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY: ${DOCUMENSO_ENCRYPTION_SECONDARY_KEY}
+      NEXT_PUBLIC_WEBAPP_URL: ${DOCUMENSO_WEBAPP_URL}
+      NEXT_PRIVATE_INTERNAL_WEBAPP_URL: http://localhost:3000
+      NEXT_PRIVATE_DATABASE_URL: postgresql://documenso:${DOCUMENSO_DB_PASSWORD}@documenso-db:5432/documenso
+      NEXT_PRIVATE_DIRECT_DATABASE_URL: postgresql://documenso:${DOCUMENSO_DB_PASSWORD}@documenso-db:5432/documenso
+      NEXT_PRIVATE_SIGNING_TRANSPORT: local
+      NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH: /opt/documenso/cert.p12
+      NEXT_PRIVATE_SIGNING_PASSPHRASE: ${PKI_PASSPHRASE}
+      # Duas TSA publicas e gratuitas: se uma nao responder no momento da
+      # assinatura, a outra e usada. 
+      NEXT_PRIVATE_SIGNING_TIMESTAMP_AUTHORITY: http://timestamp.digicert.com,http://timestamp.sectigo.com
+      NEXT_PUBLIC_DISABLE_SIGNUP: "true"
+      NEXT_PRIVATE_WEBHOOK_SSRF_BYPASS_HOSTS: "host.containers.internal,host.docker.internal"
+      NEXT_PRIVATE_SMTP_TRANSPORT: smtp-auth
+      NEXT_PRIVATE_SMTP_HOST: ${DOCUMENSO_SMTP_HOST}
+      NEXT_PRIVATE_SMTP_PORT: ${DOCUMENSO_SMTP_PORT}
+      NEXT_PRIVATE_SMTP_FROM_ADDRESS: ${DOCUMENSO_SMTP_FROM}
+      NEXT_PRIVATE_SMTP_FROM_NAME: Medora
+    volumes:
+      - ../tools/pki/out/platform.p12:/opt/documenso/cert.p12:ro,Z
+    depends_on:
+      documenso-db:
+        condition: service_healthy
+    networks:
+      - medora-network
+
+  documenso-db:
+    image: postgres:16-alpine
+    container_name: medora_documenso_db
+    restart: on-failure:5
+    environment:
+      POSTGRES_USER: documenso
+      POSTGRES_PASSWORD: ${DOCUMENSO_DB_PASSWORD}
+      POSTGRES_DB: documenso
+    volumes:
+      - documenso-db-data:/var/lib/postgresql/data:Z
+    security_opt:
+      - label=disable
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "documenso"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - medora-network
 
 networks:
   medora-network:
@@ -251,3 +310,4 @@ volumes:
   minio_data:
   redis-data:
   rabbitmq_data:
+  documenso-db-data:

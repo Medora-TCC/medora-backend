@@ -124,11 +124,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("TimeZoneId")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -142,10 +137,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("PatientId");
 
                     b.HasIndex("DoctorId", "StartDateTime");
-
-                    b.HasIndex(new[] { "DoctorId", "StartDateTime" }, "IX_Appointments_DoctorId_StartDateTime_Active")
-                        .IsUnique()
-                        .HasFilter("\"DeletedAt\" IS NULL AND \"Status\" <> 'Canceled'");
 
                     b.ToTable("Appointments", (string)null);
                 });
@@ -205,7 +196,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AuditLogs");
+                    b.ToTable("AuditLogs", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.ConsentTerm", b =>
@@ -445,6 +436,121 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("PatientId");
 
                     b.ToTable("DocumentMetadata", (string)null);
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.DocumentSignature", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AssertedSignerAttributesJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BucketName")
+                        .IsRequired()
+                        .HasMaxLength(70)
+                        .HasColumnType("character varying(70)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalEnvelopeId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("FrozenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("MedicalRecordId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("PrescriptionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SignatureType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset?>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SignedHash")
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("SignedObjectKey")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UnsignedHash")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("UnsignedObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalEnvelopeId")
+                        .IsUnique()
+                        .HasFilter("\"ExternalEnvelopeId\" IS NOT NULL");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("MedicalRecordId")
+                        .IsUnique()
+                        .HasFilter("\"MedicalRecordId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
+
+                    b.HasIndex("PrescriptionId")
+                        .IsUnique()
+                        .HasFilter("\"PrescriptionId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("DocumentSignatures", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
@@ -918,11 +1024,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("DoctorId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("DocumentHash")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<DateTimeOffset>("ExpirationDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -935,18 +1036,13 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("PdfFilePath")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("SignatureType")
+                    b.Property<string>("SecretCode")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<DateTimeOffset>("SignedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -955,14 +1051,14 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("DoctorId");
 
-                    b.HasIndex("DocumentHash")
-                        .IsUnique();
-
                     b.HasIndex("MedicalRecordId");
 
                     b.HasIndex("PatientId");
 
-                    b.ToTable("Prescriptions");
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.ToTable("Prescriptions", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.ProfessionalRegistration", b =>
@@ -1148,7 +1244,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("MeetingCode")
                         .IsUnique();
 
-                    b.ToTable("TeleAppointments");
+                    b.ToTable("TeleAppointments", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.User", b =>
@@ -1373,6 +1469,23 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Navigation("Doctor");
 
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.DocumentSignature", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.MedicalRecord", "MedicalRecord")
+                        .WithMany()
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Medora.Domain.Models.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("MedicalRecord");
+
+                    b.Navigation("Prescription");
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>

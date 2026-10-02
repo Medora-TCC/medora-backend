@@ -126,6 +126,21 @@ builder.Services.AddRateLimiter(options =>
             });
     });
 
+    var prescriptionLookupLimit =
+        builder.Configuration.GetValue<int?>(RateLimitPolicies.PrescriptionLookupLimitKey)
+        ?? RateLimitPolicies.DefaultPrescriptionLookupLimit;
+
+    options.AddPolicy(RateLimitPolicies.PrescriptionLookup, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: RateLimitPolicies.PrescriptionLookupPartitionKey(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = prescriptionLookupLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
+
     options.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
@@ -145,6 +160,11 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+PublicBaseUrlPolicy.Enforce(
+    app.Configuration,
+    app.Environment,
+    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Medora.Api.Arranque"));
 
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
