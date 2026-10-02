@@ -4,7 +4,6 @@ using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
-using Medora.Domain.Models;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -88,50 +87,74 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
         Guid doctorId,
         DoctorAppointmentsFilter filter,
         int page,
-        int pageSize
-    )
+        int pageSize,
+        CancellationToken ct = default)
     {
-        using var connection = connectionFactory.CreateConnection();
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var window = filter switch
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz);
+        var today = localNow.Date;
+
+        DateTimeOffset ToUtc(DateTime localDate)
+        {
+            return new DateTimeOffset(localDate, tz.GetUtcOffset(localDate)).ToUniversalTime();
+        }
+
+        (DateTimeOffset? from, DateTimeOffset? to) range = filter switch
         {
             DoctorAppointmentsFilter.Today =>
-                """a."StartDateTime" >= CURRENT_DATE AND a."StartDateTime" < CURRENT_DATE + INTERVAL '1 day' AND a."Status" <> 'Canceled'""",
+                (ToUtc(today), ToUtc(today.AddDays(1))),
             DoctorAppointmentsFilter.Tomorrow =>
-                """a."StartDateTime" >= CURRENT_DATE + INTERVAL '1 DAY' AND a."StartDateTime" < CURRENT_DATE + INTERVAL '2 day' AND a."Status" <> 'Canceled'""",
+                (ToUtc(today.AddDays(1)), ToUtc(today.AddDays(2))),
             DoctorAppointmentsFilter.Week =>
-                """a."StartDateTime" >=date_trunc('week', now()) AND a."StartDateTime" < date_trunc('week', now()) + INTERVAL '1 week' AND a."Status" <> 'Canceled'""",
-            _ => "TRUE"
+                (ToUtc(today.AddDays(-(int)today.DayOfWeek)),
+                    ToUtc(today.AddDays(7 - (int)today.DayOfWeek))),
+            _ => (null, null)
         };
 
-        var sql = $"""
-                   SELECT a."Id" AS "AppointmentId",
-                          a."PatientId" AS "PatientId",
-                          c."FullName" AS "FullName",
-                          a."StartDateTime" AS "StartDateTime",
-                          a."EndDateTime" AS "EndDateTime",
-                          a."Status" AS "Status",
-                          a."Type" AS "Type",
-                          a."TimeZoneId" AS "TimeZoneId",
-                          d."MeetingUrl" AS "MeetingUrl",
-                          d."Platform" AS "Platform",
-                          d."MeetingCode" AS "MeetingCode",
-                          COUNT(*) OVER() AS "TotalCount"
-                          FROM "Appointments" a
-                          INNER JOIN "Patients" b ON b."Id" = a."PatientId"
-                          INNER JOIN "People" c ON c."Id" = b."PersonId"
-                          LEFT JOIN "TeleAppointments" d ON a."Id" = d."AppointmentId"
-                          WHERE a."DoctorId" = @DoctorId
-                            AND a."DeletedAt" IS NULL
-                            AND {window}
-                          ORDER BY a."StartDateTime", a."Id" ASC
-                          LIMIT @PageSize OFFSET @Offset
-                   """;
-        
-        var result = await connection.QueryAsync<DoctorAppointmentsQuery>(
-            sql,
-            new { DoctorId = doctorId, PageSize = pageSize, Offset = (page - 1) * pageSize });
+        var from = range.from;
+        var to = range.to;
 
-        return [.. result];
+        const string sql = """
+                           SELECT a."Id" AS "AppointmentId",
+                                  a."PatientId",
+                                  c."FullName",
+                                  a."StartDateTime",
+                                  a."EndDateTime",
+                                  a."Status",
+                                  a."Type",
+                                  a."TimeZoneId",
+                                  d."MeetingUrl",
+                                  d."Platform",
+                                  d."MeetingCode",
+                                  COUNT(*) OVER() AS "TotalCount"
+                           FROM "Appointments" a
+                           INNER JOIN "Patients" b ON b."Id" = a."PatientId"
+                           INNER JOIN "People" c   ON c."Id" = b."PersonId"
+                           LEFT JOIN "TeleAppointments" d ON d."AppointmentId" = a."Id"
+                           WHERE a."DoctorId" = @DoctorId
+                             AND a."DeletedAt" IS NULL
+                             AND a."Status" <> 'Canceled'
+                             AND (@From::timestamptz IS NULL OR a."StartDateTime" >= @From)
+                             AND (@To::timestamptz   IS NULL OR a."StartDateTime" <  @To)
+                           ORDER BY a."StartDateTime", a."Id"
+                           LIMIT @PageSize OFFSET @Offset
+                           """;
+
+        using var connection = connectionFactory.CreateConnection();
+
+        var result = await connection.QueryAsync<DoctorAppointmentsQuery>(
+            new CommandDefinition(sql, new
+            {
+                DoctorId = doctorId,
+                From = from,
+                To = to,
+                PageSize = pageSize,
+                Offset = (page - 1) * pageSize
+            }, cancellationToken: ct));
+
+        return result.AsList();
     }
 }

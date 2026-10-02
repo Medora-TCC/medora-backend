@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Medora.Api.Controllers;
 
 [Authorize]
+[ApiController]
 [Route("api/appointments")]
 public class AppointmentController(
     ScheduleAppointmentUseCase scheduleAppointmentUseCase,
