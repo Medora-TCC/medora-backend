@@ -120,16 +120,16 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
         const string sql = """
                            SELECT a."Id" AS "AppointmentId",
                                   a."PatientId",
-                                  c."FullName",
+                                  c."FullName" AS "PatientName",
                                   a."StartDateTime",
                                   a."EndDateTime",
                                   a."Status",
                                   a."Type",
+                                  COUNT(*) OVER() AS "TotalCount",
                                   a."TimeZoneId",
                                   d."MeetingUrl",
                                   d."Platform",
-                                  d."MeetingCode",
-                                  COUNT(*) OVER() AS "TotalCount"
+                                  d."MeetingCode"
                            FROM "Appointments" a
                            INNER JOIN "Patients" b ON b."Id" = a."PatientId"
                            INNER JOIN "People" c   ON c."Id" = b."PersonId"
