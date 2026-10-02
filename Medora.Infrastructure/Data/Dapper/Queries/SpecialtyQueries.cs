@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Specialties.ListSpecialties;
 using Medora.Domain.Models;
 using System;
 using System.Collections.Generic;
@@ -22,5 +23,19 @@ public class SpecialtyQueries(ISqlConnectionFactory connectionFactory) : ISpecia
 
         var results = await connection.QueryAsync<SpecialtyMappingDto>(sql, new { Names = names.ToArray() });
         return results.ToDictionary(x => x.Name, x => x.Id);
+    }
+
+    public async Task<List<SpecialtyOutput>> ListSpecialties()
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @"
+            SELECT ""Id"", ""Name""
+            FROM ""Specialties""
+            WHERE ""DeletedAt"" IS NULL
+            ORDER BY ""Name""";
+
+        var results = await connection.QueryAsync<SpecialtyOutput>(sql);
+        return results.AsList();
     }
 }

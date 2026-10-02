@@ -1,4 +1,5 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
@@ -12,8 +13,21 @@ namespace Medora.Api.Controllers;
 [Produces("application/json")]
 public class DoctorController(
     RegisterDoctorUseCase registerDoctor,
+    ListDoctorsUseCase listDoctors,
     IDoctorQueries doctorQueries): ControllerBase
 {
+
+    [ProducesResponseType(typeof(List<DoctorListItemOutput>), StatusCodes.Status200OK)]
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<ActionResult<List<DoctorListItemOutput>>> List(
+        [FromQuery] double? latitude,
+        [FromQuery] double? longitude)
+    {
+        var output = await listDoctors.ListDoctors(new ListDoctorsInput(latitude, longitude));
+
+        return Ok(output);
+    }
 
     [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
     [AllowAnonymous]
