@@ -20,7 +20,7 @@ public static class SeedData
         
         await SeedSpecialtiesAsync(db);
         await SeedRolesAsync(db);
-        
+        await ScenarioSeed.SeedScenarioDoctorsAsync(db);
         await db.SaveChangesAsync();
     }
     

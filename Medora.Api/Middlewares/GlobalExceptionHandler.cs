@@ -1,21 +1,25 @@
+using Medora.Api.Extensions;
 using Medora.Application.Exceptions;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Medora.Api.Middlewares;
 
-public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+public class GlobalExceptionHandler(
+    ILogger<GlobalExceptionHandler> logger,
+    ICorsService corsService,
+    ICorsPolicyProvider corsPolicyProvider) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
         CancellationToken cancellationToken)
     {
-        var cookieOptions = new CookieOptions
+        var corsPolicy = await corsPolicyProvider.GetPolicyAsync(httpContext, "Politica");
+        if (corsPolicy is not null)
         {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Lax,
-            Expires = DateTimeOffset.UtcNow.AddMinutes(5)
-        };
+            var corsResult = corsService.EvaluatePolicy(httpContext, corsPolicy);
+            corsService.ApplyResult(corsResult, httpContext.Response);
+        }
 
         var problemDetails = new ProblemDetails()
         {
@@ -61,7 +65,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
 
             if (mfaRequiredException.IsAuth)
             {
-                httpContext.Response.Cookies.Append("mfa_token", mfaRequiredException.MfaToken, cookieOptions);
+                httpContext.Response.WriteMfaTokenCookie(mfaRequiredException.MfaToken);
             }
         }
         else if (exception is MfaIncorrectTokenException)
