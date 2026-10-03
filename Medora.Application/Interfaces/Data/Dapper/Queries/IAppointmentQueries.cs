@@ -13,8 +13,10 @@ public interface IAppointmentQueries
 
     Task<List<DoctorAppointmentsQuery>> GetDoctorAppointments(
         Guid doctorId,
-        DoctorAppointmentsFilter filter,
         int page,
         int pageSize,
-        CancellationToken ct = default);
+        DateTimeOffset? from,
+        DateTimeOffset? to,
+        CancellationToken ct = default
+    );
 }

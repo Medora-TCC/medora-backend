@@ -15,9 +15,35 @@ public class GetDoctorAppointmentsUseCase(
         await validator.ValidateAndThrowAsync(input);
 
         var doctorId = await currentDoctorHelper.ResolveDoctorId(input.UserId);
+        
+        var page = Math.Max(input.Page, 1);
+        var pageSize = Math.Clamp(input.PageSize, 1, 100);
+        
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz);
+        var today = localNow.Date;
 
-        var rows = await appointmentQueries.GetDoctorAppointments(doctorId, input.Filter, input.Page,
-            input.PageSize);
+        DateTimeOffset ToUtc(DateTime localDate)
+        {
+            return new DateTimeOffset(localDate, tz.GetUtcOffset(localDate)).ToUniversalTime();
+        }
+
+        (DateTimeOffset? from, DateTimeOffset? to) range = input.Filter switch
+        {
+            DoctorAppointmentsFilter.Today =>
+                (ToUtc(today), ToUtc(today.AddDays(1))),
+            DoctorAppointmentsFilter.Tomorrow =>
+                (ToUtc(today.AddDays(1)), ToUtc(today.AddDays(2))),
+            DoctorAppointmentsFilter.Week =>
+                (ToUtc(today.AddDays(-(int)today.DayOfWeek)),
+                    ToUtc(today.AddDays(7 - (int)today.DayOfWeek))),
+            _ => (null, null)
+        };
+
+        var from = range.from;
+        var to = range.to;
+
+        var rows = await appointmentQueries.GetDoctorAppointments(doctorId,  page, pageSize, from, to);
 
         var items = rows.Select(ToOutput).ToList();
 

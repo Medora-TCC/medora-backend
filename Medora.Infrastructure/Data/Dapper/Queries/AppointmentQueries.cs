@@ -85,38 +85,12 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
 
     public async Task<List<DoctorAppointmentsQuery>> GetDoctorAppointments(
         Guid doctorId,
-        DoctorAppointmentsFilter filter,
         int page,
         int pageSize,
+        DateTimeOffset? from,
+        DateTimeOffset? to,
         CancellationToken ct = default)
     {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, 100);
-
-        var tz = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
-        var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz);
-        var today = localNow.Date;
-
-        DateTimeOffset ToUtc(DateTime localDate)
-        {
-            return new DateTimeOffset(localDate, tz.GetUtcOffset(localDate)).ToUniversalTime();
-        }
-
-        (DateTimeOffset? from, DateTimeOffset? to) range = filter switch
-        {
-            DoctorAppointmentsFilter.Today =>
-                (ToUtc(today), ToUtc(today.AddDays(1))),
-            DoctorAppointmentsFilter.Tomorrow =>
-                (ToUtc(today.AddDays(1)), ToUtc(today.AddDays(2))),
-            DoctorAppointmentsFilter.Week =>
-                (ToUtc(today.AddDays(-(int)today.DayOfWeek)),
-                    ToUtc(today.AddDays(7 - (int)today.DayOfWeek))),
-            _ => (null, null)
-        };
-
-        var from = range.from;
-        var to = range.to;
-
         const string sql = """
                            SELECT a."Id" AS "AppointmentId",
                                   a."PatientId",
