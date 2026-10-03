@@ -1,6 +1,7 @@
 ﻿using Medora.Application.Common.Extensions;
 using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Domain.Enums;
@@ -9,6 +10,7 @@ namespace Medora.Application.UseCases.Mfa.ValidEmail;
 
 public class ValidateEmailUseCase(
     IUserRepository userRepository,
+    IUserQueries userQueries,
     IJwtService jwtService,
     IRefreshTokenService refreshTokenService,
     IRedisService redisService)
@@ -26,7 +28,9 @@ public class ValidateEmailUseCase(
 
         await userRepository.UpdateVerifyEmail(userId, cancellationToken);
 
-        var accessToken = jwtService.GenerateAccessToken(userId.ToString(), "DOCTOR");
+        var role = await userQueries.GetUserRole(userId.ToString()) ?? throw new UnauthorizedAccessException();
+
+        var accessToken = jwtService.GenerateAccessToken(userId.ToString(), role.RoleName);
         var refreshToken = await refreshTokenService.CreateAsync(userId.ToString());
 
         return new MarkEmailAsVerifiedOutput(userId, accessToken, refreshToken);
