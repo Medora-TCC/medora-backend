@@ -94,7 +94,26 @@ public static class SeedData
 
         await db.DoctorSchedules.AddRangeAsync(doctorSchedules);
         await db.SaveChangesAsync();
-        
+
+        // 5) Especialidades e endereço (com localização) dos médicos, para a listagem e a busca por proximidade
+        var specialties = await db.Specialties.ToListAsync();
+        var rqeDoctors = new List<RqeDoctor>();
+        var addresses = new List<Address>();
+
+        foreach (var doctor in doctors)
+        {
+            var chosenSpecialties = specialties.OrderBy(_ => random.Next()).Take(random.Next(1, 3));
+
+            foreach (var specialty in chosenSpecialties)
+                rqeDoctors.Add(new RqeDoctorFaker(doctor, specialty).Generate());
+
+            addresses.Add(new AddressFaker(doctor).Generate());
+        }
+
+        await db.RqeDoctors.AddRangeAsync(rqeDoctors);
+        await db.Addresses.AddRangeAsync(addresses);
+        await db.SaveChangesAsync();
+
     }
     
 
