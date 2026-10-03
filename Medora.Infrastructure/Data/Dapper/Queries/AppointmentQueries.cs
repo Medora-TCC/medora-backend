@@ -1,6 +1,7 @@
 using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 
@@ -32,7 +33,8 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                            WHERE a."Id" = ANY(@Ids)
                            """;
 
-        var result = await connection.QueryAsync<AppointmentNotificationQuery>(sql, new { Ids = appointmentIds.ToArray() });
+        var result =
+            await connection.QueryAsync<AppointmentNotificationQuery>(sql, new { Ids = appointmentIds.ToArray() });
 
         return [.. result];
     }
@@ -79,5 +81,54 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
             new { PatientId = patientId, PageSize = pageSize, Offset = (page - 1) * pageSize });
 
         return [.. result];
+    }
+
+    public async Task<List<DoctorAppointmentsQuery>> GetDoctorAppointments(
+        Guid doctorId,
+        int page,
+        int pageSize,
+        DateTimeOffset? from,
+        DateTimeOffset? to,
+        CancellationToken ct = default)
+    {
+        const string sql = """
+                           SELECT a."Id" AS "AppointmentId",
+                                  a."PatientId",
+                                  c."FullName" AS "PatientName",
+                                  a."StartDateTime",
+                                  a."EndDateTime",
+                                  a."Status",
+                                  a."Type",
+                                  COUNT(*) OVER() AS "TotalCount",
+                                  a."TimeZoneId",
+                                  d."MeetingUrl",
+                                  d."Platform",
+                                  d."MeetingCode"
+                           FROM "Appointments" a
+                           INNER JOIN "Patients" b ON b."Id" = a."PatientId"
+                           INNER JOIN "People" c   ON c."Id" = b."PersonId"
+                           LEFT JOIN "TeleAppointments" d ON d."AppointmentId" = a."Id"
+                           WHERE a."DoctorId" = @DoctorId
+                             AND a."DeletedAt" IS NULL
+                             AND a."Status" <> 'Canceled'
+                             AND (@From::timestamptz IS NULL OR a."StartDateTime" >= @From)
+                             AND (@To::timestamptz   IS NULL OR a."StartDateTime" <  @To)
+                           ORDER BY a."StartDateTime", a."Id"
+                           LIMIT @PageSize OFFSET @Offset
+                           """;
+
+        using var connection = connectionFactory.CreateConnection();
+
+        var result = await connection.QueryAsync<DoctorAppointmentsQuery>(
+            new CommandDefinition(sql, new
+            {
+                DoctorId = doctorId,
+                From = from,
+                To = to,
+                PageSize = pageSize,
+                Offset = (page - 1) * pageSize
+            }, cancellationToken: ct));
+
+        return result.AsList();
     }
 }
