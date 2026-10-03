@@ -70,7 +70,9 @@ public class AppointmentFlowTests : IAsyncLifetime
     }
 
     private static AppDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options);
+        new(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(ConnectionString, b => b.UseNetTopologySuite())
+            .Options);
 
     private static ISqlConnectionFactory Factory => new PgSqlConnectionFactory(ConnectionString);
 
