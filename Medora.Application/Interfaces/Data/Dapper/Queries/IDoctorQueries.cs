@@ -1,3 +1,4 @@
+using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 
@@ -11,4 +12,5 @@ public interface IDoctorQueries
         double longitude,
         double radiusMeters);
     public Task<List<DoctorListItemQuery>> ListDoctors(double? latitude, double? longitude, int maxResults);
+    public Task<DoctorDetailQuery?> GetDoctorDetail(Guid doctorId);
 }

@@ -1,4 +1,5 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Application.UseCases.Doctors.Register;
@@ -14,8 +15,20 @@ namespace Medora.Api.Controllers;
 public class DoctorController(
     RegisterDoctorUseCase registerDoctor,
     ListDoctorsUseCase listDoctors,
+    GetDoctorDetailUseCase getDoctorDetail,
     IDoctorQueries doctorQueries): ControllerBase
 {
+
+    [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [AllowAnonymous]
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<GetDoctorDetailOutput>> GetDetail(Guid id)
+    {
+        var output = await getDoctorDetail.GetDoctorDetail(new GetDoctorDetailInput(id));
+
+        return Ok(output);
+    }
 
     [ProducesResponseType(typeof(List<DoctorListItemOutput>), StatusCodes.Status200OK)]
     [AllowAnonymous]
