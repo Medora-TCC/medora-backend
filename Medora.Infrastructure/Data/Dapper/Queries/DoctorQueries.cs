@@ -1,6 +1,8 @@
 using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Doctors.GetDoctorDetail;
+using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Domain.Enums;
 
@@ -83,5 +85,120 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
         });
 
         return results.AsList();
+    }
+
+    // Regras de disponibilidade ainda vigentes; base do presencial/online da listagem e do detalhe
+    private const string ActiveRulesCte = """
+                                          active_rules AS (
+                                              SELECT ds."DoctorId", ds."Type"
+                                              FROM "DoctorSchedules" ds
+                                              WHERE ds."RuleType" = 'Available'
+                                                AND ds."DeletedAt" IS NULL
+                                                AND (ds."SpecificDate" >= CURRENT_DATE
+                                                     OR (ds."SpecificDate" IS NULL
+                                                         AND (ds."RecurrenceEndDate" IS NULL OR ds."RecurrenceEndDate" >= CURRENT_DATE)))
+                                          )
+                                          """;
+
+    public async Task<List<DoctorListItemQuery>> ListDoctors(double? latitude, double? longitude, int maxResults)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        // Sem latitude/longitude o ST_Distance fica nulo e a ordenação cai para o nome.
+        const string sql = $"""
+                           WITH {ActiveRulesCte}
+                           SELECT d."Id" AS "DoctorId",
+                                  p."FullName" AS "DoctorName",
+                                  (SELECT STRING_AGG(DISTINCT s."Name", ', ' ORDER BY s."Name")
+                                   FROM "RqeDoctors" rd
+                                   INNER JOIN "Specialties" s
+                                       ON s."Id" = rd."SpecialtyId"
+                                      AND s."DeletedAt" IS NULL
+                                   WHERE rd."DoctorId" = d."Id"
+                                     AND rd."DeletedAt" IS NULL) AS "Specialties",
+                                  a."City",
+                                  a."State",
+                                  EXISTS (SELECT 1 FROM active_rules r
+                                          WHERE r."DoctorId" = d."Id"
+                                            AND r."Type" IN ('InPerson', 'Any')) AS "InPerson",
+                                  EXISTS (SELECT 1 FROM active_rules r
+                                          WHERE r."DoctorId" = d."Id"
+                                            AND r."Type" IN ('Online', 'Any')) AS "Online",
+                                  ST_Distance(a."Location",
+                                      ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography) AS "DistanceMeters"
+                           FROM "Doctors" d
+                           INNER JOIN "People" p
+                               ON p."Id" = d."PersonId"
+                              AND p."DeletedAt" IS NULL
+                           LEFT JOIN "Addresses" a
+                               ON a."DoctorId" = d."Id"
+                              AND a."DeletedAt" IS NULL
+                           WHERE d."DeletedAt" IS NULL
+                             AND d."Status" = @ApprovedStatus
+                           ORDER BY "DistanceMeters" NULLS LAST, p."FullName"
+                           LIMIT @MaxResults;
+                           """;
+
+        var results = await connection.QueryAsync<DoctorListItemQuery>(sql, new
+        {
+            Latitude = latitude,
+            Longitude = longitude,
+            ApprovedStatus = (int)DoctorStatus.Approved,
+            MaxResults = maxResults
+        });
+
+        return results.AsList();
+    }
+
+    public async Task<DoctorDetailQuery?> GetDoctorDetail(Guid doctorId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = $"""
+                           WITH {ActiveRulesCte}
+                           SELECT d."Id" AS "DoctorId",
+                                  p."FullName" AS "DoctorName",
+                                  (SELECT STRING_AGG(DISTINCT s."Name", ', ' ORDER BY s."Name")
+                                   FROM "RqeDoctors" rd
+                                   INNER JOIN "Specialties" s
+                                       ON s."Id" = rd."SpecialtyId"
+                                      AND s."DeletedAt" IS NULL
+                                   WHERE rd."DoctorId" = d."Id"
+                                     AND rd."DeletedAt" IS NULL) AS "Specialties",
+                                  a."Street",
+                                  a."Number",
+                                  a."Neighborhood",
+                                  a."City",
+                                  a."State",
+                                  a."PostalCode",
+                                  a."Complement",
+                                  EXISTS (SELECT 1 FROM active_rules r
+                                          WHERE r."DoctorId" = d."Id"
+                                            AND r."Type" IN ('InPerson', 'Any')) AS "InPerson",
+                                  EXISTS (SELECT 1 FROM active_rules r
+                                          WHERE r."DoctorId" = d."Id"
+                                            AND r."Type" IN ('Online', 'Any')) AS "Online",
+                                  (SELECT COUNT(*)
+                                   FROM "Appointments" ap
+                                   WHERE ap."DoctorId" = d."Id"
+                                     AND ap."Status" = 'Completed'
+                                     AND ap."DeletedAt" IS NULL) AS "TotalConsultations"
+                           FROM "Doctors" d
+                           INNER JOIN "People" p
+                               ON p."Id" = d."PersonId"
+                              AND p."DeletedAt" IS NULL
+                           LEFT JOIN "Addresses" a
+                               ON a."DoctorId" = d."Id"
+                              AND a."DeletedAt" IS NULL
+                           WHERE d."Id" = @DoctorId
+                             AND d."DeletedAt" IS NULL
+                             AND d."Status" = @ApprovedStatus;
+                           """;
+
+        return await connection.QueryFirstOrDefaultAsync<DoctorDetailQuery>(sql, new
+        {
+            DoctorId = doctorId,
+            ApprovedStatus = (int)DoctorStatus.Approved
+        });
     }
 }
