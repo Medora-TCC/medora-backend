@@ -210,7 +210,7 @@ services:
     
   # Minio  
   minio:
-    image: quay.io/minio/minio:latest
+    image: cgr.dev/chainguard/minio:latest
     command:
       - "server"
       - "/data"
