@@ -22,7 +22,7 @@ services:
       POSTGRESQL_INITSCRIPTS_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD}
     volumes:
       - postgres-primary-data:/bitnami/postgresql
-      - ./postgres-init:/docker-entrypoint-initdb.d 
+      - ./postgres-init:/docker-entrypoint-initdb.d:z
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "${POSTGRES_ADMIN_USER}", "-d", "${POSTGRES_DB}"]
       interval: 10s
