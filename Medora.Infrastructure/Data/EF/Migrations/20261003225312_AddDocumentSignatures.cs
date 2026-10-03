@@ -12,21 +12,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropForeignKey(
-                name: "FK_DocumentCategories_Doctors_DoctorId",
-                table: "DocumentCategories");
-
-            migrationBuilder.DropForeignKey(
-                name: "FK_DocumentCategories_Patients_PatientId",
-                table: "DocumentCategories");
-
             migrationBuilder.DropIndex(
                 name: "IX_Prescriptions_DocumentHash",
                 table: "Prescriptions");
-
-            migrationBuilder.DropPrimaryKey(
-                name: "PK_DocumentCategories",
-                table: "DocumentCategories");
 
             migrationBuilder.DropColumn(
                 name: "DocumentHash",
@@ -44,20 +32,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "SignedAt",
                 table: "Prescriptions");
 
-            migrationBuilder.RenameTable(
-                name: "DocumentCategories",
-                newName: "DocumentMetadata");
-
-            migrationBuilder.RenameIndex(
-                name: "IX_DocumentCategories_PatientId",
-                table: "DocumentMetadata",
-                newName: "IX_DocumentMetadata_PatientId");
-
-            migrationBuilder.RenameIndex(
-                name: "IX_DocumentCategories_DoctorId",
-                table: "DocumentMetadata",
-                newName: "IX_DocumentMetadata_DoctorId");
-
             migrationBuilder.AddColumn<Guid>(
                 name: "PublicId",
                 table: "Prescriptions",
@@ -73,16 +47,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 nullable: false,
                 defaultValue: "");
 
-            // Backfill antes do índice único: sem isso, toda linha existente fica com o mesmo
-            // Guid.Empty e a criação de IX_Prescriptions_PublicId viola unicidade, abortando a
-            // migration no meio e deixando o schema pela metade.
             migrationBuilder.Sql(@"UPDATE ""Prescriptions"" SET ""PublicId"" = gen_random_uuid() WHERE ""PublicId"" = '00000000-0000-0000-0000-000000000000';");
             migrationBuilder.Sql(@"UPDATE ""Prescriptions"" SET ""SecretCode"" = upper(substr(md5(random()::text), 1, 8)) WHERE ""SecretCode"" = '';");
-
-            migrationBuilder.AddPrimaryKey(
-                name: "PK_DocumentMetadata",
-                table: "DocumentMetadata",
-                column: "Id");
 
             migrationBuilder.CreateTable(
                 name: "DocumentSignatures",
@@ -110,7 +76,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     AssertedSignerAttributesJson = table.Column<string>(type: "jsonb", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true)
+                    DeletedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -152,56 +119,32 @@ namespace Medora.Infrastructure.Data.EF.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_DocumentSignatures_MedicalRecordId",
                 table: "DocumentSignatures",
-                column: "MedicalRecordId");
+                column: "MedicalRecordId",
+                unique: true,
+                filter: "\"MedicalRecordId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_DocumentSignatures_PrescriptionId",
                 table: "DocumentSignatures",
-                column: "PrescriptionId");
+                column: "PrescriptionId",
+                unique: true,
+                filter: "\"PrescriptionId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_DocumentSignatures_Status",
                 table: "DocumentSignatures",
                 column: "Status");
-
-            migrationBuilder.AddForeignKey(
-                name: "FK_DocumentMetadata_Doctors_DoctorId",
-                table: "DocumentMetadata",
-                column: "DoctorId",
-                principalTable: "Doctors",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
-
-            migrationBuilder.AddForeignKey(
-                name: "FK_DocumentMetadata_Patients_PatientId",
-                table: "DocumentMetadata",
-                column: "PatientId",
-                principalTable: "Patients",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropForeignKey(
-                name: "FK_DocumentMetadata_Doctors_DoctorId",
-                table: "DocumentMetadata");
-
-            migrationBuilder.DropForeignKey(
-                name: "FK_DocumentMetadata_Patients_PatientId",
-                table: "DocumentMetadata");
-
             migrationBuilder.DropTable(
                 name: "DocumentSignatures");
 
             migrationBuilder.DropIndex(
                 name: "IX_Prescriptions_PublicId",
                 table: "Prescriptions");
-
-            migrationBuilder.DropPrimaryKey(
-                name: "PK_DocumentMetadata",
-                table: "DocumentMetadata");
 
             migrationBuilder.DropColumn(
                 name: "PublicId",
@@ -210,20 +153,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
             migrationBuilder.DropColumn(
                 name: "SecretCode",
                 table: "Prescriptions");
-
-            migrationBuilder.RenameTable(
-                name: "DocumentMetadata",
-                newName: "DocumentCategories");
-
-            migrationBuilder.RenameIndex(
-                name: "IX_DocumentMetadata_PatientId",
-                table: "DocumentCategories",
-                newName: "IX_DocumentCategories_PatientId");
-
-            migrationBuilder.RenameIndex(
-                name: "IX_DocumentMetadata_DoctorId",
-                table: "DocumentCategories",
-                newName: "IX_DocumentCategories_DoctorId");
 
             migrationBuilder.AddColumn<string>(
                 name: "DocumentHash",
@@ -256,37 +185,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 nullable: false,
                 defaultValue: new DateTimeOffset(new DateTime(1, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)));
 
-            migrationBuilder.AddPrimaryKey(
-                name: "PK_DocumentCategories",
-                table: "DocumentCategories",
-                column: "Id");
-
-            // Mesmo vício do Up(): defaultValue: "" deixaria todas as linhas com o mesmo
-            // DocumentHash, e o índice único abaixo abortaria o Down() no meio. Um valor
-            // distinto por linha (Id entra no hash) evita a colisão.
-            migrationBuilder.Sql(@"UPDATE ""Prescriptions"" SET ""DocumentHash"" = md5(random()::text || ""Id""::text) WHERE ""DocumentHash"" = '';");
-
             migrationBuilder.CreateIndex(
                 name: "IX_Prescriptions_DocumentHash",
                 table: "Prescriptions",
                 column: "DocumentHash",
                 unique: true);
-
-            migrationBuilder.AddForeignKey(
-                name: "FK_DocumentCategories_Doctors_DoctorId",
-                table: "DocumentCategories",
-                column: "DoctorId",
-                principalTable: "Doctors",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
-
-            migrationBuilder.AddForeignKey(
-                name: "FK_DocumentCategories_Patients_PatientId",
-                table: "DocumentCategories",
-                column: "PatientId",
-                principalTable: "Patients",
-                principalColumn: "Id",
-                onDelete: ReferentialAction.Restrict);
         }
     }
 }
