@@ -23,7 +23,7 @@ public class PayAppointmentUseCase(
         await validator.ValidateAndThrowAsync(input);
 
         var patientId = await currentPatient.ResolvePatientId(input.UserId);
-
+        
         var appointment = await appointmentRepository.GetByIdAsync(input.AppointmentId);
 
         if (appointment is null || appointment.PatientId != patientId)
