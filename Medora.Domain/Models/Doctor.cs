@@ -1,4 +1,4 @@
-﻿using Medora.Domain.Enums;
+using Medora.Domain.Enums;
 using Medora.Domain.Interfaces;
 using System;
 using System.Collections.Generic;
@@ -17,6 +17,23 @@ public class Doctor : IAuditable, ISoftDeletable
     public Address? Address { get; set; }
 
     public DoctorStatus Status { get; set; }
+
+    /// <summary>
+    /// Gets the teleconsultation price defined by the doctor. Null when not defined yet.
+    /// </summary>
+    public decimal? TeleconsultationPrice { get; private set; }
+
+    /// <summary>
+    /// Defines the teleconsultation price.
+    /// </summary>
+    /// <param name="price">The price, which must be greater than zero.</param>
+    public void SetTeleconsultationPrice(decimal price)
+    {
+        if (price <= 0)
+            throw new ArgumentException("Price must be greater than zero.", nameof(price));
+
+        TeleconsultationPrice = price;
+    }
 
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; set; } = new List<ProfessionalRegistration>();
 

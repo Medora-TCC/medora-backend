@@ -45,7 +45,8 @@ public sealed class AuthorizePaymentUseCase(
             amount,
             result.GatewayPaymentId,
             result.CardBrand,
-            result.CardLastFour);
+            result.CardLastFour,
+            installments);
 
         await appointmentRepository.AddPaymentAsync(payment);
         stateService.MoveToAwaitingConfirmation(appointment);
