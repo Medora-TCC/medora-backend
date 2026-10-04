@@ -82,6 +82,13 @@ public class GlobalExceptionHandler(
             problemDetails.Type = "conflict";
             problemDetails.Extensions["Conflitos"] = conflictException.Details;
         }
+        else if (exception is PaymentFailedException paymentFailedException)
+        {
+            problemDetails.Title = "Pagamento não autorizado";
+            problemDetails.Status = StatusCodes.Status422UnprocessableEntity;
+            problemDetails.Type = "payment_failed";
+            problemDetails.Detail = paymentFailedException.Message;
+        }
         else if (exception is NotFoundException notFoundException)
         {
             problemDetails.Title = "Não encontrado";
