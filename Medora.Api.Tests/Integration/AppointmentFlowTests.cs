@@ -16,6 +16,7 @@ using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
 using Medora.Infrastructure.Data.EF.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 
 namespace Medora.Api.Tests.Integration;
@@ -87,7 +88,8 @@ public class AppointmentFlowTests : IAsyncLifetime
             new AppointmentRepository(context),
             new RecordingMessageBus(_published),
             new UnitOfWork(context),
-            Cache);
+            Cache,
+            new TeleconsultationPriceHelper(new AppointmentRepository(context), new ConfigurationBuilder().Build()));
 
     private ChangeAppointmentStatusUseCase Transitions(AppDbContext context) =>
         new(new ChangeAppointmentStatusInputValidator(),

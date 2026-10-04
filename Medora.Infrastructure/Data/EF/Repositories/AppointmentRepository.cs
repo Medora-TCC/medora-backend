@@ -34,6 +34,14 @@ public class AppointmentRepository(AppDbContext context) : IAppointmentRepositor
             .FirstOrDefaultAsync(payment => payment.AppointmentId == appointmentId);
     }
 
+    public async Task<decimal?> GetDoctorTeleconsultationPriceAsync(Guid doctorId)
+    {
+        return await context.Set<Doctor>()
+            .Where(doctor => doctor.Id == doctorId)
+            .Select(doctor => doctor.TeleconsultationPrice)
+            .FirstOrDefaultAsync();
+    }
+
     public async Task AddPaymentAsync(Payment payment)
     {
         await context.Set<Payment>().AddAsync(payment);
