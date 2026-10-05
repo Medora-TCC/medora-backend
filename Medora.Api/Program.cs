@@ -36,7 +36,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Politica", policy =>
     {
-        policy.WithOrigins("https://localhost:7069", "http://localhost:5173", "http://localhost:5174")
+        policy.WithOrigins("https://localhost:7069", "http://localhost:5173", "http://localhost:5174", "http://localhost:8081")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Content-Type", "Authorization")
             .AllowCredentials()
