@@ -1,11 +1,13 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
-using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
+using Medora.Application.UseCases.Doctors.SearchNearby;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -16,7 +18,8 @@ public class DoctorController(
     RegisterDoctorUseCase registerDoctor,
     ListDoctorsUseCase listDoctors,
     GetDoctorDetailUseCase getDoctorDetail,
-    IDoctorQueries doctorQueries): ControllerBase
+    IDoctorQueries doctorQueries,
+    GetRqesUseCase getRqesUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -82,5 +85,24 @@ public class DoctorController(
         var doctors = await doctorQueries.GetDoctorsNearby(latitude.Value, longitude.Value, radiusMeters.Value);
 
         return Ok(doctors);
+    }
+
+    // TODO: trocar por [Authorize] + userId do token, rota vira "me/rqes"
+    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [AllowAnonymous]
+    [HttpGet("me/rqes")]
+    public async Task<IActionResult> GetDoctorRqesToChoose()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await getRqesUseCase.Execute(userId));
+    }
+
+    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [AllowAnonymous]
+    [HttpPatch("/v1/Doctor/me/rqes/priorities")]
+    public async Task<IActionResult> UpdateRankedRqes()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
     }
 }
