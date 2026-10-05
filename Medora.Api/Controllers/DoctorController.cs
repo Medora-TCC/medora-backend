@@ -1,5 +1,7 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose;
+using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked;
+using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.Register;
@@ -19,7 +21,8 @@ public class DoctorController(
     ListDoctorsUseCase listDoctors,
     GetDoctorDetailUseCase getDoctorDetail,
     IDoctorQueries doctorQueries,
-    GetRqesUseCase getRqesUseCase) : ControllerBase
+    GetRqesUseCase getRqesUseCase,
+    UpdateRqesRankedUseCase updateRqesRanked) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -97,12 +100,16 @@ public class DoctorController(
         return Ok(await getRqesUseCase.Execute(userId));
     }
 
-    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [HttpPatch("me/rqes/priorities")]
     [AllowAnonymous]
-    [HttpPatch("/v1/Doctor/me/rqes/priorities")]
-    public async Task<IActionResult> UpdateRankedRqes()
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateRankedRqes([FromBody] UpdateRqePrioritiesRequest request)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
 
+        await updateRqesRanked.Execute(Guid.Parse(userId), request.SpecialtyIds);
+
+        return NoContent();
     }
 }
