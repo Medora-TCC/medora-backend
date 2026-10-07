@@ -32,6 +32,23 @@ public class Appointment : IAuditable, ISoftDeletable
 
     public string TimeZoneId { get; private set; } = null!;
 
+    /// <summary>
+    /// Gets the price frozen at scheduling time. Zero for appointments that do not require payment.
+    /// </summary>
+    public decimal Price { get; private set; }
+
+    /// <summary>
+    /// Freezes the appointment price.
+    /// </summary>
+    /// <param name="price">The price, which cannot be negative.</param>
+    public void SetPrice(decimal price)
+    {
+        if (price < 0)
+            throw new ArgumentException("Price cannot be negative.", nameof(price));
+
+        Price = price;
+    }
+
     public static Appointment Schedule(
         Guid patientId,
         Guid doctorId,

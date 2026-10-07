@@ -15,6 +15,9 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.TeleconsultationPrice)
+            .HasPrecision(10, 2);
+
         builder.HasOne(x => x.Person)
                .WithOne(x => x.Doctor)
                .HasForeignKey<Doctor>(x => x.PersonId)

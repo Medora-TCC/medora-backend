@@ -1,11 +1,15 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose;
+using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked;
+using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
-using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
+using Medora.Application.UseCases.Doctors.SearchNearby;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -16,7 +20,9 @@ public class DoctorController(
     RegisterDoctorUseCase registerDoctor,
     ListDoctorsUseCase listDoctors,
     GetDoctorDetailUseCase getDoctorDetail,
-    IDoctorQueries doctorQueries): ControllerBase
+    IDoctorQueries doctorQueries,
+    GetRqesUseCase getRqesUseCase,
+    UpdateRqesRankedUseCase updateRqesRanked) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -82,5 +88,28 @@ public class DoctorController(
         var doctors = await doctorQueries.GetDoctorsNearby(latitude.Value, longitude.Value, radiusMeters.Value);
 
         return Ok(doctors);
+    }
+
+    // TODO: trocar por [Authorize] + userId do token, rota vira "me/rqes"
+    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [AllowAnonymous]
+    [HttpGet("me/rqes")]
+    public async Task<IActionResult> GetDoctorRqesToChoose()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await getRqesUseCase.Execute(userId));
+    }
+
+    [HttpPatch("me/rqes/priorities")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateRankedRqes([FromBody] UpdateRqePrioritiesRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateRqesRanked.Execute(Guid.Parse(userId), request.SpecialtyIds);
+
+        return NoContent();
     }
 }

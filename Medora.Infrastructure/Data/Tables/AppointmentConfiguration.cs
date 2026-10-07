@@ -27,6 +27,11 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .HasConversion<string>()
             .HasMaxLength(50);
 
+        builder.Property(a => a.Price)
+            .IsRequired()
+            .HasPrecision(10, 2)
+            .HasDefaultValue(0m);
+
         builder.Property(a => a.StartDateTime)
             .IsRequired();
 

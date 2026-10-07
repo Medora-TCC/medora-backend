@@ -116,6 +116,12 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("Price")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<DateTimeOffset>("StartDateTime")
                         .HasColumnType("timestamp with time zone");
 
@@ -267,6 +273,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("TeleconsultationPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -384,7 +394,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DoctorSchedules", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\nOR\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\r\nOR\r\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
                         });
                 });
 
@@ -558,7 +568,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DocumentSignatures", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\r\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
                         });
                 });
 
@@ -874,6 +884,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<int>("Installments")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("Method")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1162,6 +1177,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("DoctorId")
                         .HasColumnType("uuid");
 
+                    b.Property<short?>("Priority")
+                        .HasColumnType("smallint");
+
                     b.Property<string>("RqeCode")
                         .IsRequired()
                         .HasMaxLength(15)
@@ -1177,10 +1195,17 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("SpecialtyId");
 
+                    b.HasIndex("DoctorId", "Priority")
+                        .IsUnique()
+                        .HasFilter("\"Priority\" IS NOT NULL");
+
                     b.HasIndex("DoctorId", "SpecialtyId")
                         .IsUnique();
 
-                    b.ToTable("RqeDoctors", (string)null);
+                    b.ToTable("RqeDoctors", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RqeDoctors_Priority", "\"Priority\" BETWEEN 1 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Specialty", b =>

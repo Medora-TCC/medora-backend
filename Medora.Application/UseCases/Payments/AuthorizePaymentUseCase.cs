@@ -16,7 +16,13 @@ public sealed class AuthorizePaymentUseCase(
     /// <summary>
     /// Authorizes a teleconsultation payment and moves its appointment to confirmation.
     /// </summary>
-    public async Task ExecuteAsync(long appointmentId, decimal amount, string token, int installments)
+    public async Task ExecuteAsync(
+        long appointmentId,
+        decimal amount,
+        string token,
+        int installments,
+        string paymentMethodId,
+        string payerEmail)
     {
         var appointment = await appointmentRepository.GetByIdAsync(appointmentId)
             ?? throw new InvalidOperationException($"Appointment '{appointmentId}' was not found.");
@@ -26,7 +32,7 @@ public sealed class AuthorizePaymentUseCase(
 
         stateService.MoveToAwaitingPayment(appointment);
 
-        var result = await gateway.AuthorizeAsync(appointmentId, amount, token, installments);
+        var result = await gateway.AuthorizeAsync(appointmentId, amount, token, installments, paymentMethodId, payerEmail);
 
         if (!result.Success)
             throw new InvalidOperationException(result.ErrorMessage ?? "Payment authorization failed.");
@@ -39,7 +45,8 @@ public sealed class AuthorizePaymentUseCase(
             amount,
             result.GatewayPaymentId,
             result.CardBrand,
-            result.CardLastFour);
+            result.CardLastFour,
+            installments);
 
         await appointmentRepository.AddPaymentAsync(payment);
         stateService.MoveToAwaitingConfirmation(appointment);

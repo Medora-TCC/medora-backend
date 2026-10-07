@@ -26,7 +26,17 @@ public class RqeDoctor : IAuditable, ISoftDeletable
 
         RqeCode = rqeCode.Trim();
     }
+    public short? Priority { get; private set; }
 
+    public void SetPriority(short priority)
+    {
+        if (priority is < 1 or > 3)
+            throw new ArgumentException(nameof(priority), "Prioridade deve ser entre 1 e 3.");
+
+        Priority = priority;
+    }
+
+    public void ClearPriority() => Priority = null;
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
