@@ -41,7 +41,7 @@ public class VerifyAuthMfaUseCase(
 
             if (code != input.Code) throw new MfaValidationFailureException();
 
-            await redisService.KeyDeleteAsync($"{MfaAction.Login}:{input.UserId}");
+            await redisService.KeyDeleteAsync($"{MfaAction.Login.ToValue()}:{input.UserId}");
         }
 
           var deviceId = string.Empty;
