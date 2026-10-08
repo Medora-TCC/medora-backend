@@ -49,6 +49,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<ProfessionalRegistration> ProfessionalRegistrations { get; set; }
 
+    public DbSet<Rate> Rates { get; set; }
+
     public DbSet<Role> Roles { get; set; }
 
     public DbSet<RqeDoctor> RqeDoctors { get; set; }
