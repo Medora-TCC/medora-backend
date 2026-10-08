@@ -1,4 +1,4 @@
-﻿using Amazon.Runtime;
+using Amazon.Runtime;
 using Amazon.S3;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper;
@@ -74,6 +74,7 @@ public static class InfrastructureModule
             var options = configuration.GetSection(MercadoPagoOptions.SectionName).Get<MercadoPagoOptions>()
                 ?? new MercadoPagoOptions();
 
+            services.AddSingleton(options);
             services.AddHttpClient<IPaymentGateway, MercadoPagoGateway>(client =>
                 MercadoPagoGateway.ConfigureClient(client, options));
             return;

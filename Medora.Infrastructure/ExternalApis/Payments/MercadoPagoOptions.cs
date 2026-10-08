@@ -24,4 +24,9 @@ public sealed class MercadoPagoOptions
     /// Gets or sets the request timeout in seconds.
     /// </summary>
     public int TimeoutSeconds { get; set; } = 10;
+
+    /// <summary>
+    /// Gets or sets a payer e-mail that replaces the real one. Development only: the sandbox accepts test payers only.
+    /// </summary>
+    public string? PayerEmailOverride { get; set; }
 }

@@ -8,85 +8,100 @@ namespace Medora.Api.Tests.External.Payments;
 
 public class MercadoPagoGatewayTests
 {
-    [Fact]
-    public async Task AuthorizeAsync_SendsReservationRequest_AndMapsAuthorized()
-    {
-        var handler = new StubHandler(HttpStatusCode.Created,
-            """{"id":123,"status":"authorized","status_detail":"pending_capture","captured":false,"payment_method_id":"visa","card":{"last_four_digits":"5682"}}""");
-        var gateway = CreateGateway(handler);
+    private const string ReservedOrder =
+        """{"id":"ORD1","status":"action_required","status_detail":"waiting_capture","transactions":{"payments":[{"id":"PAY1","status":"action_required","status_detail":"waiting_capture","payment_method":{"id":"visa","type":"credit_card","installments":1}}]}}""";
 
-        var result = await gateway.AuthorizeAsync(10L, 250.00m, "tok", 1, "visa", "paciente@teste.com");
+    [Fact]
+    public async Task AuthorizeAsync_CreatesManualCaptureOrder_AndMapsAuthorized()
+    {
+        var handler = new StubHandler(HttpStatusCode.Created, ReservedOrder);
+
+        var result = await CreateGateway(handler).AuthorizeAsync(10L, 250.5m, "tok", 3, "visa", "paciente@teste.com");
 
         Assert.True(result.Success);
         Assert.Equal(PaymentStatus.Authorized, result.Status);
-        Assert.Equal("123", result.GatewayPaymentId);
+        Assert.Equal("ORD1", result.GatewayPaymentId);
         Assert.Equal("visa", result.CardBrand);
-        Assert.Equal("5682", result.CardLastFour);
         Assert.Equal(HttpMethod.Post, handler.Method);
-        Assert.Equal("/v1/payments", handler.Path);
-        Assert.Contains("\"capture\":false", handler.Body);
+        Assert.Equal("/v1/orders", handler.Path);
+        Assert.Contains("\"capture_mode\":\"manual\"", handler.Body);
+        Assert.Contains("\"total_amount\":\"250.50\"", handler.Body);
+        Assert.Contains("\"installments\":3", handler.Body);
         Assert.Contains("paciente@teste.com", handler.Body);
         Assert.False(string.IsNullOrEmpty(handler.IdempotencyKey));
     }
 
     [Fact]
-    public async Task AuthorizeAsync_WhenRejected_ReturnsFailed()
+    public async Task AuthorizeAsync_WithPayerEmailOverride_UsesOverride()
+    {
+        var handler = new StubHandler(HttpStatusCode.Created, ReservedOrder);
+        var options = new MercadoPagoOptions { PayerEmailOverride = "test@testuser.com" };
+
+        await CreateGateway(handler, options).AuthorizeAsync(10L, 100m, "tok", 1, "visa", "paciente@teste.com");
+
+        Assert.Contains("test@testuser.com", handler.Body);
+        Assert.DoesNotContain("paciente@teste.com", handler.Body);
+    }
+
+    [Fact]
+    public async Task AuthorizeAsync_WhenOrderFails_ReturnsFailed()
     {
         var handler = new StubHandler(HttpStatusCode.Created,
-            """{"id":124,"status":"rejected","status_detail":"cc_rejected_other_reason"}""");
+            """{"id":"ORD2","status":"failed","status_detail":"rejected_other_reason","transactions":{"payments":[{"id":"PAY2","status":"failed","status_detail":"rejected_other_reason"}]}}""");
 
         var result = await CreateGateway(handler).AuthorizeAsync(10L, 250m, "tok", 1, "visa", "a@b.com");
 
         Assert.False(result.Success);
         Assert.Equal(PaymentStatus.Failed, result.Status);
-        Assert.Contains("cc_rejected_other_reason", result.ErrorMessage);
+        Assert.Contains("rejected_other_reason", result.ErrorMessage);
     }
 
     [Fact]
-    public async Task CaptureAsync_SendsCaptureTrue_AndMapsCaptured()
+    public async Task CaptureAsync_PostsCapture_AndMapsCaptured()
     {
         var handler = new StubHandler(HttpStatusCode.OK,
-            """{"id":123,"status":"approved","status_detail":"accredited","captured":true}""");
+            """{"id":"ORD1","status":"processed","status_detail":"accredited","transactions":{"payments":[{"id":"PAY1","status":"processed","status_detail":"accredited"}]}}""");
 
-        var result = await CreateGateway(handler).CaptureAsync("123");
+        var result = await CreateGateway(handler).CaptureAsync("ORD1");
 
         Assert.Equal(PaymentStatus.Captured, result.Status);
-        Assert.Equal(HttpMethod.Put, handler.Method);
-        Assert.Equal("/v1/payments/123", handler.Path);
-        Assert.Contains("\"capture\":true", handler.Body);
+        Assert.Equal(HttpMethod.Post, handler.Method);
+        Assert.Equal("/v1/orders/ORD1/capture", handler.Path);
     }
 
     [Fact]
-    public async Task CancelAuthorizationAsync_SendsCancelledStatus()
+    public async Task CancelAuthorizationAsync_PostsCancel_AndMapsCancelled()
     {
-        var handler = new StubHandler(HttpStatusCode.OK, """{"id":123,"status":"cancelled"}""");
+        var handler = new StubHandler(HttpStatusCode.OK, """{"id":"ORD1","status":"canceled","status_detail":"canceled"}""");
 
-        var result = await CreateGateway(handler).CancelAuthorizationAsync("123");
+        var result = await CreateGateway(handler).CancelAuthorizationAsync("ORD1");
 
         Assert.Equal(PaymentStatus.Cancelled, result.Status);
-        Assert.Contains("\"status\":\"cancelled\"", handler.Body);
+        Assert.Equal("/v1/orders/ORD1/cancel", handler.Path);
     }
 
     [Fact]
-    public async Task RefundAsync_PostsRefund_ThenReadsPaymentStatus()
+    public async Task RefundAsync_PostsRefund_ThenReadsOrderStatus()
     {
-        var handler = new StubHandler(HttpStatusCode.Created, """{"id":123,"status":"refunded"}""");
+        var handler = new StubHandler(HttpStatusCode.Created, """{"id":"ORD1","status":"refunded","status_detail":"refunded"}""");
 
-        var result = await CreateGateway(handler).RefundAsync("123", "PlatformFailure");
+        var result = await CreateGateway(handler).RefundAsync("ORD1", "PlatformFailure");
 
         Assert.Equal(PaymentStatus.Refunded, result.Status);
-        Assert.Equal(["POST /v1/payments/123/refunds", "GET /v1/payments/123"], handler.Requests);
+        Assert.Equal(["POST /v1/orders/ORD1/refund", "GET /v1/orders/ORD1"], handler.Requests);
     }
 
     [Fact]
-    public async Task GetStatusAsync_WhenApiReturnsError_ReturnsFailure()
+    public async Task GetStatusAsync_WhenApiReturnsError_ReturnsFailureWithApiMessage()
     {
-        var handler = new StubHandler(HttpStatusCode.NotFound, """{"message":"Payment not found"}""");
+        var handler = new StubHandler(HttpStatusCode.Unauthorized,
+            """{"errors":[{"code":"invalid_credentials","message":"Test credentials are not supported"}]}""");
 
-        var result = await CreateGateway(handler).GetStatusAsync("999");
+        var result = await CreateGateway(handler).GetStatusAsync("ORD1");
 
         Assert.False(result.Success);
-        Assert.Contains("404", result.ErrorMessage);
+        Assert.Contains("401", result.ErrorMessage);
+        Assert.Contains("Test credentials are not supported", result.ErrorMessage);
     }
 
     [Fact]
@@ -94,7 +109,7 @@ public class MercadoPagoGatewayTests
     {
         var handler = new StubHandler(HttpStatusCode.OK, "{}") { Throw = true };
 
-        var result = await CreateGateway(handler).GetStatusAsync("123");
+        var result = await CreateGateway(handler).GetStatusAsync("ORD1");
 
         Assert.False(result.Success);
         Assert.Equal("The payment gateway is unavailable.", result.ErrorMessage);
@@ -107,9 +122,10 @@ public class MercadoPagoGatewayTests
             MercadoPagoGateway.ConfigureClient(new HttpClient(), new MercadoPagoOptions()));
     }
 
-    private static MercadoPagoGateway CreateGateway(StubHandler handler) =>
+    private static MercadoPagoGateway CreateGateway(StubHandler handler, MercadoPagoOptions? options = null) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://api.mercadopago.com") },
-            NullLogger<MercadoPagoGateway>.Instance);
+            NullLogger<MercadoPagoGateway>.Instance,
+            options);
 
     private sealed class StubHandler(HttpStatusCode status, string responseBody) : HttpMessageHandler
     {
