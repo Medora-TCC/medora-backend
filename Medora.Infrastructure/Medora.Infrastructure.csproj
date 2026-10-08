@@ -42,8 +42,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Communication\Email\Templates\" />
     <Folder Include="Data\EF\Migrations\" />
+    <Folder Include="Templates\" />
   </ItemGroup>
 
   <PropertyGroup>
