@@ -1,0 +1,162 @@
+using Medora.Application.ApplicationServices;
+using Medora.Application.Exceptions;
+using Medora.Application.Helpers;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.UseCases.Doctors.GetDoctorDetail;
+using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Application.UseCases.Payments;
+using Medora.Domain.Enums;
+using Medora.Domain.Models;
+using Medora.Infrastructure.ExternalApis.Payments;
+
+namespace Medora.Api.Tests.UseCases;
+
+public class TeleconsultationConfirmationUseCaseTests
+{
+    private static readonly Guid UserId = Guid.NewGuid();
+    private static readonly Guid DoctorId = Guid.NewGuid();
+
+    [Fact]
+    public async Task Confirm_CapturesPayment_AndConfirmsAppointment()
+    {
+        var world = await World.CreateAsync();
+
+        await world.UseCase.Confirm(UserId, 1);
+
+        Assert.Equal(PaymentStatus.Captured, world.Payment.Status);
+        Assert.Equal(AppointmentStatus.Confirmed, world.Appointment.Status);
+        Assert.Equal(1, world.UnitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Reject_CancelsReservation_AndCancelsAppointment()
+    {
+        var world = await World.CreateAsync();
+
+        await world.UseCase.Reject(UserId, 1);
+
+        Assert.Equal(PaymentStatus.Cancelled, world.Payment.Status);
+        Assert.Equal(AppointmentStatus.Canceled, world.Appointment.Status);
+        Assert.Equal(1, world.UnitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Confirm_ByAnotherDoctor_ThrowsNotFound_AndKeepsPayment()
+    {
+        var world = await World.CreateAsync(loggedDoctorId: Guid.NewGuid());
+
+        await Assert.ThrowsAsync<NotFoundException>(() => world.UseCase.Confirm(UserId, 1));
+
+        Assert.Equal(PaymentStatus.Authorized, world.Payment.Status);
+    }
+
+    [Fact]
+    public async Task Confirm_WhenNotAwaitingConfirmation_ThrowsConflict()
+    {
+        var world = await World.CreateAsync(awaitingConfirmation: false);
+
+        await Assert.ThrowsAsync<ConflictException>(() => world.UseCase.Confirm(UserId, 1));
+    }
+
+    [Fact]
+    public async Task Confirm_WhenGatewayFails_ThrowsPaymentFailed_AndKeepsState()
+    {
+        var world = await World.CreateAsync(gatewayPaymentId: "unknown");
+
+        await Assert.ThrowsAsync<PaymentFailedException>(() => world.UseCase.Confirm(UserId, 1));
+
+        Assert.Equal(PaymentStatus.Authorized, world.Payment.Status);
+        Assert.Equal(AppointmentStatus.AwaitingConfirmation, world.Appointment.Status);
+        Assert.Equal(0, world.UnitOfWork.Commits);
+    }
+
+    private sealed class World
+    {
+        public required TeleconsultationConfirmationUseCase UseCase { get; init; }
+        public required Appointment Appointment { get; init; }
+        public required Payment Payment { get; init; }
+        public required CountingUnitOfWork UnitOfWork { get; init; }
+
+        public static async Task<World> CreateAsync(
+            Guid? loggedDoctorId = null,
+            bool awaitingConfirmation = true,
+            string? gatewayPaymentId = null)
+        {
+            var gateway = new FakePaymentGateway("success");
+            var states = new AppointmentStateService();
+
+            var appointment = Appointment.Schedule(
+                Guid.NewGuid(), DoctorId, DateTimeOffset.UtcNow.AddDays(3), DateTimeOffset.UtcNow.AddDays(3).AddMinutes(30),
+                AvailabilityType.Online, "America/Sao_Paulo");
+
+            var authorized = await gateway.AuthorizeAsync(1, 150m, "tok", 1, "visa", "a@b.com");
+            var payment = Payment.CreateAuthorized(1, 150m, gatewayPaymentId ?? authorized.GatewayPaymentId, "visa", null);
+
+            if (awaitingConfirmation)
+            {
+                states.MoveToAwaitingPayment(appointment);
+                states.MoveToAwaitingConfirmation(appointment);
+            }
+
+            var unitOfWork = new CountingUnitOfWork();
+            var repository = new StubRepository(appointment, payment);
+            var useCase = new TeleconsultationConfirmationUseCase(
+                new CurrentDoctorHelper(new StubDoctorQueries(loggedDoctorId ?? DoctorId)),
+                repository,
+                new CapturePaymentUseCase(gateway, unitOfWork, states, repository),
+                new CancelPaymentAuthorizationUseCase(gateway, unitOfWork, states, repository));
+
+            return new World { UseCase = useCase, Appointment = appointment, Payment = payment, UnitOfWork = unitOfWork };
+        }
+    }
+
+    private sealed class CountingUnitOfWork : IUnitOfWork
+    {
+        public int Commits { get; private set; }
+
+        public Task BeginTransactionAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public Task CommitAsync(CancellationToken cancellationToken = default)
+        {
+            Commits++;
+            return Task.CompletedTask;
+        }
+
+        public Task RollbackAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public void Attach<TEntity>(TEntity entity) where TEntity : class
+        {
+        }
+    }
+
+    private sealed class StubDoctorQueries(Guid doctorId) : IDoctorQueries
+    {
+        public Task<Guid?> GetDoctorIdByUserId(Guid userId) => Task.FromResult<Guid?>(doctorId);
+
+        public Task<IReadOnlyList<DoctorProximityQuery>> GetDoctorsNearby(double latitude, double longitude, double radiusMeters) =>
+            throw new NotSupportedException();
+
+        public Task<List<DoctorListItemQuery>> ListDoctors(double? latitude, double? longitude, int maxResults) =>
+            throw new NotSupportedException();
+
+        public Task<DoctorDetailQuery?> GetDoctorDetail(Guid doctorId) => throw new NotSupportedException();
+    }
+
+    private sealed class StubRepository(Appointment appointment, Payment payment) : IAppointmentRepository
+    {
+        public Task<Appointment?> GetByIdAsync(long appointmentId) => Task.FromResult<Appointment?>(appointment);
+
+        public Task<Payment?> GetPaymentByAppointmentIdAsync(long appointmentId) => Task.FromResult<Payment?>(payment);
+
+        public Task AddAsync(Appointment appointment) => throw new NotSupportedException();
+
+        public Task<List<Appointment>> GetActiveInRangeAsync(Guid doctorId, DateTimeOffset start, DateTimeOffset end) =>
+            throw new NotSupportedException();
+
+        public Task AddPaymentAsync(Payment payment) => throw new NotSupportedException();
+
+        public Task<decimal?> GetDoctorTeleconsultationPriceAsync(Guid doctorId) => throw new NotSupportedException();
+    }
+}
