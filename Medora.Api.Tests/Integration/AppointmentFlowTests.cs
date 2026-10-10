@@ -9,6 +9,8 @@ using Medora.Application.Messages;
 using Medora.Application.UseCases.Appointments.ChangeAppointmentStatus;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.Appointments.ScheduleAppointment;
+using Medora.Application.UseCases.Payments;
+using Medora.Infrastructure.ExternalApis.Payments;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.Data.Dapper;
@@ -97,7 +99,8 @@ public class AppointmentFlowTests : IAsyncLifetime
             new AppointmentQueries(Factory),
             new RecordingMessageBus(_published),
             new UnitOfWork(context),
-            Cache);
+            Cache,
+            new SettlePaymentOnCancellationUseCase(new FakePaymentGateway("success"), new AppointmentRepository(context)));
 
     private static GetPatientAppointmentsUseCase Listing() =>
         new(new GetPatientAppointmentsInputValidator(),
