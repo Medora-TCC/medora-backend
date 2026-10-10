@@ -8,8 +8,8 @@ using RabbitMQ.Client.Events;
 namespace Medora.Worker;
 
 public class EmailWorker(
-    ILogger<EmailWorker> logger, 
-    IServiceProvider serviceProvider, 
+    ILogger<EmailWorker> logger,
+    IServiceProvider serviceProvider,
     IConnection connection) : BackgroundService
 {
     private const string QueueName = "email_queue";
@@ -21,10 +21,11 @@ public class EmailWorker(
         logger.LogInformation("EmailWorker iniciado");
 
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
-        
+
         await QueueConfigAsync(channel, stoppingToken);
-        
-        await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 10, global: false, cancellationToken: stoppingToken);
+
+        await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 10, global: false,
+            cancellationToken: stoppingToken);
 
         var consumer = new AsyncEventingBasicConsumer(channel);
 
@@ -41,7 +42,8 @@ public class EmailWorker(
                 if (message is null)
                 {
                     logger.LogWarning("Mensagem vazia ou payload inválido. Descartando/DLQ");
-                    await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: CancellationToken.None);
+                    await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false,
+                        cancellationToken: CancellationToken.None);
                     return;
                 }
 
@@ -53,15 +55,16 @@ public class EmailWorker(
             catch (Exception ex)
             {
                 logger.LogError(ex, "Falha ao processar mensagem {DeliveryTag}. Enviando para DLQ", ea.DeliveryTag);
-                
-                await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false, cancellationToken: CancellationToken.None);
+
+                await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false,
+                    cancellationToken: CancellationToken.None);
             }
         };
 
         await channel.BasicConsumeAsync(
-            queue: QueueName, 
-            autoAck: false, 
-            consumer: consumer, 
+            queue: QueueName,
+            autoAck: false,
+            consumer: consumer,
             cancellationToken: stoppingToken);
 
         try
@@ -74,27 +77,27 @@ public class EmailWorker(
         }
     }
 
-    private static async Task QueueConfigAsync(IChannel channel, CancellationToken cancellationToken)
+    private static async Task QueueConfigAsync(IChannel channel, CancellationToken ct)
     {
         await channel.ExchangeDeclareAsync(
-            exchange: DlxExchange, 
-            type: ExchangeType.Direct, 
-            durable: true, 
-            cancellationToken: cancellationToken);
+            exchange: DlxExchange,
+            type: ExchangeType.Direct,
+            durable: true,
+            cancellationToken: ct);
 
         await channel.QueueDeclareAsync(
-            queue: DlqQueue, 
-            durable: true, 
-            exclusive: false, 
-            autoDelete: false, 
-            arguments: null, 
-            cancellationToken: cancellationToken);
+            queue: DlqQueue,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+            arguments: null,
+            cancellationToken: ct);
 
         await channel.QueueBindAsync(
-            queue: DlqQueue, 
-            exchange: DlxExchange, 
-            routingKey: DlqQueue, 
-            cancellationToken: cancellationToken);
+            queue: DlqQueue,
+            exchange: DlxExchange,
+            routingKey: DlqQueue,
+            cancellationToken: ct);
 
         var arguments = new Dictionary<string, object?>
         {
@@ -103,11 +106,11 @@ public class EmailWorker(
         };
 
         await channel.QueueDeclareAsync(
-            queue: QueueName, 
-            durable: true, 
-            exclusive: false, 
-            autoDelete: false, 
-            arguments: arguments, 
-            cancellationToken: cancellationToken);
+            queue: QueueName,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+            arguments: arguments,
+            cancellationToken: ct);
     }
 }

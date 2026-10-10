@@ -28,7 +28,7 @@ public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
                 publisherConfirmationsEnabled: true,
                 publisherConfirmationTrackingEnabled: true),
             ct);
-        
+
         await EnsureTopologyAsync(channel, queueName, ct);
 
         var props = new BasicProperties
@@ -62,9 +62,9 @@ public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
 
         await channel.QueueDeclareAsync(topology.Dlq, durable: true, exclusive: false,
             autoDelete: false, arguments: null, cancellationToken: ct);
-        
+
         await channel.QueueBindAsync(topology.Dlq, topology.Dlx, topology.Dlq, cancellationToken: ct);
-        
+
         var arguments = new Dictionary<string, object?>
         {
             ["x-dead-letter-exchange"] = topology.Dlx,
