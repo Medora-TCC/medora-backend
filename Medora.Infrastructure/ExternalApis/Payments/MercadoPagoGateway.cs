@@ -175,7 +175,13 @@ public sealed class MercadoPagoGateway(
     private static string? ReadErrorMessage(JsonNode? json)
     {
         var first = json?["errors"]?.AsArray().FirstOrDefault();
-        return first?["message"]?.ToString() ?? json?["message"]?.ToString();
+        var message = first?["message"]?.ToString() ?? json?["message"]?.ToString();
+
+        // Declined payments come with the reason of each transaction in "details".
+        if (first?["details"] is JsonArray details && details.Count > 0)
+            message = $"{message} ({string.Join("; ", details.Select(detail => detail?.ToString()))})";
+
+        return message;
     }
 
     private static PaymentResult MapOrder(JsonNode json)

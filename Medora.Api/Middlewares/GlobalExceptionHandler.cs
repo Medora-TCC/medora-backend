@@ -87,7 +87,8 @@ public class GlobalExceptionHandler(
             problemDetails.Title = "Pagamento não autorizado";
             problemDetails.Status = StatusCodes.Status422UnprocessableEntity;
             problemDetails.Type = "payment_failed";
-            problemDetails.Detail = paymentFailedException.Message;
+            problemDetails.Detail = "O pagamento não foi autorizado. Confira os dados do cartão ou tente outro cartão.";
+            problemDetails.Extensions["Motivo"] = paymentFailedException.Message;
         }
         else if (exception is NotFoundException notFoundException)
         {

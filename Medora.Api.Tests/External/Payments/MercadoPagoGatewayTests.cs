@@ -105,6 +105,19 @@ public class MercadoPagoGatewayTests
     }
 
     [Fact]
+    public async Task AuthorizeAsync_WhenDeclinedWithDetails_ExposesTheReason()
+    {
+        var handler = new StubHandler((HttpStatusCode)402,
+            """{"errors":[{"code":"failed","message":"The following transactions failed","details":["PAY1: rejected_other_reason"]}]}""");
+
+        var result = await CreateGateway(handler).AuthorizeAsync(10L, 250m, "tok", 1, "visa", "a@b.com");
+
+        Assert.False(result.Success);
+        Assert.Contains("402", result.ErrorMessage);
+        Assert.Contains("rejected_other_reason", result.ErrorMessage);
+    }
+
+    [Fact]
     public async Task GetStatusAsync_WhenNetworkFails_ReturnsUnavailable()
     {
         var handler = new StubHandler(HttpStatusCode.OK, "{}") { Throw = true };
