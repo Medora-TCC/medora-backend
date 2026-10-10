@@ -1,51 +1,79 @@
-using System.Text;
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Medora.Application.Interfaces.Services.Communication;
+using Medora.Application.Messages;
 using RabbitMQ.Client;
 
-namespace Medora.Infrastructure.Communication ;
+namespace Medora.Infrastructure.Communication;
 
 public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
 {
-    public async Task PublishAsync<T>(string queueName, T message)
+    private sealed record QueueTopology(string Queue, string Dlx, string Dlq);
+
+    private static readonly Dictionary<string, QueueTopology> Topologies = new()
     {
-        await using var channel = await rabbitMqConnection.CreateChannelAsync();
-        
-        await QueueConfig(channel);
+        [QueueNames.Email] = new("email_queue", "email_dlx", "email_dlq"),
+        [QueueNames.VerificationExpired] = new("verification_queue", "verification_dlx", "verification_dlq")
+    };
 
-        var json = JsonSerializer.Serialize(message);
-        var body = Encoding.UTF8.GetBytes(json);
+    private static readonly ConcurrentDictionary<string, bool> DeclaredQueues = new();
 
-        await channel.BasicPublishAsync(
-            exchange: string.Empty, 
-            routingKey: queueName, 
-            body: body);
-    }
-    
-    private async Task QueueConfig(IChannel channel)
+    public Task PublishAsync<T>(string queueName, T message, CancellationToken ct = default)
+        => PublishBatchAsync(queueName, [message], ct);
+
+    public async Task PublishBatchAsync<T>(string queueName, IEnumerable<T> messages, CancellationToken ct = default)
     {
-        const string emailQueueName = "email_queue";
-        const string emailExchangeDlx = "email_dlx";
-        const string emailDlq = "email_dlq";
-
-        await channel.ExchangeDeclareAsync(exchange: emailExchangeDlx, type: ExchangeType.Direct, durable: true);
-
-        await channel.QueueDeclareAsync(queue: emailDlq, durable: true, exclusive: false, autoDelete: false,
-            arguments: null);
+        await using var channel = await rabbitMqConnection.CreateChannelAsync(
+            new CreateChannelOptions(
+                publisherConfirmationsEnabled: true,
+                publisherConfirmationTrackingEnabled: true),
+            ct);
         
-        await channel.QueueBindAsync(queue: emailDlq, exchange: emailExchangeDlx, routingKey: emailDlq);
+        await EnsureTopologyAsync(channel, queueName, ct);
 
-        var arguments = new Dictionary<string, object?>
+        var props = new BasicProperties
         {
-            { "x-dead-letter-exchange", emailExchangeDlx },
-            { "x-dead-letter-routing-key", emailDlq }
+            Persistent = true,
+            ContentType = "application/json"
         };
 
-        await channel.QueueDeclareAsync(
-            queue: emailQueueName,
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: arguments);
+        foreach (var message in messages)
+        {
+            var body = JsonSerializer.SerializeToUtf8Bytes(message);
+
+            await channel.BasicPublishAsync(
+                exchange: string.Empty,
+                routingKey: queueName,
+                mandatory: false,
+                basicProperties: props,
+                body: body,
+                cancellationToken: ct);
+        }
+    }
+
+    private static async Task EnsureTopologyAsync(IChannel channel, string queueName, CancellationToken ct)
+    {
+        if (DeclaredQueues.ContainsKey(queueName)) return;
+
+        if (!Topologies.TryGetValue(queueName, out var topology))
+            throw new InvalidOperationException($"Fila '{queueName}' sem topologia configurada");
+
+        await channel.ExchangeDeclareAsync(topology.Dlx, ExchangeType.Direct, durable: true, cancellationToken: ct);
+
+        await channel.QueueDeclareAsync(topology.Dlq, durable: true, exclusive: false,
+            autoDelete: false, arguments: null, cancellationToken: ct);
+        
+        await channel.QueueBindAsync(topology.Dlq, topology.Dlx, topology.Dlq, cancellationToken: ct);
+        
+        var arguments = new Dictionary<string, object?>
+        {
+            ["x-dead-letter-exchange"] = topology.Dlx,
+            ["x-dead-letter-routing-key"] = topology.Dlq,
+        };
+
+        await channel.QueueDeclareAsync(topology.Queue, durable: true, exclusive: false, autoDelete: false,
+            arguments: arguments, cancellationToken: ct);
+
+        DeclaredQueues.TryAdd(queueName, true);
     }
 }

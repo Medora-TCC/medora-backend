@@ -316,12 +316,17 @@ public class AppointmentFlowTests : IAsyncLifetime
 
     private sealed class RecordingMessageBus(List<SendEmailMessage> published) : IMessageBus
     {
-        public Task PublishAsync<T>(string queueName, T message)
+        public Task PublishAsync<T>(string queueName, T message, CancellationToken ct = default)
         {
             if (message is SendEmailMessage email)
                 published.Add(email);
 
             return Task.CompletedTask;
+        }
+
+        public Task PublishBatchAsync<T>(string queueName, IEnumerable<T> messages, CancellationToken ct = default)
+        {
+            throw new NotImplementedException();
         }
     }
 

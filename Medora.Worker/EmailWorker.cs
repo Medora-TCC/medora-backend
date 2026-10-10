@@ -22,7 +22,7 @@ public class EmailWorker(
 
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
         
-        await ConfigureTopologyAsync(channel, stoppingToken);
+        await QueueConfigAsync(channel, stoppingToken);
         
         await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 10, global: false, cancellationToken: stoppingToken);
 
@@ -74,7 +74,7 @@ public class EmailWorker(
         }
     }
 
-    private static async Task ConfigureTopologyAsync(IChannel channel, CancellationToken cancellationToken)
+    private static async Task QueueConfigAsync(IChannel channel, CancellationToken cancellationToken)
     {
         await channel.ExchangeDeclareAsync(
             exchange: DlxExchange, 
