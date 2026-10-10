@@ -159,8 +159,9 @@ public sealed class MercadoPagoGateway(
                 return (json, null);
 
             var message = ReadErrorMessage(json) ?? response.ReasonPhrase ?? "Unknown error";
-            logger.LogWarning("Mercado Pago {Method} {Path} failed with {StatusCode}: {Message}. Response: {Body}",
-                method, path, (int)response.StatusCode, message, content.Length > 600 ? content[..600] : content);
+            // The response body is not logged: it may carry payer data (LGPD data minimization).
+            logger.LogWarning("Mercado Pago {Method} {Path} failed with {StatusCode}: {Message}",
+                method, path, (int)response.StatusCode, message);
 
             return (null, $"Payment gateway error ({(int)response.StatusCode}): {message}");
         }
