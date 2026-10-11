@@ -7,5 +7,5 @@ namespace Medora.Application.Interfaces.Data.Dapper.Queries;
 
 public interface IRateQueries
 {
-    Task<RatesAverageAndTotalResponse> GetRatesAverageAndTotalAsync();
+    Task<RatesAverageAndTotalResponse> GetRatesAverageAndTotalAsync(Guid userId);
 }
