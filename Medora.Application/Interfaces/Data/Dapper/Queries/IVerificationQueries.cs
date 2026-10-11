@@ -2,5 +2,10 @@
 
 public interface IVerificationQueries
 {
-    Task<IEnumerable<Guid>> GetExpiredDoctorVerification(CancellationToken ct);
+    Task<IReadOnlyCollection<Guid>> GetExpiredDoctorVerification(
+        int batchSize,
+        DateTime cutoffDate,
+        DateTime staleCutoff,
+        DateTime now,
+        CancellationToken ct);
 }

@@ -6,7 +6,12 @@ namespace Medora.Infrastructure.Data.Dapper.Queries;
 
 public class VerificationQueries(ISqlConnectionFactory connectionFactory) : IVerificationQueries
 {
-    public async Task<IEnumerable<Guid>> GetExpiredDoctorVerification(CancellationToken ct)
+    public async Task<IReadOnlyCollection<Guid>> GetExpiredDoctorVerification(
+        int batchSize,
+        DateTime cutoffDate,
+        DateTime staleCutoff,
+        DateTime now, 
+        CancellationToken ct)
     {
         using var connection = connectionFactory.CreateConnection();
 
@@ -33,17 +38,16 @@ public class VerificationQueries(ISqlConnectionFactory connectionFactory) : IVer
 
         var parameters = new
         {
-            Batch_size = 500,
-            CutoffDate = DateTime.UtcNow.AddDays(-30),
+            Batch_size = batchSize,
+            CutoffDate = cutoffDate,
             Pending = "Pending", // TODO: Alterar quando tiver o enum
-            StaleCutoff = DateTime.UtcNow.AddDays(-2),
-            Now = DateTime.UtcNow
+            StaleCutoff = staleCutoff,
+            Now = now
         };
 
         var updatedIds =
             await connection.QueryAsync<Guid>(new CommandDefinition(sql, parameters, cancellationToken: ct));
 
-        return updatedIds;
-        throw new NotImplementedException();
+        return updatedIds.ToList();
     }
 }
