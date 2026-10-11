@@ -1,6 +1,6 @@
 using Medora.Application.Configuration;
 using Medora.Infrastructure.Configuration;
-using Medora.Worker;
+using Medora.Worker.Workers;
 
 var builder = Host.CreateApplicationBuilder(args);
 
