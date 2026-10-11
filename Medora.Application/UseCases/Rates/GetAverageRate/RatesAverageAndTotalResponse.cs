@@ -4,4 +4,4 @@ using System.Text;
 
 namespace Medora.Application.UseCases.Rates.GetAvaregeRate;
 
-public record RatesAverageAndTotalResponse(double Average, double Total);
+public record RatesAverageAndTotalResponse(long Total, decimal? Average);

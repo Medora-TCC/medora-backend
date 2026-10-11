@@ -5,7 +5,7 @@ using System.Text;
 
 namespace Medora.Application.UseCases.Rates.GetAvaregeRate;
 
-public class GetAverageRateByUserId(IRateQueries rateQueries)
+public class GetAverageRateByUserIdUseCase(IRateQueries rateQueries)
 {
     public async Task<RatesAverageAndTotalResponse> Execute(Guid userId)
     {
