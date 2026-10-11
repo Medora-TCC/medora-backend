@@ -1,5 +1,6 @@
 using Medora.Application.Configuration;
 using Medora.Infrastructure.Configuration;
+using Medora.Worker.Jobs.Configuration;
 using Medora.Worker.Workers;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -10,6 +11,8 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddHostedService<SignatureWorker>();
 builder.Services.AddHostedService<SignatureReconciliationWorker>();
+
+builder.Services.ConfiureJobs();
 
 var host = builder.Build();
 host.Run();
