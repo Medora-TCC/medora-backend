@@ -11,15 +11,17 @@ using Microsoft.Extensions.Logging;
 namespace Medora.Infrastructure.ExternalApis.Payments;
 
 /// <summary>
-/// Mercado Pago implementation of <see cref="IPaymentGateway"/> using the Payments REST API.
+/// Mercado Pago implementation of <see cref="IPaymentGateway"/> using the Orders REST API.
 /// </summary>
 /// <remarks>
-/// Authorization reserves the amount (<c>capture=false</c>, valid for 5 days). Capture confirms the charge.
-/// Cancelling a reservation and refunding a captured payment are different operations in Mercado Pago:
-/// the first uses <c>PUT /v1/payments/{id}</c> with status cancelled, the second uses
-/// <c>POST /v1/payments/{id}/refunds</c>.
+/// Authorization creates an order with <c>capture_mode=manual</c>, which reserves the amount for 5 days.
+/// Capture confirms the charge, cancel releases the reservation and refund returns a captured charge.
+/// The gateway payment identifier is the order identifier, since every later operation targets the order.
 /// </remarks>
-public sealed class MercadoPagoGateway(HttpClient http, ILogger<MercadoPagoGateway> logger) : IPaymentGateway
+public sealed class MercadoPagoGateway(
+    HttpClient http,
+    ILogger<MercadoPagoGateway> logger,
+    MercadoPagoOptions? options = null) : IPaymentGateway
 {
     /// <summary>
     /// Configures a client for the Mercado Pago API.
@@ -51,54 +53,69 @@ public sealed class MercadoPagoGateway(HttpClient http, ILogger<MercadoPagoGatew
         if (installments <= 0)
             return Task.FromResult(Failure("The number of installments must be greater than zero."));
 
+        var value = amount.ToString("F2", CultureInfo.InvariantCulture);
+
         var body = new JsonObject
         {
-            ["transaction_amount"] = amount,
-            ["token"] = token,
-            ["description"] = $"Medora teleconsultation #{appointmentId}",
-            ["installments"] = installments,
-            ["payment_method_id"] = paymentMethodId,
-            ["payer"] = new JsonObject { ["email"] = payerEmail },
+            ["type"] = "online",
+            ["processing_mode"] = "automatic",
+            ["capture_mode"] = "manual",
             ["external_reference"] = appointmentId.ToString(CultureInfo.InvariantCulture),
-            ["capture"] = false
+            ["total_amount"] = value,
+            ["payer"] = new JsonObject
+            {
+                // Development-only: the sandbox only accepts test payers.
+                ["email"] = string.IsNullOrWhiteSpace(options?.PayerEmailOverride) ? payerEmail : options.PayerEmailOverride
+            },
+            ["transactions"] = new JsonObject
+            {
+                ["payments"] = new JsonArray(new JsonObject
+                {
+                    ["amount"] = value,
+                    ["payment_method"] = new JsonObject
+                    {
+                        ["id"] = paymentMethodId,
+                        ["type"] = "credit_card",
+                        ["token"] = token,
+                        ["installments"] = installments
+                    }
+                })
+            }
         };
 
         // A new key per attempt: reusing one would replay an earlier declined answer for a new card.
-        return SendAsync(HttpMethod.Post, "/v1/payments", body, Guid.NewGuid().ToString("N"));
+        return SendAsync(HttpMethod.Post, "/v1/orders", body, Guid.NewGuid().ToString("N"));
     }
 
     /// <inheritdoc />
     public Task<PaymentResult> CaptureAsync(string gatewayPaymentId) =>
-        SendAsync(HttpMethod.Put, PaymentPath(gatewayPaymentId),
-            new JsonObject { ["capture"] = true }, $"capture-{gatewayPaymentId}");
+        SendAsync(HttpMethod.Post, $"{OrderPath(gatewayPaymentId)}/capture", null, $"capture-{gatewayPaymentId}");
 
     /// <inheritdoc />
     public Task<PaymentResult> CancelAuthorizationAsync(string gatewayPaymentId) =>
-        SendAsync(HttpMethod.Put, PaymentPath(gatewayPaymentId),
-            new JsonObject { ["status"] = "cancelled" }, $"cancel-{gatewayPaymentId}");
+        SendAsync(HttpMethod.Post, $"{OrderPath(gatewayPaymentId)}/cancel", null, $"cancel-{gatewayPaymentId}");
 
     /// <inheritdoc />
     public async Task<PaymentResult> RefundAsync(string gatewayPaymentId, string? reason = null)
     {
-        // The Mercado Pago refund body has no reason field, so the reason is only logged.
-        logger.LogInformation("Refunding Mercado Pago payment {PaymentId}. Reason: {Reason}", gatewayPaymentId, reason);
+        // The Mercado Pago refund request has no reason field, so the reason is only logged.
+        logger.LogInformation("Refunding Mercado Pago order {OrderId}. Reason: {Reason}", gatewayPaymentId, reason);
 
-        var refund = await SendRawAsync(HttpMethod.Post, $"{PaymentPath(gatewayPaymentId)}/refunds",
-            new JsonObject(), $"refund-{gatewayPaymentId}");
+        var refund = await SendRawAsync(HttpMethod.Post, $"{OrderPath(gatewayPaymentId)}/refund", null, $"refund-{gatewayPaymentId}");
 
         if (refund.Error is not null)
             return Failure(refund.Error, gatewayPaymentId);
 
-        // The refund response describes the refund, not the payment, so the payment is queried afterwards.
+        // The refund answer is not relied upon: the order is read back to get its real state.
         return await GetStatusAsync(gatewayPaymentId);
     }
 
     /// <inheritdoc />
     public Task<PaymentResult> GetStatusAsync(string gatewayPaymentId) =>
-        SendAsync(HttpMethod.Get, PaymentPath(gatewayPaymentId), null, null);
+        SendAsync(HttpMethod.Get, OrderPath(gatewayPaymentId), null, null);
 
-    private static string PaymentPath(string gatewayPaymentId) =>
-        $"/v1/payments/{Uri.EscapeDataString(gatewayPaymentId)}";
+    private static string OrderPath(string gatewayPaymentId) =>
+        $"/v1/orders/{Uri.EscapeDataString(gatewayPaymentId)}";
 
     private async Task<PaymentResult> SendAsync(HttpMethod method, string path, JsonObject? body, string? idempotencyKey)
     {
@@ -106,7 +123,7 @@ public sealed class MercadoPagoGateway(HttpClient http, ILogger<MercadoPagoGatew
 
         return response.Error is not null || response.Json is null
             ? Failure(response.Error ?? "Empty response from the payment gateway.")
-            : MapPayment(response.Json);
+            : MapOrder(response.Json);
     }
 
     private async Task<(JsonNode? Json, string? Error)> SendRawAsync(
@@ -117,8 +134,8 @@ public sealed class MercadoPagoGateway(HttpClient http, ILogger<MercadoPagoGatew
         if (idempotencyKey is not null)
             request.Headers.Add("X-Idempotency-Key", idempotencyKey);
 
-        if (body is not null)
-            request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
+        if (method != HttpMethod.Get)
+            request.Content = new StringContent(body?.ToJsonString() ?? string.Empty, Encoding.UTF8, "application/json");
 
         try
         {
@@ -141,7 +158,8 @@ public sealed class MercadoPagoGateway(HttpClient http, ILogger<MercadoPagoGatew
             if (response.IsSuccessStatusCode)
                 return (json, null);
 
-            var message = json?["message"]?.ToString() ?? response.ReasonPhrase ?? "Unknown error";
+            var message = ReadErrorMessage(json) ?? response.ReasonPhrase ?? "Unknown error";
+            // The response body is not logged: it may carry payer data (LGPD data minimization).
             logger.LogWarning("Mercado Pago {Method} {Path} failed with {StatusCode}: {Message}",
                 method, path, (int)response.StatusCode, message);
 
@@ -154,32 +172,47 @@ public sealed class MercadoPagoGateway(HttpClient http, ILogger<MercadoPagoGatew
         }
     }
 
-    private static PaymentResult MapPayment(JsonNode json)
+    private static string? ReadErrorMessage(JsonNode? json)
     {
-        var status = json["status"]?.ToString();
-        var statusDetail = json["status_detail"]?.ToString();
-        var captured = json["captured"]?.GetValue<bool>() ?? false;
+        var first = json?["errors"]?.AsArray().FirstOrDefault();
+        var message = first?["message"]?.ToString() ?? json?["message"]?.ToString();
 
-        var mapped = status switch
+        // Declined payments come with the reason of each transaction in "details".
+        if (first?["details"] is JsonArray details && details.Count > 0)
+            message = $"{message} ({string.Join("; ", details.Select(detail => detail?.ToString()))})";
+
+        return message;
+    }
+
+    private static PaymentResult MapOrder(JsonNode json)
+    {
+        var payment = json["transactions"]?["payments"]?.AsArray().FirstOrDefault();
+
+        // The payment state is more precise than the order state when both are present.
+        var status = (payment?["status"] ?? json["status"])?.ToString();
+        var detail = (payment?["status_detail"] ?? json["status_detail"])?.ToString();
+
+        var mapped = (status, detail) switch
         {
-            "authorized" => PaymentStatus.Authorized,
-            "approved" when captured => PaymentStatus.Captured,
-            "approved" => PaymentStatus.Authorized,
-            "pending" or "in_process" or "in_mediation" => PaymentStatus.Pending,
-            "cancelled" => PaymentStatus.Cancelled,
-            "refunded" or "charged_back" => PaymentStatus.Refunded,
+            ("action_required", "waiting_capture") => PaymentStatus.Authorized,
+            ("processed", "partially_refunded") => PaymentStatus.Captured,
+            ("processed", _) => PaymentStatus.Captured,
+            ("refunded", _) => PaymentStatus.Refunded,
+            ("canceled" or "cancelled" or "expired", _) => PaymentStatus.Cancelled,
+            ("created" or "processing" or "in_process" or "pending" or "action_required", _) => PaymentStatus.Pending,
             _ => PaymentStatus.Failed
         };
 
         var success = mapped is not PaymentStatus.Failed;
+        var method = payment?["payment_method"];
 
         return new PaymentResult(
             success,
             json["id"]?.ToString(),
             mapped,
-            success ? null : $"Payment {status ?? "unknown"}: {statusDetail ?? "no detail"}",
-            json["payment_method_id"]?.ToString(),
-            json["card"]?["last_four_digits"]?.ToString());
+            success ? null : $"Payment {status ?? "unknown"}: {detail ?? "no detail"}",
+            method?["id"]?.ToString(),
+            (method?["last_four_digits"] ?? payment?["card"]?["last_four_digits"])?.ToString());
     }
 
     private static PaymentResult Failure(string message, string? gatewayPaymentId = null) =>

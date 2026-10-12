@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
@@ -35,10 +36,10 @@ public sealed class AuthorizePaymentUseCase(
         var result = await gateway.AuthorizeAsync(appointmentId, amount, token, installments, paymentMethodId, payerEmail);
 
         if (!result.Success)
-            throw new InvalidOperationException(result.ErrorMessage ?? "Payment authorization failed.");
+            throw new PaymentFailedException(result.ErrorMessage ?? "Payment authorization failed.");
 
         if (result.Status != PaymentStatus.Authorized)
-            throw new InvalidOperationException($"Payment authorization returned status '{result.Status}'.");
+            throw new PaymentFailedException($"Payment authorization returned status '{result.Status}'.");
 
         var payment = Payment.CreateAuthorized(
             appointment.Id,

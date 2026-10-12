@@ -1,4 +1,4 @@
-﻿using Medora.Api.Tests.Fakers;
+using Medora.Api.Tests.Fakers;
 using Medora.Api.Tests.Fakers.Doctor;
 using Medora.Domain.Enums;
 using Medora.Infrastructure.Data.EF;
@@ -40,6 +40,10 @@ public static class ScenarioSeed
             var doctor = new DoctorFaker(doctorRole, person)
                 .RuleFor(d => d.Status, scenario.Status)
                 .Generate();
+
+            // médicos aprovados definem o preço da teleconsulta; os demais ficam sem preço
+            if (scenario.Status == DoctorStatus.Approved)
+                doctor.SetTeleconsultationPrice(180m);
 
             scenarioDoctors.Add(doctor);
         }
