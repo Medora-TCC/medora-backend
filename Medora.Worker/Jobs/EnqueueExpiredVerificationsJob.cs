@@ -1,7 +1,7 @@
 ﻿using Medora.Application.UseCases.EnqueueExpiredVerificationUseCase;
 using Quartz;
 
-namespace Medora.Worker.Workers;
+namespace Medora.Worker.Jobs;
 
 public class EnqueueExpiredVerificationsJob(
     EnqueueExpiredVerificationUseCase useCase,

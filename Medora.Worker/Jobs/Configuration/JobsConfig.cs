@@ -1,8 +1,6 @@
-﻿using Medora.Worker.Workers;
-using Quartz;
+﻿using Quartz;
 
 namespace Medora.Worker.Jobs.Configuration;
-
 public static class JobsConfig
 {
     public static IServiceCollection ConfiureJobs(this IServiceCollection services)
