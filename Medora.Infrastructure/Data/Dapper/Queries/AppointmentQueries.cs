@@ -4,6 +4,8 @@ using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
+using Medora.Domain.Enums;
+using Medora.Domain.Models;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -130,5 +132,27 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
             }, cancellationToken: ct));
 
         return result.AsList();
+    }
+
+    public async Task<bool> HasCompletedAppointment(Guid doctorId, Guid patientId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT EXISTS (
+            SELECT 1
+            FROM ""Appointments"" a
+            WHERE a.""{nameof(Appointment.DoctorId)}"" = @DoctorId
+              AND a.""{nameof(Appointment.PatientId)}"" = @PatientId
+              AND a.""{nameof(Appointment.Status)}"" = @Status
+              AND a.""{nameof(Appointment.DeletedAt)}"" IS NULL
+        );";
+
+        return await connection.ExecuteScalarAsync<bool>(sql, new
+        {
+            DoctorId = doctorId,
+            PatientId = patientId,
+            Status = AppointmentStatus.Completed
+        });
     }
 }
