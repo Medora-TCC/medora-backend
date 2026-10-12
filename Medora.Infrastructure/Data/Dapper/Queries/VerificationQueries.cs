@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Domain.Enums;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -40,7 +41,7 @@ public class VerificationQueries(ISqlConnectionFactory connectionFactory) : IVer
         {
             Batch_size = batchSize,
             CutoffDate = cutoffDate,
-            Pending = "Pending", // TODO: Alterar quando tiver o enum
+            VerificationStatus.Pending,
             StaleCutoff = staleCutoff,
             Now = now
         };
@@ -48,6 +49,6 @@ public class VerificationQueries(ISqlConnectionFactory connectionFactory) : IVer
         var updatedIds =
             await connection.QueryAsync<Guid>(new CommandDefinition(sql, parameters, cancellationToken: ct));
 
-        return updatedIds.ToList();
+        return [.. updatedIds];
     }
 }

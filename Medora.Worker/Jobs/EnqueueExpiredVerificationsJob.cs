@@ -24,6 +24,6 @@ public class EnqueueExpiredVerificationsJob(
             throw new JobExecutionException("Falha no Job") { RefireImmediately = false };
         }
         
-        throw new NotImplementedException();
+        logger.LogInformation($"{JobKey} Job finalizado");
     }
 }
