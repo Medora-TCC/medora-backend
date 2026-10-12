@@ -49,6 +49,11 @@ public class UpdateRecurringScheduleUseCase(
             input.Type,
             input.TimeZoneId);
 
+        var others = (await doctorScheduleRepository.GetAvailableRulesFromAsync(doctorId, input.EffectiveFrom))
+            .Where(rule => rule.Id != current.Id)
+            .ToList();
+        ScheduleConflicts.EnsureNoOverlap([replacement], others);
+
         await doctorScheduleRepository.AddRangeAsync([replacement]);
 
         await unitOfWork.CommitAsync();
