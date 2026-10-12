@@ -12,13 +12,15 @@ public class EmailWorker(
     IServiceProvider serviceProvider,
     IConnection connection) : BackgroundService
 {
+    private const string WorkerKey = "[Worker][EmailWorker]";
+    
     private const string QueueName = "email_queue";
     private const string DlxExchange = "email_dlx";
     private const string DlqQueue = "email_dlq";
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        logger.LogInformation("EmailWorker iniciado");
+        logger.LogInformation("{WorkerKey} iniciado", WorkerKey);
 
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
 
@@ -41,7 +43,7 @@ public class EmailWorker(
 
                 if (message is null)
                 {
-                    logger.LogWarning("Mensagem vazia ou payload inválido. Descartando/DLQ");
+                    logger.LogWarning("{WorkerKey} Mensagem vazia ou payload inválido. Descartando/DLQ", WorkerKey);
                     await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false,
                         cancellationToken: CancellationToken.None);
                     return;
@@ -54,7 +56,7 @@ public class EmailWorker(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Falha ao processar mensagem {DeliveryTag}. Enviando para DLQ", ea.DeliveryTag);
+                logger.LogError(ex, " {WorkerKey} Falha ao processar mensagem {DeliveryTag}. Enviando para DLQ", WorkerKey, ea.DeliveryTag);
 
                 await channel.BasicNackAsync(ea.DeliveryTag, multiple: false, requeue: false,
                     cancellationToken: CancellationToken.None);
@@ -73,7 +75,7 @@ public class EmailWorker(
         }
         catch (OperationCanceledException)
         {
-            logger.LogInformation("EmailWorker finalizando gracefull shutdown...");
+            logger.LogInformation("{WorkerKey} finalizando gracefull shutdown...", WorkerKey);
         }
     }
 
