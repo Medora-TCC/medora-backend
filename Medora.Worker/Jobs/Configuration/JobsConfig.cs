@@ -1,9 +1,10 @@
 ﻿using Quartz;
 
 namespace Medora.Worker.Jobs.Configuration;
+
 public static class JobsConfig
 {
-    public static IServiceCollection ConfiureJobs(this IServiceCollection services)
+    public static void ConfigureJobs(this IServiceCollection services)
     {
         services.AddQuartz(q =>
         {
@@ -14,17 +15,12 @@ public static class JobsConfig
                 .ForJob(key)
                 .WithIdentity($"{key.Name}-trigger")
                 .StartNow()
-                .WithSimpleSchedule(s => s
-                    .WithInterval(TimeSpan.FromDays(3))
-                    .RepeatForever()
-                    .WithMisfireInstruction(SimpleTriggerMisfireInstruction.FireNow)
-                ));
-            
-            
+                .WithCronSchedule("0 0 3 1/3 * ?", x => x
+                    .InTimeZone(TimeZoneInfo.Utc)
+                    .WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed))
+            );
         });
-        
+
         services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
-        
-        return services;
     }
 }

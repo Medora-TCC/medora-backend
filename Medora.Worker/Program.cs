@@ -12,7 +12,7 @@ builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddHostedService<SignatureWorker>();
 builder.Services.AddHostedService<SignatureReconciliationWorker>();
 
-builder.Services.ConfiureJobs();
+builder.Services.ConfigureJobs();
 
 var host = builder.Build();
 host.Run();
