@@ -5,6 +5,7 @@ using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.EntityFrameworkCore;
+using Bogus;
 
 namespace Medora.Api.Tests.Seeding;
 
@@ -20,7 +21,9 @@ public static class SeedData
         
         await SeedSpecialtiesAsync(db);
         await SeedRolesAsync(db);
-        await ScenarioSeed.SeedScenarioDoctorsAsync(db);
+
+        if (await db.Appointments.AnyAsync())
+            return;
         await db.SaveChangesAsync();
     }
     
@@ -65,18 +68,25 @@ public static class SeedData
         var random = new Random();
         var appointments = new List<Appointment>();
         var teleAppointments = new List<TeleAppointment>();
-
+        var statuses = new[]
+        {
+            AppointmentStatus.Scheduled, AppointmentStatus.Confirmed,
+            AppointmentStatus.Completed, AppointmentStatus.Absent, AppointmentStatus.Canceled
+        };
+        var weights = new[] { 0.35f, 0.10f, 0.40f, 0.10f, 0.05f };
+        var faker = new Faker();
         for (var i = 0; i < 50; i++)
         {
             var doctor = doctors[random.Next(doctors.Count)];
             var patient = patients[random.Next(patients.Count)];
             var type = random.Next(2) == 0 ? AvailabilityType.InPerson : AvailabilityType.Online;
 
-            var appointment = new AppointmentFaker(doctor, patient, type).Generate();
-
+            var status = faker.Random.WeightedRandom(statuses, weights);
+            var appointment = new AppointmentFaker(doctor, patient, type, status).Generate();
+          
             if (type == AvailabilityType.Online)
                 appointment.SetPrice(doctor.TeleconsultationPrice ?? DefaultTeleconsultationPrice);
-
+          
             appointments.Add(appointment);
 
             if (type == AvailabilityType.Online)
@@ -121,6 +131,14 @@ public static class SeedData
 
             addresses.Add(new AddressFaker(doctor).Generate());
         }
+
+        var rates = appointments
+    .Where(a => a.Status == AppointmentStatus.Completed) 
+    .DistinctBy(a => (a.DoctorId, a.PatientId))
+    .Where(_ => random.NextDouble() < 0.7)                
+    .Select(a => new RateFaker(a.Doctor, a.Patient).Generate())
+    .ToList();
+        await db.Rates.AddRangeAsync(rates);
 
         await db.RqeDoctors.AddRangeAsync(rqeDoctors);
         await db.Addresses.AddRangeAsync(addresses);

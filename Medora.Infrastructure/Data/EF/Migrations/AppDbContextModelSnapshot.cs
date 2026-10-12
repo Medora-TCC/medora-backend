@@ -267,6 +267,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastQueuedVerificationAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
@@ -279,6 +282,14 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("VerificationDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
 
@@ -394,7 +405,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DoctorSchedules", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\nOR\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\r\nOR\r\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
                         });
                 });
 
@@ -568,7 +579,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DocumentSignatures", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\r\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
                         });
                 });
 
@@ -1009,6 +1020,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1130,6 +1146,46 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.ToTable("ProfessionalRegistrations", (string)null);
                 });
 
+            modelBuilder.Entity("Medora.Domain.Models.Rate", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("RatePoint")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("DoctorId", "PatientId")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.ToTable("Rates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Rates_RatePoint", "\"RatePoint\" BETWEEN 1 AND 5");
+                        });
+                });
+
             modelBuilder.Entity("Medora.Domain.Models.Role", b =>
                 {
                     b.Property<long>("Id")
@@ -1177,6 +1233,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("DoctorId")
                         .HasColumnType("uuid");
 
+                    b.Property<short?>("Priority")
+                        .HasColumnType("smallint");
+
                     b.Property<string>("RqeCode")
                         .IsRequired()
                         .HasMaxLength(15)
@@ -1192,10 +1251,17 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("SpecialtyId");
 
+                    b.HasIndex("DoctorId", "Priority")
+                        .IsUnique()
+                        .HasFilter("\"Priority\" IS NOT NULL");
+
                     b.HasIndex("DoctorId", "SpecialtyId")
                         .IsUnique();
 
-                    b.ToTable("RqeDoctors", (string)null);
+                    b.ToTable("RqeDoctors", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RqeDoctors_Priority", "\"Priority\" BETWEEN 1 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Specialty", b =>
@@ -1641,6 +1707,25 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.Rate", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Medora.Domain.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.RqeDoctor", b =>

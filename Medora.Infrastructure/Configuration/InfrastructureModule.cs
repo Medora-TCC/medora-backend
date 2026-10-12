@@ -63,6 +63,7 @@ public static class InfrastructureModule
         services.AddScoped<IProfessionalRegistrationQueries, ProfessionalRegistrationQueries>();
         services.AddScoped<IPersonQueries, PersonQueries>();
         services.AddScoped<IPersonRepository, PersonRepository>();
+        services.AddScoped<IRqesDoctorsQueries, RqesDoctorsQuery>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)
