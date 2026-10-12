@@ -4,12 +4,10 @@ namespace Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 
 public record DailyScheduleSlotOutput(
     long ScheduleId,
-    string Time,
-    DateTime StartDateTime,
-    DateTime EndDateTime,
-    AppointmentStatus Status,
+    bool IsRecurring,
+    string StartTime,
+    string EndTime,
+    SlotStatus Status,
     AvailabilityType Type,
-    Guid? PatientId,
-    string? PatientName,
-    long? AppointmentId
+    long? BlockId
 );
