@@ -38,6 +38,11 @@ public class Doctor : IAuditable, ISoftDeletable
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; set; } = new List<ProfessionalRegistration>();
 
     public ICollection<RqeDoctor> RqeDoctors { get; set; } = new List<RqeDoctor>();
+
+    public DateTime? VerificationDate { get; private set; }
+    public VerificationStatus VerificationStatus { get; set; }
+
+    public DateTime? LastQueuedVerificationAt { get; set; }
     public DateTime? DeletedAt { get ; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

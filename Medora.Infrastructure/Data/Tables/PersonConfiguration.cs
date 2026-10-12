@@ -83,6 +83,10 @@ public class PersonConfiguration : IEntityTypeConfiguration<Person>
         builder.Property(p => p.RGIssueDate)
             .HasColumnType("date");
 
+        builder.Property(p => p.TimeZoneId)
+            .HasMaxLength(50)
+            .IsRequired();
+
         builder.HasOne(p => p.User)
             .WithOne(u => u.Person)
             .HasForeignKey<Person>(p => p.UserId)
