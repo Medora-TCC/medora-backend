@@ -7,7 +7,7 @@ using Medora.Domain.Interfaces;
 
 namespace Medora.Domain.Models;
 
-public class Payment : IAuditable
+public class Payment : IAuditable, ISoftDeletable
 {
     public long Id { get; private set; }
 
@@ -99,4 +99,5 @@ public class Payment : IAuditable
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
+    public DateTime? DeletedAt { get; set; }
 }
