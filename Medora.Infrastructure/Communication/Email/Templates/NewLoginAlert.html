@@ -1,0 +1,147 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Novo acesso à sua conta</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        table {
+            border-collapse: collapse;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        .header {
+            background-color: #4F46E5; /* Cor principal da marca */
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            color: #ffffff;
+            margin: 0;
+            font-size: 24px;
+        }
+        .body-content {
+            padding: 40px 30px;
+            color: #333333;
+            line-height: 1.6;
+        }
+        .body-content h2 {
+            font-size: 20px;
+            color: #111827;
+            margin-top: 0;
+        }
+        .info-card {
+            background-color: #EEF2FF;
+            border: 1px solid #C7D2FE;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 25px 0;
+        }
+        .info-card table {
+            width: 100%;
+        }
+        .info-card td {
+            padding: 6px 0;
+            font-size: 14px;
+            color: #374151;
+        }
+        .info-card td.label {
+            font-weight: 600;
+            color: #1F2937;
+            width: 35%;
+        }
+        .btn-container {
+            text-align: center;
+            margin: 30px 0 20px 0;
+        }
+        .btn-action {
+            display: inline-block;
+            background-color: #DC2626; /* Vermelho para alerta/ação de segurança */
+            color: #ffffff !important;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            border-radius: 6px;
+        }
+        .footer {
+            background-color: #f9fafb;
+            padding: 20px 30px;
+            text-align: center;
+            font-size: 13px;
+            color: #6B7280;
+            border-top: 1px solid #e5e7eb;
+        }
+        .footer a {
+            color: #4F46E5;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f4f7f6;">
+    <tr>
+        <td align="center">
+            <div class="container">
+                <div class="header">
+                    <h1>Medora</h1>
+                </div>
+
+                <div class="body-content">
+                    <h2>Olá, </h2>
+
+                    <p>Identificamos um novo login na sua conta {{ usermail }} do <strong>Medora</strong> através de um dispositivo ou local que ainda não havíamos registrado:</p>
+
+                    <div class="info-card">
+                        <table cellpadding="0" cellspacing="0">
+                            <tr>
+                                <td class="label">Dispositivo/Navegador:</td>
+                                <td>{{ device_info }}</td>
+                            </tr>
+                            <tr>
+                                <td class="label">Data e Horário:</td>
+                                <td>{{ login_time }}</td>
+                            </tr>
+                            <!-- 
+                             <tr>
+                                 <td class="label">Local aproximado:</td>
+                                 <td>{{ location }}</td>
+                             </tr>
+                            -->
+                            <tr>
+                                <td class="label">Endereço IP:</td>
+                                <td>{{ ip_address }}</td>
+                            </tr>
+
+                        </table>
+                    </div>
+
+                    <p><strong>Foi você?</strong> Se foi você quem realizou o acesso, não precisa se preocupar e nenhuma ação adicional é necessária.</p>
+
+                    <p><strong>Não reconhece essa atividade?</strong> Recomendamos que desconecte suas sessões ativas e redefina sua senha imediatamente para proteger sua conta.</p>
+
+                </div>
+
+                <div class="footer">
+                    <p>Precisa de ajuda? Entre em contato com o nosso suporte através do email <a href="mailto:contatomedora@gmail.com">contatomedora@gmail.com</a>.</p>
+                    <p>&copy; {{ date.now.year }} {{ app_name }}. Todos os direitos reservados.</p>
+                </div>
+            </div>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

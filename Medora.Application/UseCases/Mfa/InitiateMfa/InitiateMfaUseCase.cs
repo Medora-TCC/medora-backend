@@ -1,8 +1,6 @@
-using Medora.Application.Common.Extensions;
 using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.Interfaces.Services.Communication;
 using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.Mfa.InitiateMfa;
