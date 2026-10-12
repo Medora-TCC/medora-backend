@@ -2,6 +2,8 @@
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.Dashboard.Dtos.Resposes;
+using Medora.Domain.Enums;
+using Medora.Domain.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,7 +14,8 @@ public class GetDoctorDashboardUseCase(
     TimeProvider timeProvider,
     IDoctorQueries doctorQueries,
     IAppointmentQueries appointmentQueries,
-    IRateQueries rateQueries)
+    IRateQueries rateQueries,
+    IPaymentQueries paymentQueries)
 {
     private const int UpcomingAppointmentsLimit = 3;
     private const int PendingMedicalRecordsLimit = 3;
@@ -42,14 +45,23 @@ public class GetDoctorDashboardUseCase(
             from: nowUtc, to: endOfTodayUtc);
 
         var rateTask = rateQueries.GetRatesAverageAndTotalAsync(userId);
+        
+        var todayCountTask = appointmentQueries.CountDoctorAppointments(
+            doctor.DoctorId, startOfTodayUtc, endOfTodayUtc,
+            [AppointmentStatus.Scheduled, AppointmentStatus.Confirmed, AppointmentStatus.Completed]);
 
-        // TODO: todayCountTask           (startOfTodayUtc, endOfTodayUtc)
-        // TODO: pendingConfirmationTask  (nowUtc em diante)
-        // TODO: monthRevenueTask         (startOfMonthUtc, endOfMonthUtc)
-        // TODO: activeTeleTask
+        var pendingConfirmationTask = appointmentQueries.CountDoctorAppointments(
+            doctor.DoctorId, nowUtc, DateTimeOffset.MaxValue,
+            [AppointmentStatus.Scheduled]);
+        var monthRevenueTask = paymentQueries.GetMonthRevenue(
+    doctor.DoctorId, startOfMonthUtc, endOfMonthUtc);
+
+        var activeTeleTask = appointmentQueries.GetActiveTeleconsultation(
+    doctor.DoctorId, nowUtc, endOfTodayUtc);
+
         // TODO: pendingRecordsTask       (PendingMedicalRecordsLimit)
 
-        await Task.WhenAll(upcomingTask, rateTask /*, ...as outras */);
+        await Task.WhenAll(upcomingTask, rateTask, monthRevenueTask, pendingConfirmationTask, todayCountTask, activeTeleTask);
 
         var upcoming = upcomingTask.Result
             .Select(a => new UpcomingAppointmentItem
@@ -64,12 +76,12 @@ public class GetDoctorDashboardUseCase(
 
         return new DoctorDashboardResponse(
             DoctorName: doctor.DoctorName,
-            TodayCount: 0,                 // TODO
-            PendingConfirmationCount: 0,   // TODO
-            MonthRevenue: 0,               // TODO
+            TodayCount: todayCountTask.Result,        
+            PendingConfirmationCount: pendingConfirmationTask.Result,
+            MonthRevenue: monthRevenueTask.Result, 
             Rate: rateTask.Result,
             UpcomingAppointments: upcoming,
-            ActiveTeleconsultation: null,  // TODO
+            ActiveTeleconsultation: activeTeleTask.Result,  
             PendingMedicalRecords: new PendingMedicalRecordsBlock(0, [])); // TODO
     }
 }
