@@ -19,4 +19,6 @@ public interface IAppointmentQueries
         DateTimeOffset? to,
         CancellationToken ct = default
     );
+
+    Task<bool> HasCompletedAppointment(Guid doctorId, Guid patientId);
 }

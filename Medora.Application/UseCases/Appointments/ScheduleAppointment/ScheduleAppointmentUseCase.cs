@@ -21,7 +21,8 @@ public class ScheduleAppointmentUseCase(
     IAppointmentRepository appointmentRepository,
     IMessageBus messageBus,
     IUnitOfWork unitOfWork,
-    DoctorAvailabilityCache availabilityCache)
+    DoctorAvailabilityCache availabilityCache,
+    TeleconsultationPriceHelper priceHelper)
 {
     public async Task<ScheduleAppointmentOutput> ScheduleAppointment(ScheduleAppointmentInput input)
     {
@@ -47,6 +48,10 @@ public class ScheduleAppointmentUseCase(
             new DateTimeOffset(slot.EndDateTime, TimeSpan.Zero),
             input.Type,
             slot.TimeZoneId);
+
+        // O preço é congelado aqui: mudanças futuras no valor do médico não afetam esta consulta.
+        if (input.Type == AvailabilityType.Online)
+            appointment.SetPrice(await priceHelper.Resolve(input.DoctorId));
 
         await appointmentRepository.AddAsync(appointment);
 

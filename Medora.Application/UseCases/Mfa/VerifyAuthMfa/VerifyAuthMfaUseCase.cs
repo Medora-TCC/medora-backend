@@ -1,5 +1,6 @@
 ﻿using Medora.Application.Common.Extensions;
 using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Services.Security;
@@ -14,7 +15,8 @@ public class VerifyAuthMfaUseCase(
     IEncryptionService encryptionService,
     IUserQueries userQueries,
     IJwtService jwtService,
-    IRefreshTokenService refreshTokenService)
+    IRefreshTokenService refreshTokenService,
+    IEmailDispatcherService emailDispatcherService)
 
 {
     public async Task<VerifyAuthMfaOutput> Verify(VerifyAuthMfaInput input)
@@ -41,10 +43,10 @@ public class VerifyAuthMfaUseCase(
 
             if (code != input.Code) throw new MfaValidationFailureException();
 
-            await redisService.KeyDeleteAsync($"{MfaAction.Login}:{input.UserId}");
+            await redisService.KeyDeleteAsync($"{MfaAction.Login.ToValue()}:{input.UserId}");
         }
 
-          var deviceId = string.Empty;
+        var deviceId = string.Empty;
 
         if (input.RememberDevice) deviceId = await trustedDeviceService.TrustDeviceAsync(input.UserId, input.UserAgent, input.IpAddress);
 
@@ -52,6 +54,11 @@ public class VerifyAuthMfaUseCase(
         
         var accessToken = jwtService.GenerateAccessToken(input.UserId, role!.RoleName);
         var refreshToken = await refreshTokenService.CreateAsync(input.UserId);
+        
+        var email = await userQueries.GetUserEmail(input.UserId);
+        
+        if(email is not null)
+            await emailDispatcherService.SendNewLoginEmailAlert(email, input.UserAgent, input.IpAddress);
 
         return new VerifyAuthMfaOutput(accessToken, refreshToken, deviceId != string.Empty ? deviceId : null);
     }

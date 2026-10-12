@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
@@ -31,7 +32,7 @@ public sealed class CancelPaymentAuthorizationUseCase(
         var result = await gateway.CancelAuthorizationAsync(payment.GatewayPaymentId);
 
         if (!result.Success)
-            throw new InvalidOperationException(result.ErrorMessage ?? "Payment authorization cancellation failed.");
+            throw new PaymentFailedException(result.ErrorMessage ?? "Payment authorization cancellation failed.");
 
         payment.Cancel();
         stateService.Reject(appointment);

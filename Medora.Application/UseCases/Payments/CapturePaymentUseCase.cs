@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
@@ -31,7 +32,7 @@ public sealed class CapturePaymentUseCase(
         var result = await gateway.CaptureAsync(payment.GatewayPaymentId);
 
         if (!result.Success)
-            throw new InvalidOperationException(result.ErrorMessage ?? "Payment capture failed.");
+            throw new PaymentFailedException(result.ErrorMessage ?? "Payment capture failed.");
 
         payment.Capture();
         stateService.Confirm(appointment);

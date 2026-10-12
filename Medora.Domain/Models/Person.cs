@@ -114,6 +114,15 @@ public class Person : ISoftDeletable, IAuditable
 
     public string? Phone2 { get; set; }
 
+    public string? TimeZoneId { get; private set; }
+
+    public void SetTimeZone(string timeZoneId)
+    {
+        if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _))
+            throw new ArgumentException("Fuso horário desconhecido.", nameof(timeZoneId));
+        TimeZoneId = timeZoneId;
+    }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }

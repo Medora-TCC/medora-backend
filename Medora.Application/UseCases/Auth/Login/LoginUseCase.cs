@@ -33,6 +33,6 @@ public class LoginUseCase(
         var accessToken = jwtService.GenerateAccessToken(credentials.Id, role.RoleName);
         var refreshToken = await refreshTokenService.CreateAsync(credentials.Id);
 
-        return new LoginOutput(accessToken, refreshToken);
+        return new LoginOutput(accessToken, refreshToken); 
     }
 }
