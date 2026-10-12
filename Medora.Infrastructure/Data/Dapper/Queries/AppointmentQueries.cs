@@ -3,6 +3,7 @@ using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
+using Medora.Application.UseCases.Doctors.Dashboard.Dtos.Resposes;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
@@ -153,6 +154,64 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
             DoctorId = doctorId,
             PatientId = patientId,
             Status = AppointmentStatus.Completed
+        });
+    }
+
+    public async Task<long> CountDoctorAppointments(
+    Guid doctorId,
+    DateTimeOffset from,
+    DateTimeOffset to,
+    IReadOnlyList<AppointmentStatus> statuses)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = $@"
+        SELECT COUNT(*)
+        FROM ""Appointments""
+        WHERE ""{nameof(Appointment.DoctorId)}"" = @DoctorId
+          AND ""{nameof(Appointment.StartDateTime)}"" >= @From
+          AND ""{nameof(Appointment.StartDateTime)}"" <  @To
+          AND ""{nameof(Appointment.Status)}"" = ANY(@Statuses)
+          AND ""{nameof(Appointment.DeletedAt)}"" IS NULL";
+
+        return await connection.ExecuteScalarAsync<long>(sql, new
+        {
+            DoctorId = doctorId,
+            From = from,
+            To = to,
+            Statuses = statuses.Select(s => s.ToString()).ToArray()
+        });
+    }
+
+    public async Task<ActiveTeleconsultationItem?> GetActiveTeleconsultation(
+    Guid doctorId, DateTimeOffset now, DateTimeOffset until)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT t.""{nameof(TeleAppointment.AppointmentId)}"" AS ""{nameof(ActiveTeleconsultationItem.AppointmentId)}"",
+               t.""{nameof(TeleAppointment.MeetingCode)}""   AS ""{nameof(ActiveTeleconsultationItem.MeetingCode)}"",
+               p.""{nameof(Person.FullName)}""               AS ""{nameof(ActiveTeleconsultationItem.PatientName)}"",
+               a.""{nameof(Appointment.StartDateTime)}""     AS ""{nameof(ActiveTeleconsultationItem.StartDateTime)}""
+        FROM ""TeleAppointments"" t
+        INNER JOIN ""Appointments"" a ON a.""{nameof(Appointment.Id)}"" = t.""{nameof(TeleAppointment.AppointmentId)}""
+        INNER JOIN ""Patients"" pa    ON pa.""{nameof(Patient.Id)}"" = a.""{nameof(Appointment.PatientId)}""
+        INNER JOIN ""People"" p       ON p.""{nameof(Person.Id)}"" = pa.""{nameof(Patient.PersonId)}""
+        WHERE a.""{nameof(Appointment.DoctorId)}"" = @DoctorId
+          AND a.""{nameof(Appointment.Status)}"" = @Status
+          AND a.""{nameof(Appointment.StartDateTime)}"" < @Until
+          AND a.""{nameof(Appointment.EndDateTime)}"" > @Now
+          AND a.""{nameof(Appointment.DeletedAt)}"" IS NULL
+          AND t.""{nameof(TeleAppointment.DeletedAt)}"" IS NULL
+        ORDER BY a.""{nameof(Appointment.StartDateTime)}""
+        LIMIT 1";
+
+        return await connection.QueryFirstOrDefaultAsync<ActiveTeleconsultationItem>(sql, new
+        {
+            DoctorId = doctorId,
+            Now = now,
+            Until = until,
+            Status = AppointmentStatus.Confirmed.ToString()
         });
     }
 }
