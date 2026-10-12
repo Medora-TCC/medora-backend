@@ -20,6 +20,7 @@ public class PersonFaker : Faker<Person>
         RuleFor(p => p.Sex, f => f.PickRandom<Sex>());
         RuleFor(p => p.Race, f => f.PickRandom<Race>());
         RuleFor(p => p.Phone, f => f.Phone.PhoneNumber("##9########"));
+        RuleFor(p => p.TimeZoneId , f => "America/Sao_Paulo");
         RuleFor(p => p.CreatedAt, f => DateTime.UtcNow);
         RuleFor(p => p.UpdatedAt, f => DateTime.UtcNow);
 
