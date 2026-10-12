@@ -1,4 +1,4 @@
-﻿using Medora.Api.Tests.Fakers;
+using Medora.Api.Tests.Fakers;
 using Medora.Api.Tests.Fakers.Doctor;
 using Medora.Api.Tests.Infrastructure.Data;
 using Medora.Domain.Enums;
@@ -48,6 +48,11 @@ public static class SeedData
         for (var i = 0; i < 5; i++)
             doctors.Add(new DoctorFaker(doctorRole).Generate());
 
+        // Preço da teleconsulta definido pelo médico; o último fica sem preço de propósito (cai no valor padrão da configuração)
+        var teleconsultationPrices = new[] { 120m, 150m, 200m, 250m };
+        for (var i = 0; i < doctors.Count - 1; i++)
+            doctors[i].SetTeleconsultationPrice(teleconsultationPrices[i % teleconsultationPrices.Length]);
+
         await db.Doctors.AddRangeAsync(doctors); // cascata: Doctor -> Person -> User -> ProfessionalRegistration
         await db.SaveChangesAsync();
 
@@ -78,6 +83,10 @@ public static class SeedData
 
             var status = faker.Random.WeightedRandom(statuses, weights);
             var appointment = new AppointmentFaker(doctor, patient, type, status).Generate();
+          
+            if (type == AvailabilityType.Online)
+                appointment.SetPrice(doctor.TeleconsultationPrice ?? DefaultTeleconsultationPrice);
+          
             appointments.Add(appointment);
 
             if (type == AvailabilityType.Online)
@@ -89,6 +98,9 @@ public static class SeedData
 
         await db.TeleAppointments.AddRangeAsync(teleAppointments);
         await db.SaveChangesAsync();
+
+        // 3.1) Pagamentos de algumas teleconsultas, em todos os estados do fluxo
+        await SeedPaymentsAsync(db, appointments.Where(a => a.Type == AvailabilityType.Online).ToList(), random);
         
         // 4) Agenda dos médicos — reaproveita os médicos já criados, sem gerar ninguém novo
         var doctorSchedules = new List<DoctorSchedule>();
@@ -134,6 +146,67 @@ public static class SeedData
 
     }
     
+
+    /// <summary>
+    /// Preço usado no seed para médicos sem preço próprio (mesmo valor do Payment:DefaultTeleconsultationPrice de desenvolvimento).
+    /// </summary>
+    private const decimal DefaultTeleconsultationPrice = 150m;
+
+    /// <summary>
+    /// Distribui as teleconsultas por cenários de pagamento. Os ids de gateway são fictícios ("seed_..."):
+    /// capturar, cancelar ou estornar essas consultas contra o Mercado Pago real vai falhar, porque o pedido não existe lá.
+    /// </summary>
+    private static async Task SeedPaymentsAsync(AppDbContext db, List<Appointment> onlineAppointments, Random random)
+    {
+        var brands = new[] { "visa", "master", "elo" };
+        var payments = new List<Payment>();
+
+        for (var i = 0; i < onlineAppointments.Count; i++)
+        {
+            var appointment = onlineAppointments[i];
+
+            // 0 e 5 ficam sem pagamento (Scheduled): o paciente ainda não pagou
+            var scenario = i % 6;
+            if (scenario is 0 or 5)
+                continue;
+
+            var payment = Payment.CreateAuthorized(
+                appointment.Id,
+                appointment.Price,
+                $"seed_{Guid.NewGuid():N}",
+                brands[random.Next(brands.Length)],
+                random.Next(1000, 9999).ToString(),
+                random.Next(1, 4));
+
+            switch (scenario)
+            {
+                case 1: // reservado, esperando o médico confirmar
+                    appointment.ChangeStatus(AppointmentStatus.AwaitingConfirmation);
+                    break;
+
+                case 2: // médico confirmou: valor capturado
+                    payment.Capture();
+                    appointment.ChangeStatus(AppointmentStatus.Confirmed);
+                    break;
+
+                case 3: // médico recusou: reserva cancelada, sem cobrança
+                    payment.Cancel();
+                    appointment.Cancel();
+                    break;
+
+                case 4: // paciente cancelou depois da captura: estornado
+                    payment.Capture();
+                    payment.Refund(RefundReason.PatientCancellation);
+                    appointment.Cancel();
+                    break;
+            }
+
+            payments.Add(payment);
+        }
+
+        await db.Payments.AddRangeAsync(payments);
+        await db.SaveChangesAsync();
+    }
 
     private static async Task SeedSpecialtiesAsync(AppDbContext db)
     {

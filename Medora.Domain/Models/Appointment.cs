@@ -8,6 +8,10 @@ public class Appointment : IAuditable, ISoftDeletable
     // esses status permitem mudanças
     private static readonly AppointmentStatus[] Open = [AppointmentStatus.Scheduled, AppointmentStatus.Confirmed];
 
+    // uma consulta paga ainda não confirmada também pode ser cancelada
+    private static readonly AppointmentStatus[] Cancelable =
+        [AppointmentStatus.Scheduled, AppointmentStatus.Confirmed, AppointmentStatus.AwaitingPayment, AppointmentStatus.AwaitingConfirmation];
+
     private Appointment()
     {
     }
@@ -87,7 +91,7 @@ public class Appointment : IAuditable, ISoftDeletable
 
     public void MarkAbsent() => Transition(AppointmentStatus.Absent, Open, "marcada como ausência");
 
-    public void Cancel() => Transition(AppointmentStatus.Canceled, Open, "cancelada");
+    public void Cancel() => Transition(AppointmentStatus.Canceled, Cancelable, "cancelada");
 
     private void Transition(AppointmentStatus target, IReadOnlyList<AppointmentStatus> allowedFrom, string action)
     {
