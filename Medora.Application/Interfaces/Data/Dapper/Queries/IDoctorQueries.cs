@@ -1,3 +1,4 @@
+using Medora.Application.UseCases.Doctors.Dashboard.Dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.SearchNearby;
@@ -7,6 +8,8 @@ namespace Medora.Application.Interfaces.Data.Dapper.Queries;
 public interface IDoctorQueries
 {
     public Task<Guid?> GetDoctorIdByUserId(Guid userId);
+
+    Task<ContextDoctor?> GetContextDoctorByUserId(Guid userId);
     public Task<IReadOnlyList<DoctorProximityQuery>> GetDoctorsNearby(
         double latitude,
         double longitude,
