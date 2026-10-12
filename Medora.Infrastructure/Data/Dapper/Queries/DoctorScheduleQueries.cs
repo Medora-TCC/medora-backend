@@ -96,9 +96,6 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                s.slot_local::time AS "StartTime",
                                s.slot_local_end::time AS "EndTime",
                                CASE
-                                   -- ana: revisar — por quê Booked vem antes de Blocked?
-                                   -- Criar bloqueio cancela as consultas da faixa, então os dois juntos não deveriam existir.
-                                   -- Se existirem, a consulta ativa não pode sumir da tela.
                                    WHEN a."Id" IS NOT NULL THEN 'Booked'
                                    WHEN b."Id" IS NOT NULL THEN 'Blocked'
                                    ELSE 'Available'

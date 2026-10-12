@@ -28,9 +28,9 @@ public class UpdateRecurringScheduleInputValidator : AbstractValidator<UpdateRec
             .WithMessage("A data final da recorrência não pode ser anterior à data da mudança.");
 
         RuleFor(x => x.EffectiveFrom)
-            .Must((input, effectiveFrom) => !ScheduleTime.IsInThePast(effectiveFrom, input.TimeZoneId))
+            .Must((input, effectiveFrom) => effectiveFrom > ScheduleTime.TodayIn(input.TimeZoneId))
             .When(x => ScheduleTime.IsKnownTimeZone(x.TimeZoneId))
-            .WithMessage("A mudança não pode valer a partir de uma data passada.");
+            .WithMessage("A mudança só pode valer a partir de amanhã.");
     }
 
 }
