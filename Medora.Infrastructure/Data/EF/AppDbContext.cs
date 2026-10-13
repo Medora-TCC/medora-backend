@@ -1,9 +1,11 @@
-﻿using Medora.Application.Interfaces.Data;
+﻿using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Interfaces;
 using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace Medora.Infrastructure.Data.EF;
 
@@ -25,6 +27,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<DocumentMetadata> DocumentMetadata { get; set; }
 
+    public DbSet<DocumentSignature> DocumentSignatures { get; set; }
+
     public DbSet<Foreigner> Foreigners { get; set; }
 
     public DbSet<HealthInsurance> HealthInsurances { get; set; }
@@ -44,6 +48,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Prescription> Prescriptions { get; set; }
 
     public DbSet<ProfessionalRegistration> ProfessionalRegistrations { get; set; }
+
+    public DbSet<Rate> Rates { get; set; }
 
     public DbSet<Role> Roles { get; set; }
 

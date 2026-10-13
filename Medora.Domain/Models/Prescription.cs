@@ -1,14 +1,15 @@
-﻿using Medora.Domain.Enums;
+using System.Text.RegularExpressions;
 using Medora.Domain.Interfaces;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Domain.Models;
 
 public class Prescription : IAuditable, ISoftDeletable
 {
+    private static readonly Regex Alphanumeric = new("^[A-Za-z0-9]+$", RegexOptions.Compiled);
+
     public long Id { get; private set; }
+
+    public Guid PublicId { get; private set; } = Guid.NewGuid();
 
     public long MedicalRecordId { get; set; }
 
@@ -24,51 +25,44 @@ public class Prescription : IAuditable, ISoftDeletable
 
     public string ContentText { get; private set; } = string.Empty;
 
-    public string PdfFilePath { get; private set; } = string.Empty;
-
-    public string DocumentHash { get; private set; } = string.Empty;
-
-    public SignatureType SignatureType { get; private set; } = SignatureType.None;
-
-    public DateTimeOffset SignedAt { get; private set; }
+    /// <summary>
+    /// O <c>_secretCode</c> da especificação SBIS/ITI (item 9.1): informado pelo paciente
+    /// para liberar o acesso à receita. Nunca é impresso no PDF.
+    /// </summary>
+    public string SecretCode { get; private set; } = string.Empty;
 
     public bool IsDispensed { get; private set; }
 
     public DateTimeOffset ExpirationDate { get; private set; }
 
-    public void SetPrescriptionDetails(
-        string contentText,
-        string pdfFilePath,
-        string documentHash,
-        SignatureType signatureType,
-        DateTimeOffset expirationDate)
-    {
-
-        if (string.IsNullOrWhiteSpace(contentText))
-            throw new ArgumentException("The content of the prescription cannot be empty.");
-
-        if (string.IsNullOrWhiteSpace(pdfFilePath))
-            throw new ArgumentException("The PDF file path cannot be empty.");
-
-        if (string.IsNullOrWhiteSpace(documentHash))
-            throw new ArgumentException("The document hash cannot be empty.");
-
-        if (signatureType == SignatureType.None)
-            throw new ArgumentException("The signature type cannot be none.");
-
-        ContentText = contentText.Trim();
-        PdfFilePath = pdfFilePath.Trim();
-        DocumentHash = documentHash.Trim();
-        SignatureType = signatureType;
-        SignedAt = DateTimeOffset.UtcNow.ToUniversalTime();
-        ExpirationDate = expirationDate.ToUniversalTime();
-    }
-
-    public void MarkAsDispensed()
-    {
-        IsDispensed = true;
-    }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
+
+    public void Freeze(string contentText, DateTimeOffset expirationDate, string secretCode)
+    {
+        if (string.IsNullOrWhiteSpace(contentText))
+            throw new ArgumentException("O conteúdo da receita não pode ser vazio.", nameof(contentText));
+
+        if (string.IsNullOrWhiteSpace(secretCode))
+            throw new ArgumentException("O código secreto não pode ser vazio.", nameof(secretCode));
+
+        if (secretCode.Length > 64)
+            throw new ArgumentException(
+                "O código secreto pode ter no máximo 64 caracteres.", nameof(secretCode));
+
+        if (!Alphanumeric.IsMatch(secretCode))
+            throw new ArgumentException(
+                "O código secreto deve ser alfanumérico.", nameof(secretCode));
+
+        if (expirationDate <= DateTimeOffset.UtcNow)
+            throw new ArgumentException(
+                "A data de validade deve estar no futuro.", nameof(expirationDate));
+
+        ContentText = contentText.Trim();
+        SecretCode = secretCode;
+        ExpirationDate = expirationDate.ToUniversalTime();
+    }
+
+    public void MarkAsDispensed() => IsDispensed = true;
 }

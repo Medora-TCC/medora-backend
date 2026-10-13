@@ -70,6 +70,20 @@ public class Address : IAuditable, ISoftDeletable
         Complement = completement.Trim();
     }
 
+    public void SetLocation(double latitude, double longitude)
+    {
+        if (!double.IsFinite(latitude) || latitude is < -90 or > 90)
+            throw new ArgumentOutOfRangeException(nameof(latitude));
+
+        if (!double.IsFinite(longitude) || longitude is < -180 or > 180)
+            throw new ArgumentOutOfRangeException(nameof(longitude));
+
+        Location = new Point(longitude, latitude)
+        {
+            SRID = 4326
+        };
+    }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }

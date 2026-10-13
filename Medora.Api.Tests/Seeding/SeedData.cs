@@ -1,10 +1,11 @@
-﻿using Medora.Api.Tests.Fakers;
+using Medora.Api.Tests.Fakers;
 using Medora.Api.Tests.Fakers.Doctor;
 using Medora.Api.Tests.Infrastructure.Data;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.EntityFrameworkCore;
+using Bogus;
 
 namespace Medora.Api.Tests.Seeding;
 
@@ -20,7 +21,9 @@ public static class SeedData
         
         await SeedSpecialtiesAsync(db);
         await SeedRolesAsync(db);
-        
+
+        if (await db.Appointments.AnyAsync())
+            return;
         await db.SaveChangesAsync();
     }
     
@@ -45,6 +48,11 @@ public static class SeedData
         for (var i = 0; i < 5; i++)
             doctors.Add(new DoctorFaker(doctorRole).Generate());
 
+        // Preço da teleconsulta definido pelo médico; o último fica sem preço de propósito (cai no valor padrão da configuração)
+        var teleconsultationPrices = new[] { 120m, 150m, 200m, 250m };
+        for (var i = 0; i < doctors.Count - 1; i++)
+            doctors[i].SetTeleconsultationPrice(teleconsultationPrices[i % teleconsultationPrices.Length]);
+
         await db.Doctors.AddRangeAsync(doctors); // cascata: Doctor -> Person -> User -> ProfessionalRegistration
         await db.SaveChangesAsync();
 
@@ -60,14 +68,25 @@ public static class SeedData
         var random = new Random();
         var appointments = new List<Appointment>();
         var teleAppointments = new List<TeleAppointment>();
-
+        var statuses = new[]
+        {
+            AppointmentStatus.Scheduled, AppointmentStatus.Confirmed,
+            AppointmentStatus.Completed, AppointmentStatus.Absent, AppointmentStatus.Canceled
+        };
+        var weights = new[] { 0.35f, 0.10f, 0.40f, 0.10f, 0.05f };
+        var faker = new Faker();
         for (var i = 0; i < 50; i++)
         {
             var doctor = doctors[random.Next(doctors.Count)];
             var patient = patients[random.Next(patients.Count)];
             var type = random.Next(2) == 0 ? AvailabilityType.InPerson : AvailabilityType.Online;
 
-            var appointment = new AppointmentFaker(doctor, patient, type).Generate();
+            var status = faker.Random.WeightedRandom(statuses, weights);
+            var appointment = new AppointmentFaker(doctor, patient, type, status).Generate();
+          
+            if (type == AvailabilityType.Online)
+                appointment.SetPrice(doctor.TeleconsultationPrice ?? DefaultTeleconsultationPrice);
+          
             appointments.Add(appointment);
 
             if (type == AvailabilityType.Online)
@@ -79,6 +98,9 @@ public static class SeedData
 
         await db.TeleAppointments.AddRangeAsync(teleAppointments);
         await db.SaveChangesAsync();
+
+        // 3.1) Pagamentos de algumas teleconsultas, em todos os estados do fluxo
+        await SeedPaymentsAsync(db, appointments.Where(a => a.Type == AvailabilityType.Online).ToList(), random);
         
         // 4) Agenda dos médicos — reaproveita os médicos já criados, sem gerar ninguém novo
         var doctorSchedules = new List<DoctorSchedule>();
@@ -94,9 +116,97 @@ public static class SeedData
 
         await db.DoctorSchedules.AddRangeAsync(doctorSchedules);
         await db.SaveChangesAsync();
-        
+
+        // 5) Especialidades e endereço (com localização) dos médicos, para a listagem e a busca por proximidade
+        var specialties = await db.Specialties.ToListAsync();
+        var rqeDoctors = new List<RqeDoctor>();
+        var addresses = new List<Address>();
+
+        foreach (var doctor in doctors)
+        {
+            var chosenSpecialties = specialties.OrderBy(_ => random.Next()).Take(random.Next(1, 3));
+
+            foreach (var specialty in chosenSpecialties)
+                rqeDoctors.Add(new RqeDoctorFaker(doctor, specialty).Generate());
+
+            addresses.Add(new AddressFaker(doctor).Generate());
+        }
+
+        var rates = appointments
+    .Where(a => a.Status == AppointmentStatus.Completed) 
+    .DistinctBy(a => (a.DoctorId, a.PatientId))
+    .Where(_ => random.NextDouble() < 0.7)                
+    .Select(a => new RateFaker(a.Doctor, a.Patient).Generate())
+    .ToList();
+        await db.Rates.AddRangeAsync(rates);
+
+        await db.RqeDoctors.AddRangeAsync(rqeDoctors);
+        await db.Addresses.AddRangeAsync(addresses);
+        await db.SaveChangesAsync();
+
     }
     
+
+    /// <summary>
+    /// Preço usado no seed para médicos sem preço próprio (mesmo valor do Payment:DefaultTeleconsultationPrice de desenvolvimento).
+    /// </summary>
+    private const decimal DefaultTeleconsultationPrice = 150m;
+
+    /// <summary>
+    /// Distribui as teleconsultas por cenários de pagamento. Os ids de gateway são fictícios ("seed_..."):
+    /// capturar, cancelar ou estornar essas consultas contra o Mercado Pago real vai falhar, porque o pedido não existe lá.
+    /// </summary>
+    private static async Task SeedPaymentsAsync(AppDbContext db, List<Appointment> onlineAppointments, Random random)
+    {
+        var brands = new[] { "visa", "master", "elo" };
+        var payments = new List<Payment>();
+
+        for (var i = 0; i < onlineAppointments.Count; i++)
+        {
+            var appointment = onlineAppointments[i];
+
+            // 0 e 5 ficam sem pagamento (Scheduled): o paciente ainda não pagou
+            var scenario = i % 6;
+            if (scenario is 0 or 5)
+                continue;
+
+            var payment = Payment.CreateAuthorized(
+                appointment.Id,
+                appointment.Price,
+                $"seed_{Guid.NewGuid():N}",
+                brands[random.Next(brands.Length)],
+                random.Next(1000, 9999).ToString(),
+                random.Next(1, 4));
+
+            switch (scenario)
+            {
+                case 1: // reservado, esperando o médico confirmar
+                    appointment.ChangeStatus(AppointmentStatus.AwaitingConfirmation);
+                    break;
+
+                case 2: // médico confirmou: valor capturado
+                    payment.Capture();
+                    appointment.ChangeStatus(AppointmentStatus.Confirmed);
+                    break;
+
+                case 3: // médico recusou: reserva cancelada, sem cobrança
+                    payment.Cancel();
+                    appointment.Cancel();
+                    break;
+
+                case 4: // paciente cancelou depois da captura: estornado
+                    payment.Capture();
+                    payment.Refund(RefundReason.PatientCancellation);
+                    appointment.Cancel();
+                    break;
+            }
+
+            payments.Add(payment);
+        }
+
+        await db.Payments.AddRangeAsync(payments);
+        await db.SaveChangesAsync();
+    }
 
     private static async Task SeedSpecialtiesAsync(AppDbContext db)
     {

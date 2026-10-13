@@ -39,7 +39,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Politica", policy =>
     {
-        policy.WithOrigins("https://localhost:7069", "http://localhost:5173", "http://localhost:5174")
+        policy.WithOrigins("https://localhost:7069", "http://localhost:5173", "http://localhost:5174", "http://localhost:8081")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
             .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "X-SignalR-User-Agent")
             .AllowCredentials()
@@ -113,6 +113,22 @@ builder.Services.AddRateLimiter(options =>
             });
     });
     
+    options.AddPolicy("Mfa", httpContext =>
+    {
+        var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        return RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: ip,
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = 8,
+                Window = TimeSpan.FromMinutes(5),
+                SegmentsPerWindow = 3,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+    });
+    
     options.AddPolicy("ForgotPassword", httpContext =>
     {
         var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -128,6 +144,21 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             });
     });
+
+    var prescriptionLookupLimit =
+        builder.Configuration.GetValue<int?>(RateLimitPolicies.PrescriptionLookupLimitKey)
+        ?? RateLimitPolicies.DefaultPrescriptionLookupLimit;
+
+    options.AddPolicy(RateLimitPolicies.PrescriptionLookup, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: RateLimitPolicies.PrescriptionLookupPartitionKey(httpContext),
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = prescriptionLookupLimit,
+                Window = TimeSpan.FromMinutes(1),
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            }));
 
     options.OnRejected = async (context, token) =>
     {
@@ -148,6 +179,11 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+PublicBaseUrlPolicy.Enforce(
+    app.Configuration,
+    app.Environment,
+    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Medora.Api.Arranque"));
 
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();

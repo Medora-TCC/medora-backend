@@ -14,8 +14,16 @@ public interface IPaymentGateway
     /// <param name="amount">The amount to authorize.</param>
     /// <param name="token">The payment token.</param>
     /// <param name="installments">The number of installments.</param>
+    /// <param name="paymentMethodId">The card brand identifier (for example, visa or master).</param>
+    /// <param name="payerEmail">The payer e-mail address.</param>
     /// <returns>The authorization result.</returns>
-    Task<PaymentResult> AuthorizeAsync(long appointmentId, decimal amount, string token, int installments);
+    Task<PaymentResult> AuthorizeAsync(
+        long appointmentId,
+        decimal amount,
+        string token,
+        int installments,
+        string paymentMethodId,
+        string payerEmail);
 
     /// <summary>
     /// Captures an authorized payment.

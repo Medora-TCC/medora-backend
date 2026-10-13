@@ -2,7 +2,7 @@
 -- de DateOnly do Dapper e a conversão do Id string do Doctor.
 
 -- Dados mínimos só para validar a query. 2026-08-18 é uma terça-feira.
-INSERT INTO "Roles" ("Id","Name","CreatedAt","UpdatedAt") VALUES (1,'Doctor',now(),now())
+INSERT INTO "Roles" ("Id","Name","CreatedAt","UpdatedAt") VALUES (1,'DOCTOR',now(),now())
   ON CONFLICT DO NOTHING;
 
 INSERT INTO "Users" ("Id","Email","HashedPassword","RoleId","CreatedAt","UpdatedAt")
@@ -36,7 +36,7 @@ VALUES ('11111111-1111-1111-1111-111111111111','Blocked','2026-08-18',
 
 -- Paciente de dev: precisa existir para os testes de agendamento (FK Appointments -> Patients)
 -- e para o CurrentPatientHelper resolver PatientId a partir do UserId do token.
-INSERT INTO "Roles" ("Id","Name","CreatedAt","UpdatedAt") VALUES (2,'Patient',now(),now())
+INSERT INTO "Roles" ("Id","Name","CreatedAt","UpdatedAt") VALUES (2,'PATIENT',now(),now())
   ON CONFLICT DO NOTHING;
 
 INSERT INTO "Users" ("Id","Email","HashedPassword","RoleId","CreatedAt","UpdatedAt")

@@ -13,4 +13,6 @@ public interface IAppointmentRepository
     Task<Payment?> GetPaymentByAppointmentIdAsync(long appointmentId);
 
     Task AddPaymentAsync(Payment payment);
+
+    Task<decimal?> GetDoctorTeleconsultationPriceAsync(Guid doctorId);
 }

@@ -64,6 +64,8 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
                 ["RabbitMQ:Port"] = "5672",
                 ["RabbitMQ:UserName"] = "guest",
                 ["RabbitMQ:Password"] = "guest",
+
+                ["Signatures:PublicBaseUrl"] = "https://localhost:5001",
             }!);
         });
 

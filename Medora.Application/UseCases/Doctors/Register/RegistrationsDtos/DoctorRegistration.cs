@@ -30,4 +30,6 @@ public record DoctorRegistration
     public required string CrmState { get; init; }
 
     public GetForeigner? Foreigner { get; init; }
+
+    public DoctorAddressRegistration? Address { get; init; }
 }

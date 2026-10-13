@@ -153,6 +153,7 @@ public class PatientRegisterUseCase(
 
         return new PatientReturn
         {
+            UserId = user.Id,
             FullName = dto.FullName,
             Email = dto.Email,
             CnsNumber = dto.CnsNumber,

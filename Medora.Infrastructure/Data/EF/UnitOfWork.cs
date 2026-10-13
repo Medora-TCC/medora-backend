@@ -23,14 +23,17 @@ public class UnitOfWork(AppDbContext context) : IUnitOfWork
         _currentTransaction = await context.Database.BeginTransactionAsync(cancellationToken);
     }
 
-    public async Task<bool> CommitAsync()
+    public async Task CommitAsync(CancellationToken cancellationToken = default)
     {
-        bool success;
-
         try
         {
-            success = await context.SaveChangesAsync() > 0;
+            await context.SaveChangesAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw new ConcurrentUpdateException("A linha foi alterada por outra transação desde a leitura.", exception);
+        }
+
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                                                   {
                                                       SqlState: PostgresErrorCodes.UniqueViolation,
@@ -39,12 +42,17 @@ public class UnitOfWork(AppDbContext context) : IUnitOfWork
         {
             throw new ConflictException("Esse horário acabou de ser preenchido. Escolha outro.");
         }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+                                                  { SqlState: PostgresErrorCodes.UniqueViolation } postgres)
+        {
+            throw new UniqueConstraintViolationException(postgres.ConstraintName ?? string.Empty, exception);
+        }
 
         if (_currentTransaction != null)
         {
             try
             {
-                await _currentTransaction.CommitAsync();
+                await _currentTransaction.CommitAsync(cancellationToken);
             }
             finally
             {
@@ -52,8 +60,6 @@ public class UnitOfWork(AppDbContext context) : IUnitOfWork
                 _currentTransaction = null;
             }
         }
-
-        return success;
     }
 
     public async Task RollbackAsync(CancellationToken cancellationToken = default)

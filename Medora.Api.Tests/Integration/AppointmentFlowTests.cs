@@ -9,6 +9,8 @@ using Medora.Application.Messages;
 using Medora.Application.UseCases.Appointments.ChangeAppointmentStatus;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.Appointments.ScheduleAppointment;
+using Medora.Application.UseCases.Payments;
+using Medora.Infrastructure.ExternalApis.Payments;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.Data.Dapper;
@@ -16,6 +18,7 @@ using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
 using Medora.Infrastructure.Data.EF.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Npgsql;
 
 namespace Medora.Api.Tests.Integration;
@@ -70,7 +73,9 @@ public class AppointmentFlowTests : IAsyncLifetime
     }
 
     private static AppDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(ConnectionString).Options);
+        new(new DbContextOptionsBuilder<AppDbContext>()
+            .UseNpgsql(ConnectionString, b => b.UseNetTopologySuite())
+            .Options);
 
     private static ISqlConnectionFactory Factory => new PgSqlConnectionFactory(ConnectionString);
 
@@ -85,7 +90,8 @@ public class AppointmentFlowTests : IAsyncLifetime
             new AppointmentRepository(context),
             new RecordingMessageBus(_published),
             new UnitOfWork(context),
-            Cache);
+            Cache,
+            new TeleconsultationPriceHelper(new AppointmentRepository(context), new ConfigurationBuilder().Build()));
 
     private ChangeAppointmentStatusUseCase Transitions(AppDbContext context) =>
         new(new ChangeAppointmentStatusInputValidator(),
@@ -93,7 +99,8 @@ public class AppointmentFlowTests : IAsyncLifetime
             new AppointmentQueries(Factory),
             new RecordingMessageBus(_published),
             new UnitOfWork(context),
-            Cache);
+            Cache,
+            new SettlePaymentOnCancellationUseCase(new FakePaymentGateway("success"), new AppointmentRepository(context)));
 
     private static GetPatientAppointmentsUseCase Listing() =>
         new(new GetPatientAppointmentsInputValidator(),

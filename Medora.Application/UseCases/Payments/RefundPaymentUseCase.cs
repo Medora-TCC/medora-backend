@@ -1,3 +1,4 @@
+using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
@@ -31,7 +32,7 @@ public sealed class RefundPaymentUseCase(
         var result = await gateway.RefundAsync(payment.GatewayPaymentId, reason.ToString());
 
         if (!result.Success)
-            throw new InvalidOperationException(result.ErrorMessage ?? "Payment refund failed.");
+            throw new PaymentFailedException(result.ErrorMessage ?? "Payment refund failed.");
 
         payment.Refund(reason);
         stateService.MarkAsRescheduleNeeded(appointment);

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -58,6 +58,10 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.Property(p => p.CardLastFour)
             .HasMaxLength(4);
+
+        builder.Property(p => p.Installments)
+            .IsRequired()
+            .HasDefaultValue(1);
 
         builder.HasOne(p => p.Appointment)
             .WithMany()

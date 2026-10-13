@@ -7,6 +7,8 @@ using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Messages;
+using Medora.Application.UseCases.Payments;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.Appointments.ChangeAppointmentStatus;
 
@@ -16,9 +18,9 @@ public class ChangeAppointmentStatusUseCase(
     IAppointmentQueries appointmentQueries,
     IMessageBus messageBus,
     IUnitOfWork unitOfWork,
-    DoctorAvailabilityCache availabilityCache)
+    DoctorAvailabilityCache availabilityCache,
+    SettlePaymentOnCancellationUseCase settlePayment)
 {
-    // TODO: REEMBOLSO.
     private static readonly TimeSpan PatientNotice = TimeSpan.FromHours(24);
     private static readonly TimeSpan DoctorNotice = TimeSpan.FromHours(72);
 
@@ -49,7 +51,11 @@ public class ChangeAppointmentStatusUseCase(
 
             case AppointmentStatusChange.Canceled:
                 EnsureNotice(appointment.StartDateTime, access.AsPatient ? PatientNotice : DoctorNotice);
+                // Primeiro valida a transição, depois mexe no dinheiro: se o gateway falhar, nada é gravado.
                 appointment.Cancel();
+                await settlePayment.ExecuteAsync(
+                    appointment,
+                    access.AsPatient ? RefundReason.PatientCancellation : RefundReason.AdministrativeDecision);
                 break;
         }
 

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -39,6 +39,8 @@ public class Payment : IAuditable
 
     public string? CardLastFour { get; private set; }
 
+    public int Installments { get; private set; } = 1;
+
     public void SetPaymentDetails(decimal amount, PaymentMethod method)
     {
         if (IdempotencyKey is not null)
@@ -58,7 +60,8 @@ public class Payment : IAuditable
         decimal amount,
         string? gatewayPaymentId,
         string? cardBrand,
-        string? cardLastFour)
+        string? cardLastFour,
+        int installments = 1)
     {
         var payment = new Payment
         {
@@ -66,6 +69,7 @@ public class Payment : IAuditable
             GatewayPaymentId = gatewayPaymentId,
             CardBrand = cardBrand,
             CardLastFour = cardLastFour,
+            Installments = installments,
             AuthorizedAt = DateTimeOffset.UtcNow
         };
 

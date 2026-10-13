@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Medora.Api.Contracts;
 using Medora.Application.UseCases.Appointments.ChangeAppointmentStatus;
+using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.Appointments.ScheduleAppointment;
 using Microsoft.AspNetCore.Authorization;
@@ -9,15 +10,20 @@ using Microsoft.AspNetCore.Mvc;
 namespace Medora.Api.Controllers;
 
 [Authorize]
+[ApiController]
 [Route("api/appointments")]
 public class AppointmentController(
     ScheduleAppointmentUseCase scheduleAppointmentUseCase,
     ChangeAppointmentStatusUseCase changeAppointmentStatusUseCase,
-    GetPatientAppointmentsUseCase getPatientAppointmentsUseCase) : ControllerBase
+    GetPatientAppointmentsUseCase getPatientAppointmentsUseCase,
+    GetDoctorAppointmentsUseCase getDoctorAppointmentsUseCase
+) : ControllerBase
 {
     // TODO: mesma coisa do DoctorScheduleController
     private Guid CurrentUserId =>
-        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : throw new UnauthorizedAccessException();
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            ? userId
+            : throw new UnauthorizedAccessException();
 
     [HttpPost]
     public async Task<ActionResult<ScheduleAppointmentOutput>> Schedule([FromBody] ScheduleAppointmentRequest request)
@@ -33,9 +39,27 @@ public class AppointmentController(
     }
 
     [HttpGet("me")]
-    public async Task<ActionResult<GetPatientAppointmentsOutput>> GetMine([FromQuery] AppointmentListFilter filter = AppointmentListFilter.Upcoming, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task<ActionResult<GetPatientAppointmentsOutput>> GetMine(
+        [FromQuery] AppointmentListFilter filter = AppointmentListFilter.Upcoming, [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
     {
-        var output = await getPatientAppointmentsUseCase.GetPatientAppointments(new GetPatientAppointmentsInput(CurrentUserId, filter, page, pageSize));
+        var output =
+            await getPatientAppointmentsUseCase.GetPatientAppointments(
+                new GetPatientAppointmentsInput(CurrentUserId, filter, page, pageSize));
+
+        return Ok(output);
+    }
+
+    [HttpGet("doctor/me")]
+    [Authorize(Policy = "Doctor")]
+    public async Task<ActionResult<GetDoctorAppointmentsOutput>> GetDoctorAppointments(
+        [FromQuery] DoctorAppointmentsFilter filter = DoctorAppointmentsFilter.Today,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
+    {
+        var output = await getDoctorAppointmentsUseCase.GetDoctorAppointments(
+            new GetDoctorAppointmentsInput(CurrentUserId, filter, page, pageSize));
 
         return Ok(output);
     }

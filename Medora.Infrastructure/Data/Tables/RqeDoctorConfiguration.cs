@@ -25,6 +25,15 @@ public class RqeDoctorConfiguration : IEntityTypeConfiguration<RqeDoctor>
             .IsRequired()
             .HasMaxLength(15);
 
+        builder.Property(r => r.Priority);
+
+        builder.ToTable(t => t.HasCheckConstraint(
+            "CK_RqeDoctors_Priority", "\"Priority\" BETWEEN 1 AND 3"));
+
+        builder.HasIndex(r => new { r.DoctorId, r.Priority })
+            .IsUnique()
+            .HasFilter("\"Priority\" IS NOT NULL");
+
         builder.HasOne(r => r.Doctor)
             .WithMany(d => d.RqeDoctors)
             .HasForeignKey(r => r.DoctorId)

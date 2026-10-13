@@ -52,7 +52,7 @@ public class AddressConfiguration : IEntityTypeConfiguration<Address>
             .HasMethod("gist");
 
         builder.HasOne(a => a.Doctor)
-            .WithOne()
+            .WithOne(d => d.Address)
             .HasForeignKey<Address>(a => a.DoctorId)
             .OnDelete(DeleteBehavior.Restrict);
 

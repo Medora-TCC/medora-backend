@@ -1,7 +1,15 @@
-﻿using Medora.Application.UseCases.Doctors.Register;
+﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose;
+using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked;
+using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
+using Medora.Application.UseCases.Doctors.GetDoctorDetail;
+using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
+using Medora.Application.UseCases.Doctors.SearchNearby;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -9,8 +17,36 @@ namespace Medora.Api.Controllers;
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
 public class DoctorController(
-    RegisterDoctorUseCase registerDoctor): ControllerBase
+    RegisterDoctorUseCase registerDoctor,
+    ListDoctorsUseCase listDoctors,
+    GetDoctorDetailUseCase getDoctorDetail,
+    IDoctorQueries doctorQueries,
+    GetRqesUseCase getRqesUseCase,
+    UpdateRqesRankedUseCase updateRqesRanked) : ControllerBase
 {
+
+    [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [AllowAnonymous]
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<GetDoctorDetailOutput>> GetDetail(Guid id)
+    {
+        var output = await getDoctorDetail.GetDoctorDetail(new GetDoctorDetailInput(id));
+
+        return Ok(output);
+    }
+
+    [ProducesResponseType(typeof(List<DoctorListItemOutput>), StatusCodes.Status200OK)]
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<ActionResult<List<DoctorListItemOutput>>> List(
+        [FromQuery] double? latitude,
+        [FromQuery] double? longitude)
+    {
+        var output = await listDoctors.ListDoctors(new ListDoctorsInput(latitude, longitude));
+
+        return Ok(output);
+    }
 
     [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
     [AllowAnonymous]
@@ -25,5 +61,55 @@ public class DoctorController(
             Message = "Médico cadastrado com sucesso!",
             Data = doctorResponse
         });
+    }
+
+    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [AllowAnonymous]
+    [HttpGet("nearby")]
+    public async Task<ActionResult<IReadOnlyList<DoctorProximityQuery>>> GetNearby(
+        [FromQuery] double? latitude,
+        [FromQuery] double? longitude,
+        [FromQuery] double? radiusMeters)
+    {
+        const double maxRadiusMeters = 50_000;
+
+        if (latitude is null || longitude is null || radiusMeters is null)
+            throw new ArgumentException("Latitude, longitude e raio são obrigatórios.");
+
+        if (!double.IsFinite(latitude.Value) || latitude is < -90 or > 90)
+            throw new ArgumentOutOfRangeException(nameof(latitude), "A latitude deve estar entre -90 e 90.");
+
+        if (!double.IsFinite(longitude.Value) || longitude is < -180 or > 180)
+            throw new ArgumentOutOfRangeException(nameof(longitude), "A longitude deve estar entre -180 e 180.");
+
+        if (!double.IsFinite(radiusMeters.Value) || radiusMeters is <= 0 or > maxRadiusMeters)
+            throw new ArgumentOutOfRangeException(nameof(radiusMeters), "O raio deve ser maior que zero e no máximo 50000 metros.");
+
+        var doctors = await doctorQueries.GetDoctorsNearby(latitude.Value, longitude.Value, radiusMeters.Value);
+
+        return Ok(doctors);
+    }
+
+    // TODO: trocar por [Authorize] + userId do token, rota vira "me/rqes"
+    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [AllowAnonymous]
+    [HttpGet("me/rqes")]
+    public async Task<IActionResult> GetDoctorRqesToChoose()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Ok(await getRqesUseCase.Execute(userId));
+    }
+
+    [HttpPatch("me/rqes/priorities")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateRankedRqes([FromBody] UpdateRqePrioritiesRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateRqesRanked.Execute(Guid.Parse(userId), request.SpecialtyIds);
+
+        return NoContent();
     }
 }

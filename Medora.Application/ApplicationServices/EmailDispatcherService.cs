@@ -29,8 +29,21 @@ public class EmailDispatcherService(IRedisService redisService, IMessageBus mess
                 }));
     }
 
-    public async Task SendPasswordResetAlertAsync(string email)
+    public async Task SendNewLoginEmailAlert(string userEmail, string deviceInfo, string ipAddress)
     {
-        
+        var tz = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, tz);
+        var now = localNow.DateTime;
+
+        await messageBus.PublishAsync("email_queue",
+            new SendEmailMessage(userEmail, "Novo Login - Medora", "NewLoginAlert",
+                new Dictionary<string, string>
+                {
+                    ["user_email"] =  userEmail,
+                    ["device_info"] = deviceInfo,
+                    ["login_time"] =  now.ToString("dd/MM/yyyy HH:mm:ss"),
+                    ["ip_address"] = ipAddress
+                })
+            );
     }
 }

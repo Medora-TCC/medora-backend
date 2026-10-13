@@ -116,6 +116,12 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("Price")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<DateTimeOffset>("StartDateTime")
                         .HasColumnType("timestamp with time zone");
 
@@ -261,14 +267,29 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("LastQueuedVerificationAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid>("PersonId")
                         .HasColumnType("uuid");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
+                    b.Property<decimal?>("TeleconsultationPrice")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("VerificationDate")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerificationStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("Id");
 
@@ -445,6 +466,121 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("PatientId");
 
                     b.ToTable("DocumentMetadata", (string)null);
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.DocumentSignature", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("AssertedSignerAttributesJson")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BucketName")
+                        .IsRequired()
+                        .HasMaxLength(70)
+                        .HasColumnType("character varying(70)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ExternalEnvelopeId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset?>("FrozenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("IdempotencyKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTimeOffset?>("LastAttemptAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("text");
+
+                    b.Property<long?>("MedicalRecordId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("PrescriptionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SignatureType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTimeOffset?>("SignedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SignedHash")
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("SignedObjectKey")
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UnsignedHash")
+                        .IsRequired()
+                        .HasColumnType("char(64)");
+
+                    b.Property<string>("UnsignedObjectKey")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExternalEnvelopeId")
+                        .IsUnique()
+                        .HasFilter("\"ExternalEnvelopeId\" IS NOT NULL");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique();
+
+                    b.HasIndex("MedicalRecordId")
+                        .IsUnique()
+                        .HasFilter("\"MedicalRecordId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
+
+                    b.HasIndex("PrescriptionId")
+                        .IsUnique()
+                        .HasFilter("\"PrescriptionId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("DocumentSignatures", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\r\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
@@ -759,6 +895,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
+                    b.Property<int>("Installments")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("Method")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -879,6 +1020,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -918,11 +1064,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("DoctorId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("DocumentHash")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
-
                     b.Property<DateTimeOffset>("ExpirationDate")
                         .HasColumnType("timestamp with time zone");
 
@@ -935,18 +1076,13 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("PatientId")
                         .HasColumnType("uuid");
 
-                    b.Property<string>("PdfFilePath")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("character varying(500)");
+                    b.Property<Guid>("PublicId")
+                        .HasColumnType("uuid");
 
-                    b.Property<string>("SignatureType")
+                    b.Property<string>("SecretCode")
                         .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<DateTimeOffset>("SignedAt")
-                        .HasColumnType("timestamp with time zone");
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -955,14 +1091,14 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("DoctorId");
 
-                    b.HasIndex("DocumentHash")
-                        .IsUnique();
-
                     b.HasIndex("MedicalRecordId");
 
                     b.HasIndex("PatientId");
 
-                    b.ToTable("Prescriptions");
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.ToTable("Prescriptions", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.ProfessionalRegistration", b =>
@@ -1008,6 +1144,46 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsUnique();
 
                     b.ToTable("ProfessionalRegistrations", (string)null);
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.Rate", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("RatePoint")
+                        .HasColumnType("smallint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("DoctorId", "PatientId")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.ToTable("Rates", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Rates_RatePoint", "\"RatePoint\" BETWEEN 1 AND 5");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Role", b =>
@@ -1057,6 +1233,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<Guid>("DoctorId")
                         .HasColumnType("uuid");
 
+                    b.Property<short?>("Priority")
+                        .HasColumnType("smallint");
+
                     b.Property<string>("RqeCode")
                         .IsRequired()
                         .HasMaxLength(15)
@@ -1072,10 +1251,17 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasIndex("SpecialtyId");
 
+                    b.HasIndex("DoctorId", "Priority")
+                        .IsUnique()
+                        .HasFilter("\"Priority\" IS NOT NULL");
+
                     b.HasIndex("DoctorId", "SpecialtyId")
                         .IsUnique();
 
-                    b.ToTable("RqeDoctors", (string)null);
+                    b.ToTable("RqeDoctors", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_RqeDoctors_Priority", "\"Priority\" BETWEEN 1 AND 3");
+                        });
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Specialty", b =>
@@ -1277,7 +1463,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
             modelBuilder.Entity("Medora.Domain.Models.Address", b =>
                 {
                     b.HasOne("Medora.Domain.Models.Doctor", "Doctor")
-                        .WithOne()
+                        .WithOne("Address")
                         .HasForeignKey("Medora.Domain.Models.Address", "DoctorId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1373,6 +1559,23 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Navigation("Doctor");
 
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.DocumentSignature", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.MedicalRecord", "MedicalRecord")
+                        .WithMany()
+                        .HasForeignKey("MedicalRecordId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Medora.Domain.Models.Prescription", "Prescription")
+                        .WithMany()
+                        .HasForeignKey("PrescriptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("MedicalRecord");
+
+                    b.Navigation("Prescription");
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
@@ -1506,6 +1709,25 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Navigation("Doctor");
                 });
 
+            modelBuilder.Entity("Medora.Domain.Models.Rate", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Medora.Domain.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+                });
+
             modelBuilder.Entity("Medora.Domain.Models.RqeDoctor", b =>
                 {
                     b.HasOne("Medora.Domain.Models.Doctor", "Doctor")
@@ -1579,6 +1801,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
             modelBuilder.Entity("Medora.Domain.Models.Doctor", b =>
                 {
+                    b.Navigation("Address");
+
                     b.Navigation("ProfessionalRegistration");
 
                     b.Navigation("RqeDoctors");

@@ -17,7 +17,7 @@ using System.Security.Claims;
 namespace Medora.Api.Controllers;
 
 [ApiController]
-[EnableRateLimiting("Login")]
+[EnableRateLimiting("Mfa")]
 [Authorize]
 [Route("api/mfa")]
 public class MfaController(
@@ -32,7 +32,6 @@ public class MfaController(
 ) : ControllerBase
 {
     [HttpPost]
-    // TODO: Criar política de acesso para esse endpoint
     [AllowAnonymous]
     public async Task<ActionResult<OutputInitiateMfa>> InitiateMfaProcess(InitiateMfaRequest request)
     {
@@ -45,6 +44,7 @@ public class MfaController(
 
     [HttpPost("auth/verify")]
     [Authorize(Policy = "MfaOnly")]
+    [EnableRateLimiting("Login")]
     public async Task<ActionResult<VerifyAuthMfaOutput>> VerifyAuthMfaCode([FromBody] VerifyMfaRequest request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
