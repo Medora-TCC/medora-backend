@@ -39,7 +39,8 @@ public static class ApiModule
                 {
                     OnMessageReceived = context =>
                     {
-                        if (context.Request.Cookies.ContainsKey("mfa_token"))
+                        if (string.IsNullOrEmpty(context.Request.Headers.Authorization)
+                            && context.Request.Cookies.ContainsKey("mfa_token"))
                         {
                             context.Token = context.Request.Cookies["mfa_token"];
                         }
