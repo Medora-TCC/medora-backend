@@ -12,8 +12,8 @@ public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
 
     private static readonly Dictionary<string, QueueTopology> Topologies = new()
     {
-        [QueueNames.Email] = new("email_queue", "email_dlx", "email_dlq"),
-        [QueueNames.VerificationExpired] = new("verification_queue", "verification_dlx", "verification_dlq")
+        [QueueNames.Email] = new(QueueNames.Email, "email_dlx", "email_dlq"),
+        [QueueNames.VerificationExpired] = new(QueueNames.VerificationExpired, "verification_dlx", "verification_dlq")
     };
 
     private static readonly ConcurrentDictionary<string, bool> DeclaredQueues = new();

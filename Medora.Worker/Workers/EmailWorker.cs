@@ -10,7 +10,8 @@ namespace Medora.Worker.Workers;
 public class EmailWorker(
     ILogger<EmailWorker> logger,
     IServiceProvider serviceProvider,
-    IConnection connection) : BackgroundService
+    IConnection connection
+    ) : BackgroundService
 {
     private const string WorkerKey = "[Worker][EmailWorker]";
     
@@ -75,7 +76,7 @@ public class EmailWorker(
         }
         catch (OperationCanceledException)
         {
-            logger.LogInformation("{WorkerKey} finalizando gracefull shutdown...", WorkerKey);
+            logger.LogInformation("{WorkerKey} finalizando", WorkerKey);
         }
     }
 

@@ -3,6 +3,7 @@ using Quartz;
 
 namespace Medora.Worker.Jobs;
 
+[DisallowConcurrentExecution]
 public class EnqueueExpiredVerificationsJob(
     EnqueueExpiredVerificationUseCase useCase,
     ILogger<EnqueueExpiredVerificationsJob> logger
