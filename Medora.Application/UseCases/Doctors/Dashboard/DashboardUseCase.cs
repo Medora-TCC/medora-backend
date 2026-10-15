@@ -52,17 +52,18 @@ public class GetDoctorDashboardUseCase(
 
         var pendingConfirmationTask = appointmentQueries.CountDoctorAppointments(
             doctor.DoctorId, nowUtc, DateTimeOffset.MaxValue,
-            [AppointmentStatus.Scheduled]);
+             [AppointmentStatus.Scheduled]);
         var monthRevenueTask = paymentQueries.GetMonthRevenue(
-    doctor.DoctorId, startOfMonthUtc, endOfMonthUtc);
+            doctor.DoctorId, startOfMonthUtc, endOfMonthUtc);
 
         var activeTeleTask = appointmentQueries.GetActiveTeleconsultation(
-    doctor.DoctorId, nowUtc, endOfTodayUtc);
+            doctor.DoctorId, nowUtc, endOfTodayUtc);
 
         // TODO: pendingRecordsTask       (PendingMedicalRecordsLimit)
 
         await Task.WhenAll(upcomingTask, rateTask, monthRevenueTask, pendingConfirmationTask, todayCountTask, activeTeleTask);
 
+#pragma warning disable CS8601 // Possible null reference assignment.
         var upcoming = upcomingTask.Result
             .Select(a => new UpcomingAppointmentItem
             {
@@ -70,9 +71,11 @@ public class GetDoctorDashboardUseCase(
                 Type = a.Type,
                 StartDateTime = a.StartDateTime,
                 PatientName = a.PatientName,
-                Status = a.Status
+                Status = a.Status,
+                MeetingCode = a.MeetingCode
             })
             .ToList();
+#pragma warning restore CS8601 // Possible null reference assignment.
 
         return new DoctorDashboardResponse(
             DoctorName: doctor.DoctorName,
