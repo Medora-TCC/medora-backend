@@ -11,5 +11,7 @@ public record UpcomingAppointmentItem
     public AvailabilityType Type { get; init; }
     public DateTime StartDateTime { get; init; }
     public string PatientName { get; init; } = string.Empty;
+
+    public string MeetingCode {  get; init; } = string.Empty;
     public AppointmentStatus Status { get; init; }
 }

@@ -4,6 +4,7 @@ using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.Doctors.Dashboard.Dtos.Resposes;
+using Medora.Application.UseCases.Doctors.WeekFlow.dtos;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
@@ -213,5 +214,34 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
             Until = until,
             Status = AppointmentStatus.Confirmed.ToString()
         });
+    }
+
+    public async Task<List<WeekFlowDayItem>> CountCompletedByWeekDay(
+    Guid doctorId, DateTimeOffset from, DateTimeOffset to, string timeZoneId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT EXTRACT(ISODOW FROM a.""{nameof(Appointment.StartDateTime)}"" AT TIME ZONE @TimeZoneId)::int
+                   AS ""{nameof(WeekFlowDayItem.DayOfWeek)}"",
+               COUNT(*) AS ""{nameof(WeekFlowDayItem.Count)}""
+        FROM ""Appointments"" a
+        WHERE a.""{nameof(Appointment.DoctorId)}"" = @DoctorId
+          AND a.""{nameof(Appointment.Status)}"" = @Status
+          AND a.""{nameof(Appointment.StartDateTime)}"" >= @From
+          AND a.""{nameof(Appointment.StartDateTime)}"" <  @To
+          AND a.""{nameof(Appointment.DeletedAt)}"" IS NULL
+        GROUP BY 1";
+
+        var result = await connection.QueryAsync<WeekFlowDayItem>(sql, new
+        {
+            DoctorId = doctorId,
+            From = from,
+            To = to,
+            TimeZoneId = timeZoneId,
+            Status = AppointmentStatus.Completed.ToString()
+        });
+
+        return result.AsList();
     }
 }

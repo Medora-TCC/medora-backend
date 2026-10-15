@@ -1,6 +1,7 @@
 using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.Doctors.Dashboard.Dtos.Resposes;
+using Medora.Application.UseCases.Doctors.WeekFlow.dtos;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 using Medora.Domain.Enums;
 
@@ -32,4 +33,7 @@ public interface IAppointmentQueries
 
     Task<ActiveTeleconsultationItem?> GetActiveTeleconsultation(
     Guid doctorId, DateTimeOffset now, DateTimeOffset until);
+
+    Task<List<WeekFlowDayItem>> CountCompletedByWeekDay(
+    Guid doctorId, DateTimeOffset from, DateTimeOffset to, string timeZoneId);
 }
