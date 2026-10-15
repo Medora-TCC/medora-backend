@@ -41,6 +41,7 @@ public static class InfrastructureModule
         services.AddRabbitMQ(configuration);
         services.AddMapbox(configuration);
         services.AddDocumenso(configuration);
+        services.ConfigureVerificationApiHttpClient(configuration);
 
         services.AddSingleton<ISignedPdfInspector, SignedPdfInspector>();
         services.AddSingleton<IClinicalPdfGenerator, ClinicalPdfGenerator>();
@@ -238,5 +239,11 @@ public static class InfrastructureModule
         });
 
         services.AddScoped<ISignatureProvider, DocumensoSignatureProvider>();
+    }
+
+    private static void ConfigureVerificationApiHttpClient(this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        
     }
 }

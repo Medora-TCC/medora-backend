@@ -1,68 +1,65 @@
-﻿using Amazon.S3.Model;
+﻿using System.Net;
+using System.Net.Http.Json;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.UseCases.Doctors.Register.CrmRqeData;
-using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Microsoft.Extensions.Configuration;
-using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Text.Json;
 
 namespace Medora.Infrastructure.ExternalApis;
 
 public class CouncilValidationService(
     HttpClient httpClient,
-    IConfiguration configuration) 
+    IConfiguration configuration
+) : ICouncilValidationService
 {
-    public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(string inscription, string name, string uf)
+    private static readonly System.Text.Json.JsonSerializerOptions JsonOptions = new()
     {
-        var baseUrl = configuration["InfoSimples:BaseUrl"];
-        var token = configuration["InfoSimples:Token"];
+        PropertyNameCaseInsensitive = true
+    };
 
-        var url = $"{baseUrl}?token={token}&crm={inscription}&estado={uf}";
+    public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(
+        string inscription,
+        string name,
+        string uf,
+        CancellationToken cancellationToken = default)
+    {
+        var baseUrl = configuration["InfoSimples:BaseUrl"]
+                      ?? throw new InvalidOperationException("InfoSimples:BaseUrl não configurado.");
+        var token = configuration["InfoSimples:Token"]
+                    ?? throw new InvalidOperationException("InfoSimples:Token não configurado.");
 
-        var response = await httpClient.GetAsync(url);
+        var url = $"{baseUrl}?token={Uri.EscapeDataString(token)}" +
+                  $"&crm={Uri.EscapeDataString(inscription)}" +
+                  $"&estado={Uri.EscapeDataString(uf)}";
 
-        if (!response.IsSuccessStatusCode)
+        using var response = await httpClient.GetAsync(url, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
 
-        var json = await response.Content.ReadAsStringAsync();
+        response.EnsureSuccessStatusCode();
 
-        var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+        var apiResponse = await response.Content
+            .ReadFromJsonAsync<CfmApiResponse>(JsonOptions, cancellationToken);
 
-        var infoSimplesResponse = JsonSerializer.Deserialize<CfmApiResponse>(json, options);
+        var data = apiResponse?.Data?.FirstOrDefault();
 
-        var data = infoSimplesResponse!.Data.FirstOrDefault();
-
-#pragma warning disable CS8604 // Possible null reference argument.
-        return TreatedJsonCrmRqe(data);
-#pragma warning restore CS8604 // Possible null reference argument.
+        return data is null ? null : TreatedJsonCrmRqe(data);
     }
 
-    private CrmRqeResponse? TreatedJsonCrmRqe(CfmDoctorData data)
+    private static CrmRqeResponse TreatedJsonCrmRqe(CfmDoctorData data)
     {
-        var specialties = data.Specialties![0]!.Split(",");
-        List<string> rqes = new List<string>();
-        foreach (var specialty in specialties)
-        {
-            if (string.IsNullOrEmpty(specialty))
-                return null!;
+        var rqes = (data.Specialties ?? [])
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .SelectMany(s => s!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Select(s => s.Replace("- RQE Nº: ", ";"))
+            .ToList();
 
-            var spe = specialty.Replace("- RQE Nº: ", ";");
+        var crms = (data.OthersInscriptions ?? string.Empty)
+            .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
 
-            rqes.Add(spe);
-        }
-        var inscriptions = data.OthersInscriptions!.Split(";");
-        List<string> crms = new List<string>();
-        foreach (var inscription in inscriptions)
-        {
-            if (string.IsNullOrEmpty(inscription))
-                return null!;
+        var isValid = string.Equals(data.Situation, "Regular", StringComparison.OrdinalIgnoreCase);
 
-            crms.Add(inscription);
-        }
-        bool isValid = data.Situation == "Regular" ? true : false;
-
-        return new CrmRqeResponse(crms.AsEnumerable(), rqes.AsEnumerable(), isValid);
+        return new CrmRqeResponse(crms, rqes, isValid);
     }
 }
