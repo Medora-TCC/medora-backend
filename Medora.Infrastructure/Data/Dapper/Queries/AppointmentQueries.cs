@@ -154,7 +154,7 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
         {
             DoctorId = doctorId,
             PatientId = patientId,
-            Status = AppointmentStatus.Completed
+            Status = AppointmentStatus.Completed.ToString()
         });
     }
 
