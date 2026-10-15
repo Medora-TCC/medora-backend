@@ -6,7 +6,7 @@ namespace Medora.Domain.Enums;
 
 public enum WeekFlowPeriod
 {
-    Last7Days,
-    Last14Days,
-    Last30Days
+    Last7Days = 7,
+    Last14Days = 14,
+    Last30Days = 30
 }
