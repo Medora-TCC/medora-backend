@@ -882,6 +882,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("FailureReason")
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");

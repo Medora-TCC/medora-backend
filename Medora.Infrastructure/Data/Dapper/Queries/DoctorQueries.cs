@@ -1,6 +1,7 @@
 using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Doctors.Dashboard.Dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.SearchNearby;
@@ -23,6 +24,23 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<Guid?>(sql, new { UserId = userId });
+    }
+
+    public async Task<ContextDoctor?> GetContextDoctorByUserId(Guid userId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = """
+                           SELECT d."Id"         AS "DoctorId",
+                           p."FullName"   AS "DoctorName",
+                           p."TimeZoneId" AS "TimeZoneId"
+                           FROM "Doctors" d
+                           INNER JOIN "People" p ON p."Id" = d."PersonId" AND p."DeletedAt" IS NULL
+                           WHERE p."UserId" = @UserId
+                             AND d."DeletedAt" IS NULL
+                           """;
+
+        return await connection.QueryFirstOrDefaultAsync<ContextDoctor?>(sql, new { UserId = userId });
     }
 
     public async Task<IReadOnlyList<DoctorProximityQuery>> GetDoctorsNearby(
