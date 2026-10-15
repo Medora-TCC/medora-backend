@@ -8,6 +8,9 @@ using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Application.UseCases.Doctors.WeekFlow;
+using Medora.Application.UseCases.Doctors.WeekFlow.dtos;
+using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -24,7 +27,8 @@ public class DoctorController(
     IDoctorQueries doctorQueries,
     GetRqesUseCase getRqesUseCase,
     UpdateRqesRankedUseCase updateRqesRanked,
-    GetDoctorDashboardUseCase getDoctorDashboardUseCase) : ControllerBase
+    GetDoctorDashboardUseCase getDoctorDashboardUseCase,
+    GetWeekFlowUseCase getWeekFlowUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -125,5 +129,16 @@ public class DoctorController(
 
         var dashboard = await getDoctorDashboardUseCase.Execute(Guid.Parse(doctorId));
         return Ok(dashboard);
+    }
+
+    [HttpGet("me/dashboard/weekly-flow")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(WeekFlowResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWeekFlow([FromQuery] WeekFlowPeriod period = WeekFlowPeriod.Last7Days)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getWeekFlowUseCase.Execute(Guid.Parse(userId), period));
     }
 }
