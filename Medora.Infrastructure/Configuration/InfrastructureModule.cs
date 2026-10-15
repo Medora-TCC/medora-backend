@@ -182,7 +182,7 @@ public static class InfrastructureModule
         });
     }
 
-    internal static void AddDocumenso(this IServiceCollection services, IConfiguration configuration)
+    private static void AddDocumenso(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<DocumensoOptions>(configuration.GetSection(DocumensoOptions.SectionName));
 
