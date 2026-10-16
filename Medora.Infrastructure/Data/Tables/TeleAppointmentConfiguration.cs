@@ -29,9 +29,6 @@ public class TeleAppointmentConfiguration : IEntityTypeConfiguration<TeleAppoint
             .HasMaxLength(12)
             .HasColumnType("varchar(12)");
 
-        builder.Property(t => t.IsTermDoctorAccepted)
-            .IsRequired();
-
         builder.Property(t => t.IsTermPatientAccepted)
             .IsRequired();
 

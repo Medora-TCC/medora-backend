@@ -16,8 +16,6 @@ public class TeleAppointment : IAuditable, ISoftDeletable
 
     public string Platform { get; private set; } = null!;
 
-    public bool IsTermDoctorAccepted { get; private set; }
-
     public bool IsTermPatientAccepted { get; private set; }
 
     public string MeetingCode { get; private set; } = Nanoid.Generate(size: 12);
