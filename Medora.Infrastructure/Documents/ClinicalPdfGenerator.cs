@@ -249,7 +249,9 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
         });
 
     private static void PatientBox(IContainer container, string name, string cpf, DateOnly birthDate) =>
-        InfoBox(container, "PACIENTE", name, $"CPF {cpf}", $"Nascimento {birthDate:dd/MM/yyyy}");
+        InfoBox(container, "PACIENTE", name,
+            string.IsNullOrWhiteSpace(cpf) ? null : $"CPF {cpf}",
+            $"Nascimento {birthDate:dd/MM/yyyy}");
 
     private static void InfoBox(IContainer container, string label, string title, params string?[] lines) =>
         container
