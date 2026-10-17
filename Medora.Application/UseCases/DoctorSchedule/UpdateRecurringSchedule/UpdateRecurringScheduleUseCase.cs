@@ -49,6 +49,11 @@ public class UpdateRecurringScheduleUseCase(
             input.Type,
             input.TimeZoneId);
 
+        var others = (await doctorScheduleRepository.GetAvailableRulesFromAsync(doctorId, input.EffectiveFrom))
+            .Where(rule => rule.Id != current.Id)
+            .ToList();
+        ScheduleConflicts.EnsureNoOverlap([replacement], others);
+
         await doctorScheduleRepository.AddRangeAsync([replacement]);
 
         await unitOfWork.CommitAsync();
@@ -86,7 +91,10 @@ public class UpdateRecurringScheduleUseCase(
         var orphaned = appointments
             .Select(appointment => TimeZoneInfo.ConvertTime(appointment.StartDateTime, timeZone))
             .Where(local => local.DayOfWeek == current.WeekDay)
-            .Where(local => FallsOutside(TimeOnly.FromDateTime(local.DateTime), input))
+            .Select(local => (Local: local, Time: TimeOnly.FromDateTime(local.DateTime)))
+            .Where(slot => slot.Time >= current.StartTime && slot.Time < current.EndTime)
+            .Where(slot => FallsOutside(slot.Time, input))
+            .Select(slot => slot.Local)
             .Select(local => ScheduleTime.FormatLocal(local, timeZone))
             .ToList();
 

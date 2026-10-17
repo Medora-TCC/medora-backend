@@ -16,7 +16,8 @@ public static class CookiesExtensions
     
     public static void DeleteMfaIntermediateTokenCookie(this HttpResponse response)
     {
-        response.Cookies.Delete("mfa_token");
+        // Sem Secure/SameSite=None o navegador ignora o apagar, porque o cookie foi criado com essas opções
+        response.Cookies.Delete("mfa_token", CrossSiteCookie());
     }
     
     public static void WriteTrustedDeviceCookie(this HttpResponse response, string? token)
@@ -45,7 +46,13 @@ public static class CookiesExtensions
     
     public static void DeleteRefreshTokenCookie(this HttpResponse response)
     {
-        response.Cookies.Delete("refresh-token");
+        response.Cookies.Delete("refresh-token", CrossSiteCookie());
     }
-    
+
+    private static CookieOptions CrossSiteCookie() => new()
+    {
+        HttpOnly = true,
+        Secure = true,
+        SameSite = SameSiteMode.None
+    };
 }
