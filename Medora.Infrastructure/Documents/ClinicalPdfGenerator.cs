@@ -1,9 +1,14 @@
+using System.Globalization;
 using Medora.Application.Dtos.Documents;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Services.Documents;
+using Medora.Domain.Enums;
 using QRCoder;
+using QuestPDF.Drawing;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
+using DoctorSchedule = Medora.Domain.Models.DoctorSchedule;
 
 namespace Medora.Infrastructure.Documents;
 
@@ -22,14 +27,41 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
     private const string OidCouncilState = "2.16.76.1.4.2.2.2";
     private const string OidSpecialty = "2.16.76.1.4.2.2.3";
 
+    private const string FontFamily = "Plus Jakarta Sans";
+
+    // Cores do design system do Medora.
+    private const string Primary = "#2563EB";
+    private const string TextPrimary = "#1E293B";
+    private const string TextSecondary = "#475569";
+    private const string TextFooter = "#64748B";
+    private const string SurfaceAlt = "#F8FAFC";
+    private const string Border = "#E2E8F0";
+    private const string BorderStrong = "#CBD5E1";
+    private const string Danger = "#B91C1C";
+
+    private const string ShieldSvg =
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 34\">" +
+        "<path d=\"M15 1 L28 6 V16 C28 25 22 31 15 33 C8 31 2 25 2 16 V6 Z\" fill=\"" + Primary + "\"/>" +
+        "<path d=\"M12.5 10 H17.5 V14.5 H22 V19.5 H17.5 V24 H12.5 V19.5 H8 V14.5 H12.5 Z\" fill=\"#FFFFFF\"/>" +
+        "</svg>";
+
     static ClinicalPdfGenerator()
     {
         QuestPDF.Settings.License = LicenseType.Community;
+        QuestPDF.Settings.UseEnvironmentFonts = false;
+
+        var assembly = typeof(ClinicalPdfGenerator).Assembly;
+
+        foreach (var resource in assembly.GetManifestResourceNames().Where(name => name.EndsWith(".ttf")))
+        {
+            using var stream = assembly.GetManifestResourceStream(resource)!;
+            FontManager.RegisterFont(stream);
+        }
     }
 
     public byte[] GenerateMedicalRecord(MedicalRecordPdfInput input)
     {
-        var metadata = BaseMetadata("Prontuario Eletronico", BuildKeywords(input.DocumentPublicId, OidClinicalRecord, input.CouncilNumber, input.CouncilState, input.Rqe));
+        var metadata = BaseMetadata("Prontuário Eletrônico", BuildKeywords(input.DocumentPublicId, OidClinicalRecord, input.CouncilNumber, input.CouncilState, input.Rqe));
 
         return Document.Create(container =>
         {
@@ -37,18 +69,42 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
             {
                 Frame(page);
 
-                page.Header().Element(h => Header(h, "PRONTUARIO ELETRONICO"));
+                page.Header().Element(h => Header(h, "PRONTUÁRIO ELETRÔNICO", "Registro de atendimento"));
 
-                page.Content().PaddingVertical(10).Column(column =>
+                page.Content().PaddingVertical(16).Column(column =>
                 {
-                    column.Spacing(8);
-                    PatientAndDoctor(column, input.PatientName, input.PatientCpf, input.PatientBirthDate,
-                        input.DoctorName, input.CouncilNumber, input.CouncilState, input.Rqe);
+                    column.Spacing(16);
 
-                    column.Item().Text($"Atendimento: {input.AppointmentAt:dd/MM/yyyy HH:mm} (UTC)");
+                    column.Item().Row(row =>
+                    {
+                        row.Spacing(10);
+                        row.RelativeItem().Element(c => PatientBox(c, input.PatientName, input.PatientCpf, input.PatientBirthDate));
+                        row.RelativeItem().Element(c => InfoBox(c, "PROFISSIONAL", input.DoctorName,
+                            $"CRM {input.CouncilNumber}/{input.CouncilState}",
+                            string.IsNullOrWhiteSpace(input.Rqe) ? null : $"RQE {input.Rqe}",
+                            input.Specialty));
+                        row.RelativeItem().Element(c => InfoBox(c, "ATENDIMENTO",
+                            FormatLocalDateTime(input.AppointmentAt, input.TimeZoneId),
+                            Capitalize(TimeZoneLabel(input.TimeZoneId)),
+                            ModalityLabel(input.AppointmentType)));
+                    });
 
-                    column.Item().PaddingTop(6).Text("Registro clinico").Bold();
-                    LexicalContentRenderer.Render(column, input.ContentJson);
+                    column.Item().Column(content =>
+                    {
+                        content.Spacing(6);
+                        content.Item().Element(SectionLabel).Text("REGISTRO CLÍNICO");
+                        LexicalContentRenderer.Render(content, input.ContentJson);
+                    });
+
+                    column.Item().ShowEntire().Element(Seal).Column(seal =>
+                    {
+                        seal.Spacing(2);
+                        seal.Item().Text($"Assinado digitalmente por {input.DoctorName}").SemiBold();
+                        seal.Item().Text($"CRM {input.CouncilNumber}/{input.CouncilState} — em {LocalDateTime(input.SignedAt, input.TimeZoneId)}")
+                            .FontSize(8).FontColor(TextSecondary);
+                        seal.Item().Text("A assinatura está no próprio arquivo PDF; qualquer alteração no documento a invalida.")
+                            .FontSize(8).FontColor(TextSecondary);
+                    });
                 });
 
                 page.Footer().Element(f => Footer(f, input.DocumentPublicId));
@@ -77,30 +133,53 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
             {
                 Frame(page);
 
-                page.Header().Element(h => Header(h, "RECEITA DIGITAL"));
+                page.Header().Element(h => Header(h, "RECEITA DIGITAL", "Receituário simples"));
 
-                page.Content().PaddingVertical(10).Column(column =>
+                page.Content().PaddingVertical(16).Column(column =>
                 {
-                    column.Spacing(8);
-                    PatientAndDoctor(column, input.PatientName, input.PatientCpf, input.PatientBirthDate,
-                        input.DoctorName, input.CouncilNumber, input.CouncilState, input.Rqe);
+                    column.Spacing(16);
 
-                    column.Item().Text($"Emissao: {input.IssuedAt:dd/MM/yyyy HH:mm} (UTC)");
-                    column.Item().Text($"Validade: {input.ExpiresAt:dd/MM/yyyy}");
+                    var registration = $"CRM {input.CouncilNumber}/{input.CouncilState}";
+                    if (!string.IsNullOrWhiteSpace(input.Rqe))
+                        registration += $" — RQE {input.Rqe}";
 
-                    column.Item().PaddingTop(6).Text("Prescricao").Bold();
-                    column.Item().Text(input.ContentText);
-
-                    column.Item().PaddingTop(16).Row(row =>
+                    column.Item().Row(row =>
                     {
-                        row.ConstantItem(110).Image(qr);
-                        row.RelativeItem().PaddingLeft(10).AlignMiddle().Text(text =>
+                        row.Spacing(12);
+                        row.RelativeItem().Element(c => PatientBox(c, input.PatientName, input.PatientCpf, input.PatientBirthDate));
+                        row.RelativeItem().Element(c => InfoBox(c, "PROFISSIONAL", input.DoctorName, registration, input.Specialty));
+                    });
+
+                    column.Item().Column(content =>
+                    {
+                        content.Spacing(6);
+                        content.Item().Element(SectionLabel).Text("PRESCRIÇÃO");
+                        content.Item().Text(input.ContentText).FontSize(11).LineHeight(1.5f);
+                    });
+
+                    column.Item().Text(text =>
+                    {
+                        text.Span("Emissão: ").SemiBold();
+                        text.Span(LocalDateTime(input.IssuedAt, input.TimeZoneId));
+                        text.Span("     ");
+                        text.Span("Validade: ").SemiBold();
+                        text.Span(LocalDate(input.ExpiresAt, input.TimeZoneId));
+                    });
+
+                    column.Item().ShowEntire().Element(Seal).Row(row =>
+                    {
+                        row.ConstantItem(72).Image(qr);
+                        row.RelativeItem().PaddingLeft(12).AlignMiddle().Column(seal =>
                         {
-                            text.Span("Verificacao: ").Bold();
-                            text.Span(input.QrTargetUrl).FontSize(8);
-                            text.Line(string.Empty);
-                            text.Span("O codigo de acesso foi enviado separadamente ao paciente.")
-                                .FontSize(8).Italic();
+                            seal.Spacing(2);
+                            seal.Item().Text($"Assinado digitalmente por {input.DoctorName}").SemiBold();
+                            seal.Item().Text($"CRM {input.CouncilNumber}/{input.CouncilState} — em {LocalDateTime(input.IssuedAt, input.TimeZoneId)}")
+                                .FontSize(8).FontColor(TextSecondary);
+                            seal.Item().Text("A assinatura está no próprio arquivo PDF. Para conferir, aponte a câmera para o QR Code ou acesse:")
+                                .FontSize(8).FontColor(TextSecondary);
+                            seal.Item().Text(input.QrTargetUrl).FontSize(8).FontColor(Primary);
+                            seal.Item().Text("O código de acesso foi enviado separadamente ao paciente.")
+                                .FontSize(8).Italic().FontColor(TextSecondary);
                         });
                     });
                 });
@@ -121,43 +200,98 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
     {
         page.Size(PageSizes.A4);
         page.Margin(2, Unit.Centimetre);
-        page.DefaultTextStyle(style => style.FontSize(10).FontFamily(Fonts.Calibri));
+        page.PageColor(Colors.White);
+        page.DefaultTextStyle(style => style.FontSize(10).FontFamily(FontFamily).FontColor(TextPrimary).LineHeight(1.3f));
     }
 
-    private static void Header(IContainer container, string title) =>
+    private static void Header(IContainer container, string title, string subtitle) =>
         container.Column(column =>
         {
-            column.Item().Text("MEDORA").Bold().FontSize(16);
-            column.Item().Text(title).FontSize(12);
-            column.Item().PaddingTop(4).Text(PdfWatermark.Text)
-                .FontSize(8).Bold().FontColor(Colors.Red.Medium);
-            column.Item().PaddingTop(4).LineHorizontal(1);
+            column.Item().PaddingBottom(10).Row(row =>
+            {
+                row.ConstantItem(22).Svg(ShieldSvg);
+                row.RelativeItem().PaddingLeft(8).Column(brand =>
+                {
+                    brand.Item().Text("Medora").FontSize(15).Bold();
+                    brand.Item().Text("Telemedicina").FontSize(7.5f).FontColor(TextSecondary);
+                });
+                row.RelativeItem().AlignRight().Column(heading =>
+                {
+                    heading.Item().AlignRight().Text(title).FontSize(13).Bold().LetterSpacing(0.06f);
+                    heading.Item().AlignRight().Text(subtitle).FontSize(7.5f).FontColor(TextSecondary);
+                });
+            });
+
+            column.Item().LineHorizontal(1.5f).LineColor(Primary);
+
+            column.Item().PaddingTop(10)
+                .Border(0.75f).BorderColor(Danger).CornerRadius(3)
+                .PaddingVertical(4).PaddingHorizontal(8)
+                .AlignCenter().Text(PdfWatermark.Text)
+                .FontSize(7).Bold().FontColor(Danger).LetterSpacing(0.04f);
         });
 
     private static void Footer(IContainer container, Guid publicId) =>
         container.Column(column =>
         {
-            column.Item().LineHorizontal(1);
-            column.Item().PaddingTop(4).Text(PdfWatermark.Text).FontSize(7).FontColor(Colors.Red.Medium);
-            column.Item().Text($"Documento {publicId}").FontSize(7);
+            column.Item().LineHorizontal(0.75f).LineColor(Border);
+            column.Item().PaddingTop(6).DefaultTextStyle(style => style.FontSize(7).FontColor(TextFooter)).Row(row =>
+            {
+                row.RelativeItem().Text($"Documento {publicId}");
+                row.AutoItem().Text(text =>
+                {
+                    text.Span("Página ");
+                    text.CurrentPageNumber();
+                    text.Span(" de ");
+                    text.TotalPages();
+                });
+            });
         });
 
-    private static void PatientAndDoctor(
-        ColumnDescriptor column,
-        string patientName, string patientCpf, DateOnly patientBirthDate,
-        string doctorName, string councilNumber, string councilState, string? rqe)
+    private static void PatientBox(IContainer container, string name, string cpf, DateOnly birthDate) =>
+        InfoBox(container, "PACIENTE", name, $"CPF {cpf}", $"Nascimento {birthDate:dd/MM/yyyy}");
+
+    private static void InfoBox(IContainer container, string label, string title, params string?[] lines) =>
+        container
+            .Background(SurfaceAlt).Border(0.75f).BorderColor(Border).CornerRadius(4)
+            .Padding(10)
+            .Column(column =>
+            {
+                column.Spacing(1);
+                column.Item().Element(SectionLabel).Text(label);
+                column.Item().PaddingTop(2).Text(title).FontSize(10.5f).SemiBold();
+
+                foreach (var line in lines.Where(line => !string.IsNullOrWhiteSpace(line)))
+                    column.Item().Text(line!).FontSize(9);
+            });
+
+    private static IContainer SectionLabel(IContainer container) =>
+        container.DefaultTextStyle(style => style.FontSize(7).Bold().FontColor(TextSecondary).LetterSpacing(0.08f));
+
+    private static IContainer Seal(IContainer container) =>
+        container.Background(SurfaceAlt).Border(0.75f).BorderColor(BorderStrong).CornerRadius(4).Padding(10);
+
+    private static string FormatLocalDateTime(DateTimeOffset utc, string timeZoneId) =>
+        ScheduleTime.FormatLocal(utc, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId));
+
+    private static string LocalDateTime(DateTimeOffset utc, string timeZoneId) =>
+        $"{FormatLocalDateTime(utc, timeZoneId)} ({TimeZoneLabel(timeZoneId)})";
+
+    private static string LocalDate(DateTimeOffset utc, string timeZoneId) =>
+        ScheduleTime.LocalDate(utc, TimeZoneInfo.FindSystemTimeZoneById(timeZoneId)).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+
+    private static string TimeZoneLabel(string timeZoneId) =>
+        timeZoneId == DoctorSchedule.DefaultTimeZoneId ? "horário de Brasília" : timeZoneId;
+
+    private static string Capitalize(string text) =>
+        string.IsNullOrEmpty(text) ? text : char.ToUpperInvariant(text[0]) + text[1..];
+
+    private static string ModalityLabel(AvailabilityType type) => type switch
     {
-        column.Item().Text("Paciente").Bold();
-        column.Item().Text($"{patientName} - CPF {patientCpf} - nascimento {patientBirthDate:dd/MM/yyyy}");
-
-        column.Item().PaddingTop(6).Text("Profissional").Bold();
-        var registration = $"CRM {councilNumber}/{councilState}";
-
-        if (!string.IsNullOrWhiteSpace(rqe))
-            registration += $" - RQE {rqe}";
-        
-        column.Item().Text($"{doctorName} - {registration}");
-    }
+        AvailabilityType.Online => "Teleconsulta",
+        AvailabilityType.InPerson => "Presencial",
+        _ => "Teleconsulta ou presencial"
+    };
 
     private static DocumentMetadata BaseMetadata(string title, string keywords) =>
         new()

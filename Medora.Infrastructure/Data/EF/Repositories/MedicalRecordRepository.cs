@@ -11,7 +11,7 @@ public class MedicalRecordRepository(AppDbContext context) : IMedicalRecordRepos
             .Include(mr => mr.Patient).ThenInclude(p => p.Person)
             .Include(mr => mr.Doctor).ThenInclude(d => d.Person)
             .Include(mr => mr.Doctor).ThenInclude(d => d.ProfessionalRegistration)
-            .Include(mr => mr.Doctor).ThenInclude(d => d.RqeDoctors)
+            .Include(mr => mr.Doctor).ThenInclude(d => d.RqeDoctors).ThenInclude(r => r.Specialty)
             .Include(mr => mr.Appointment)
             .FirstOrDefaultAsync(mr => mr.Id == id, cancellationToken);
 }
