@@ -24,8 +24,14 @@ public class FinalizeMedicalRecordUseCase(
         var record = await records.GetForFinalizationAsync(input.MedicalRecordId, cancellationToken)
             ?? throw new NotFoundException("Prontuário não encontrado.");
 
+        if (record.Doctor.Person.UserId != input.ActingUserId)
+            throw new NotFoundException("Prontuário não encontrado.");
+
         if (record.IsFinalized)
             throw new ConflictException("O prontuário já foi finalizado.");
+
+        if (string.IsNullOrWhiteSpace(record.ContentJson))
+            throw new ConflictException("O prontuário está vazio.");
 
         var registration = record.Doctor.ProfessionalRegistration.OrderBy(pr => pr.Id).FirstOrDefault()
             ?? throw new ConflictException("O médico não possui registro profissional cadastrado; o documento não pode ser emitido.");
