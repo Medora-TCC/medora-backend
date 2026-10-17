@@ -12,6 +12,8 @@ public interface IDocumentSignatureRepository
 
     Task<DocumentSignature?> GetByPrescriptionIdAsync(long prescriptionId, CancellationToken cancellationToken);
 
+    Task<DocumentSignature?> GetByMedicalRecordIdAsync(long medicalRecordId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<DocumentSignature>> ListPendingWithoutEnvelopeAsync(TimeSpan olderThan, int limit, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<DocumentSignature>> ListAwaitingCollectionAsync(TimeSpan olderThan, TimeSpan abandonedAfter, int limit, CancellationToken cancellationToken);

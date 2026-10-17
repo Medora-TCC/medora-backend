@@ -1,0 +1,59 @@
+using System.Security.Claims;
+using Medora.Api.Contracts;
+using Medora.Application.UseCases.MedicalRecords;
+using Medora.Application.UseCases.MedicalRecords.Finalize;
+using Medora.Application.UseCases.MedicalRecords.GetByAppointment;
+using Medora.Application.UseCases.MedicalRecords.GetPdf;
+using Medora.Application.UseCases.MedicalRecords.SaveDraft;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Medora.Api.Controllers;
+
+[ApiController]
+[Authorize(Policy = "Doctor")]
+public class MedicalRecordController(
+    GetMedicalRecordByAppointmentUseCase getByAppointmentUseCase,
+    SaveMedicalRecordDraftUseCase saveDraftUseCase,
+    FinalizeMedicalRecordUseCase finalizeUseCase,
+    GetMedicalRecordPdfUseCase getPdfUseCase
+) : ControllerBase
+{
+    // TODO: mesma coisa do DoctorScheduleController
+    private Guid CurrentUserId =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+            ? userId
+            : throw new UnauthorizedAccessException();
+
+    [HttpGet("api/appointments/{appointmentId:long}/medical-record")]
+    public async Task<ActionResult<MedicalRecordOutput>> GetByAppointment(long appointmentId, CancellationToken cancellationToken)
+    {
+        var output = await getByAppointmentUseCase.Execute(new GetMedicalRecordByAppointmentInput(CurrentUserId, appointmentId), cancellationToken);
+
+        return output is null ? NoContent() : Ok(output);
+    }
+
+    [HttpPut("api/appointments/{appointmentId:long}/medical-record")]
+    public async Task<ActionResult<MedicalRecordOutput>> SaveDraft(long appointmentId, [FromBody] SaveMedicalRecordRequest request, CancellationToken cancellationToken)
+    {
+        var output = await saveDraftUseCase.Execute(new SaveMedicalRecordDraftInput(CurrentUserId, appointmentId, request.ContentJson), cancellationToken);
+
+        return Ok(output);
+    }
+
+    [HttpPost("api/medical-records/{id:long}/finalize")]
+    public async Task<ActionResult<FinalizeMedicalRecordOutput>> Finalize(long id, CancellationToken cancellationToken)
+    {
+        var output = await finalizeUseCase.Execute(new FinalizeMedicalRecordInput(id, CurrentUserId), cancellationToken);
+
+        return Ok(output);
+    }
+
+    [HttpGet("api/medical-records/{id:long}/pdf")]
+    public async Task<ActionResult<GetMedicalRecordPdfOutput>> GetPdf(long id, CancellationToken cancellationToken)
+    {
+        var output = await getPdfUseCase.Execute(new GetMedicalRecordPdfInput(CurrentUserId, id), cancellationToken);
+
+        return Ok(output);
+    }
+}
