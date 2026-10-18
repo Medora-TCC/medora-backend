@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.Json;
 using Medora.Application.Messages;
+using Medora.Application.UseCases.Doctors.BackgroundVerifyDoctor;
 using Polly.CircuitBreaker;
 using Polly.Timeout;
 using RabbitMQ.Client;
@@ -69,7 +70,7 @@ public class DoctorVerificationWorker(
             }
 
             await using var scope = serviceProvider.CreateAsyncScope();
-            var useCase = scope.ServiceProvider.GetRequiredService<IVerifyDoctorUseCase>();
+            var useCase = scope.ServiceProvider.GetRequiredService<BackgroundVerifyDoctorUseCase>();
 
             await useCase.Verify(message.DoctorId);
 

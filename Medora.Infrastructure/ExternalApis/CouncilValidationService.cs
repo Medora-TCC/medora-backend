@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.UseCases.Doctors.Register.CrmRqeData;
 using Microsoft.Extensions.Configuration;
@@ -51,7 +52,11 @@ public class CouncilValidationService(
         var rqes = (data.Specialties ?? [])
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .SelectMany(s => s!.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-            .Select(s => s.Replace("- RQE Nº: ", ";"))
+            .Select(s =>
+            {
+                var m = RqeRegex.Match(s);
+                return m.Success ? $"{m.Groups["nome"].Value};{m.Groups["rqe"].Value}" : s;
+            })
             .ToList();
 
         var crms = (data.OthersInscriptions ?? string.Empty)
@@ -62,4 +67,8 @@ public class CouncilValidationService(
 
         return new CrmRqeResponse(crms, rqes, isValid);
     }
+
+    private static readonly Regex RqeRegex =
+        new(@"^(?<nome>.*?)\s*-\s*RQE\s*N[º°o]\.?\s*:?\s*(?<rqe>\w+)\s*$",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled);
 }
