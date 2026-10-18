@@ -24,7 +24,7 @@ public class GetMedicalRecordPdfUseCase(IMedicalRecordRepository records, IDocum
             : signature.UnsignedObjectKey;
 
         if (string.IsNullOrEmpty(objectKey))
-            throw new ConflictException("O PDF do prontuário não está disponível no momento.");
+            return new GetMedicalRecordPdfOutput(signature.Status, null, null);
 
         var url = await storage.GetDownloadUrlAsync(signature.BucketName, objectKey, UrlLifetimeMinutes);
 
