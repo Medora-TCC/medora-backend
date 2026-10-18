@@ -72,4 +72,17 @@ public class AppointmentController(
 
         return NoContent();
     }
+
+    [HttpPost("{id:long}/telemedicine-consent")]
+    [Authorize(Roles = "PATIENT")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> AcceptTelemedicineConsent(long id)
+    {
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
+        var userAgent = Request.Headers.UserAgent.ToString();
+
+        await acceptTelemedicineConsentUseCase.Execute(CurrentUserId, id, ipAddress, userAgent);
+
+        return NoContent();
+    }
 }
