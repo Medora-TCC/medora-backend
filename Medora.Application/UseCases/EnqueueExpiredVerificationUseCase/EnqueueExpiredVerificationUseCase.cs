@@ -1,4 +1,5 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Messages;
 using Microsoft.Extensions.Logging;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace Medora.Application.UseCases.EnqueueExpiredVerificationUseCase;
 
 public class EnqueueExpiredVerificationUseCase(
-    IVerificationQueries verificationQueries,
+    IDoctorVerificationRepository repository,
     IMessageBus messageBus,
     TimeProvider clock,
     ILogger<EnqueueExpiredVerificationUseCase> logger
@@ -32,17 +33,17 @@ public class EnqueueExpiredVerificationUseCase(
 
         while (true)
         {
-            var ids = await verificationQueries.GetExpiredDoctorVerification(BatchSize, cutOff, staleCutOff, now, ct);
+            var ids = await repository.GetExpiredDoctorVerification(BatchSize, cutOff, staleCutOff, now, ct);
 
             if (!ids.Any()) break;
 
             await messageBus.PublishBatchAsync(
                 QueueNames.VerificationExpired, ids.Select(id => new VerificationExpiredMessage(Guid.NewGuid(), id)),
                 ct);
-            
+
             total += ids.Count();
         }
-        
+
         logger.LogInformation("{Total}, verificações enfileiradas para verificação", total);
     }
 }

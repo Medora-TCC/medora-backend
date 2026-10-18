@@ -33,7 +33,6 @@ public class UnitOfWork(AppDbContext context) : IUnitOfWork
         {
             throw new ConcurrentUpdateException("A linha foi alterada por outra transação desde a leitura.", exception);
         }
-
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                                                   {
                                                       SqlState: PostgresErrorCodes.UniqueViolation,

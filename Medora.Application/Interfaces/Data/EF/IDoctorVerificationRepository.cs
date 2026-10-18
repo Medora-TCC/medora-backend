@@ -1,6 +1,6 @@
-﻿namespace Medora.Application.Interfaces.Data.Dapper.Queries;
+﻿namespace Medora.Application.Interfaces.Data.EF;
 
-public interface IVerificationQueries
+public interface IDoctorVerificationRepository
 {
     Task<IReadOnlyCollection<Guid>> GetExpiredDoctorVerification(
         int batchSize,
