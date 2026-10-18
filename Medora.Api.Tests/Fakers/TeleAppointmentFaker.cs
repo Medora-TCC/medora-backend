@@ -20,9 +20,7 @@ public class TeleAppointmentFaker : Faker<TeleAppointment>
         {
             t.SetTeleAppointmentDetails(
                 meetingUrl: $"https://medora/teleconsultas/sala/{t.MeetingCode}",
-                platform: "Medora WEBRTC",
-                isTermDoctorAccepted: false,
-                isTermPatientAccepted: false);
+                platform: "Medora WEBRTC");
         });
     }
 }
