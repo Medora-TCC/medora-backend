@@ -1,11 +1,14 @@
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.UseCases.MedicalRecords.SaveDraft;
 
 namespace Medora.Application.UseCases.MedicalRecords.GetByAppointment;
 
-public class GetMedicalRecordByAppointmentUseCase(AppointmentAccessHelper appointmentAccess,IMedicalRecordRepository records)
+public class GetMedicalRecordByAppointmentUseCase(
+    AppointmentAccessHelper appointmentAccess,
+    IMedicalRecordRepository records)
 {
-    public async Task<MedicalRecordOutput?> Execute(GetMedicalRecordByAppointmentInput input, CancellationToken cancellationToken = default)
+    public async Task<AppointmentMedicalRecordOutput> Execute(GetMedicalRecordByAppointmentInput input, CancellationToken cancellationToken = default)
     {
         var access = await appointmentAccess.Resolve(input.UserId, input.AppointmentId);
 
@@ -13,7 +16,11 @@ public class GetMedicalRecordByAppointmentUseCase(AppointmentAccessHelper appoin
             throw new UnauthorizedAccessException("Só o médico da consulta pode ver o prontuário.");
 
         var record = await records.GetByAppointmentIdAsync(input.AppointmentId, cancellationToken);
+        var status = access.Appointment.Status;
 
-        return record is null ? null : MedicalRecordOutput.From(record);
+        return new AppointmentMedicalRecordOutput(
+            record is null ? null : MedicalRecordOutput.From(record),
+            status,
+            SaveMedicalRecordDraftUseCase.Writable.Contains(status));
     }
 }

@@ -26,11 +26,11 @@ public class MedicalRecordController(
             : throw new UnauthorizedAccessException();
 
     [HttpGet("api/appointments/{appointmentId:long}/medical-record")]
-    public async Task<ActionResult<MedicalRecordOutput>> GetByAppointment(long appointmentId, CancellationToken cancellationToken)
+    public async Task<ActionResult<AppointmentMedicalRecordOutput>> GetByAppointment(long appointmentId, CancellationToken cancellationToken)
     {
         var output = await getByAppointmentUseCase.Execute(new GetMedicalRecordByAppointmentInput(CurrentUserId, appointmentId), cancellationToken);
 
-        return output is null ? NoContent() : Ok(output);
+        return Ok(output);
     }
 
     [HttpPut("api/appointments/{appointmentId:long}/medical-record")]

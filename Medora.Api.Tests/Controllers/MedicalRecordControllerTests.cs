@@ -1,11 +1,14 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Medora.Api.Tests.Fakers;
 using Medora.Api.Tests.Fakers.Doctor;
 using Medora.Api.Tests.Seeding;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Application.UseCases.MedicalRecords;
+using Medora.Application.UseCases.MedicalRecords.GetByAppointment;
 using Medora.Domain.Enums;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +21,8 @@ public class MedicalRecordControllerTests : IntegrationTestBase
     private const string Content = """{"root":{"type":"root","children":[{"type":"paragraph","children":[{"type":"text","text":"Paciente relata diarréia.","format":0}]}]}}""";
 
     private const string OtherContent = """{"root":{"type":"root","children":[{"type":"paragraph","children":[{"type":"text","text":"Retorno em 15 dias.","format":0}]}]}}""";
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
 
     private Guid _doctorUserId;
     private Guid _otherDoctorUserId;
@@ -65,13 +70,27 @@ public class MedicalRecordControllerTests : IntegrationTestBase
     private Task<HttpResponseMessage> SaveDraft(long appointmentId, string contentJson) => Client.PutAsJsonAsync(DraftUrl(appointmentId), new { contentJson });
 
     [Fact]
-    public async Task Get_BeforeAnySave_ReturnsNoContent()
+    public async Task Get_BeforeAnySave_ReturnsNoRecordAndWritable()
     {
         AuthenticateAs(_doctorUserId, "DOCTOR");
 
-        var response = await Client.GetAsync(DraftUrl(_confirmedAppointmentId));
+        var body = await Client.GetFromJsonAsync<AppointmentMedicalRecordOutput>(DraftUrl(_confirmedAppointmentId), Json);
 
-        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.NotNull(body);
+        Assert.Null(body.Record);
+        Assert.True(body.IsWritable);
+    }
+
+    [Fact]
+    public async Task Get_OnAppointmentNotConfirmed_IsNotWritable()
+    {
+        AuthenticateAs(_doctorUserId, "DOCTOR");
+
+        var body = await Client.GetFromJsonAsync<AppointmentMedicalRecordOutput>(DraftUrl(_scheduledAppointmentId), Json);
+
+        Assert.NotNull(body);
+        Assert.False(body.IsWritable);
+        Assert.Equal(AppointmentStatus.Scheduled, body.AppointmentStatus);
     }
 
     [Fact]
@@ -81,12 +100,12 @@ public class MedicalRecordControllerTests : IntegrationTestBase
 
         var first = await SaveDraft(_confirmedAppointmentId, Content);
         Assert.True(first.StatusCode == HttpStatusCode.OK, await first.Content.ReadAsStringAsync());
-        var created = await first.Content.ReadFromJsonAsync<MedicalRecordOutput>();
+        var created = await first.Content.ReadFromJsonAsync<MedicalRecordOutput>(Json);
 
         var second = await SaveDraft(_confirmedAppointmentId, OtherContent);
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
 
-        var current = await Client.GetFromJsonAsync<MedicalRecordOutput>(DraftUrl(_confirmedAppointmentId));
+        var current = (await Client.GetFromJsonAsync<AppointmentMedicalRecordOutput>(DraftUrl(_confirmedAppointmentId), Json))?.Record;
 
         Assert.NotNull(created);
         Assert.NotNull(current);
@@ -158,7 +177,7 @@ public class MedicalRecordControllerTests : IntegrationTestBase
     public async Task Finalize_ByAnotherDoctor_ReturnsNotFound()
     {
         AuthenticateAs(_doctorUserId, "DOCTOR");
-        var saved = await (await SaveDraft(_confirmedAppointmentId, Content)).Content.ReadFromJsonAsync<MedicalRecordOutput>();
+        var saved = await (await SaveDraft(_confirmedAppointmentId, Content)).Content.ReadFromJsonAsync<MedicalRecordOutput>(Json);
 
         AuthenticateAs(_otherDoctorUserId, "DOCTOR");
         var response = await Client.PostAsync($"api/medical-records/{saved!.Id}/finalize", null);
@@ -170,7 +189,7 @@ public class MedicalRecordControllerTests : IntegrationTestBase
     public async Task GetPdf_BeforeFinalizing_ReturnsNotFound()
     {
         AuthenticateAs(_doctorUserId, "DOCTOR");
-        var saved = await (await SaveDraft(_confirmedAppointmentId, Content)).Content.ReadFromJsonAsync<MedicalRecordOutput>();
+        var saved = await (await SaveDraft(_confirmedAppointmentId, Content)).Content.ReadFromJsonAsync<MedicalRecordOutput>(Json);
 
         var response = await Client.GetAsync($"api/medical-records/{saved!.Id}/pdf");
 
