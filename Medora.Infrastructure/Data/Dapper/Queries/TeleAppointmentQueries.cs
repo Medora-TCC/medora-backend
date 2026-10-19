@@ -1,5 +1,7 @@
-﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.UseCases.Patients.AcceptTerms;
+﻿using Dapper;
+using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Appointments.TeleConsentment;
 using Medora.Domain.Models;
 using RabbitMQ.Client;
 using System;
@@ -8,7 +10,7 @@ using System.Text;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
-public class TeleAppointmentQueries : ITeleAppointmentQueries
+public class TeleAppointmentQueries(ISqlConnectionFactory connectionFactory) : ITeleAppointmentQueries
 {
     public async Task<TeleConsentContext?> GetConsentContext(long appointmentId)
     {
