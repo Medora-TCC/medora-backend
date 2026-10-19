@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Medora.Infrastructure.Data.EF.Repositories;
 
-public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unitOfWork)
+public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unitOfWork) : IDoctorVerificationRepository
 {
     public async Task<IReadOnlyCollection<Guid>> GetExpiredDoctorVerification(
         int batchSize,
@@ -56,6 +56,7 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
             .Where(d => d.Id == id)
             .Select(d => new DoctorVerificationData(
                 d.Id,
+                d.Person.FullName,
                 d.Status,
                 d.ProfessionalRegistration,
                 d.RqeDoctors,
@@ -63,5 +64,16 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
                 d.VerificationStatus,
                 d.LastQueuedVerificationAt))
             .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task SaveVerificationResultAsync(Guid doctorId, DoctorStatus newStatus, DateTime timestamp,
+        CancellationToken ct)
+    {
+        var rows = await context.Doctors
+            .Where(d => d.Id == doctorId && d.VerificationStatus == VerificationStatus.Pending)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(d => d.Status, newStatus)
+                .SetProperty(d => d.VerificationDate,  timestamp), ct);
+        
     }
 }

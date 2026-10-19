@@ -1,4 +1,5 @@
 ﻿using Medora.Application.Dtos.Verification;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.Interfaces.Data.EF;
 
@@ -12,4 +13,6 @@ public interface IDoctorVerificationRepository
         CancellationToken ct);
 
     Task<DoctorVerificationData?> GetVerificationDataAsync(Guid id, CancellationToken ct);
+
+    Task SaveVerificationResultAsync(Guid doctorId, DoctorStatus newStatus, DateTime timestamp, CancellationToken ct);
 }
