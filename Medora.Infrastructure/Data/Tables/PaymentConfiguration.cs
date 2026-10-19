@@ -63,6 +63,11 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .IsRequired()
             .HasDefaultValue(1);
 
+        builder.Property(p => p.HoldReason)
+            .HasMaxLength(500);
+
+        builder.Ignore(p => p.IsHeld);
+
         builder.HasOne(p => p.Appointment)
             .WithMany()
             .HasForeignKey(p => p.AppointmentId)

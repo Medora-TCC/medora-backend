@@ -97,6 +97,54 @@ public class Payment : IAuditable, ISoftDeletable
         RefundReason = reason;
     }
 
+    /// <summary>
+    /// Gets why an administrator held the payout of this payment. Null when it is not held.
+    /// </summary>
+    public string? HoldReason { get; private set; }
+
+    /// <summary>
+    /// Gets when the payout was held.
+    /// </summary>
+    public DateTimeOffset? HeldAt { get; private set; }
+
+    /// <summary>
+    /// Gets the user identifier of the administrator who held the payout.
+    /// </summary>
+    public Guid? HeldByUserId { get; private set; }
+
+    /// <summary>
+    /// Gets whether the payout of this payment is held and stays out of the closings.
+    /// </summary>
+    public bool IsHeld => HeldAt is not null;
+
+    /// <summary>
+    /// Holds the payout of a captured payment until an administrator releases it.
+    /// </summary>
+    /// <param name="reason">Why the payout is held.</param>
+    /// <param name="userId">The administrator's user identifier.</param>
+    public void Hold(string reason, Guid userId)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("Hold reason is required.", nameof(reason));
+
+        if (Status != PaymentStatus.Captured)
+            throw new InvalidOperationException("Only a captured payment can be held.");
+
+        HoldReason = reason.Trim();
+        HeldAt = DateTimeOffset.UtcNow;
+        HeldByUserId = userId;
+    }
+
+    /// <summary>
+    /// Releases a held payout, so it can enter the next closing.
+    /// </summary>
+    public void ReleaseHold()
+    {
+        HoldReason = null;
+        HeldAt = null;
+        HeldByUserId = null;
+    }
+
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
