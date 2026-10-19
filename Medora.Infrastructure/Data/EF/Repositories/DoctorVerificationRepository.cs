@@ -1,4 +1,5 @@
-﻿using Medora.Application.Interfaces.Data.EF;
+﻿using Medora.Application.Dtos.Verification;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +21,7 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
         var ids = await context.Database
             .SqlQuery<Guid>($"""
                              SELECT "Id" AS "Value"
-                             FROM "Doctor"
+                             FROM "Doctors"
                              WHERE "VerificationDate" < {cutoffDate}
                                  AND (
                                      "VerificationStatus" <> {pending}
@@ -45,5 +46,22 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
         await unitOfWork.CommitAsync(ct);
 
         return ids;
+    }
+
+    public async Task<DoctorVerificationData?> GetVerificationDataAsync(Guid id, CancellationToken ct)
+    {
+        return await context.Doctors
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Where(d => d.Id == id)
+            .Select(d => new DoctorVerificationData(
+                d.Id,
+                d.Status,
+                d.ProfessionalRegistration,
+                d.RqeDoctors,
+                d.VerificationDate,
+                d.VerificationStatus,
+                d.LastQueuedVerificationAt))
+            .FirstOrDefaultAsync(ct);
     }
 }
