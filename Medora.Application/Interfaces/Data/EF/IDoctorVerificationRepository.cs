@@ -1,4 +1,6 @@
-﻿namespace Medora.Application.Interfaces.Data.EF;
+﻿using Medora.Application.Dtos.Verification;
+
+namespace Medora.Application.Interfaces.Data.EF;
 
 public interface IDoctorVerificationRepository
 {
@@ -8,4 +10,6 @@ public interface IDoctorVerificationRepository
         DateTime staleCutoff,
         DateTime now,
         CancellationToken ct);
+
+    Task<DoctorVerificationData?> GetVerificationDataAsync(Guid id, CancellationToken ct);
 }

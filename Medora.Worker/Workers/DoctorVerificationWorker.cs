@@ -25,30 +25,30 @@ public class DoctorVerificationWorker(
     
     private static readonly string RetryQueue = $"{QueueNames.VerificationExpired}.retry";
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken cancellationToken)
     {
         logger.LogInformation("{WorkerKey} Iniciado", WorkerKey);
 
-        await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
+        await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-        await DeclareRetryTopologyAsync(channel, stoppingToken);
+        await DeclareRetryTopologyAsync(channel, cancellationToken);
 
-        await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: stoppingToken);
+        await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: cancellationToken);
 
         var consumer = new AsyncEventingBasicConsumer(channel);
 
-        consumer.ReceivedAsync += (_, ea) => HandleMessageAsync(channel, ea, stoppingToken);
+        consumer.ReceivedAsync += (_, ea) => HandleMessageAsync(channel, ea, cancellationToken);
 
         await channel.BasicConsumeAsync(
             queue: QueueNames.VerificationExpired,
             autoAck: false,
             consumer: consumer,
-            cancellationToken: stoppingToken
+            cancellationToken: cancellationToken
         );
 
         try
         {
-            await Task.Delay(Timeout.Infinite, stoppingToken);
+            await Task.Delay(Timeout.Infinite, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -56,7 +56,7 @@ public class DoctorVerificationWorker(
         }
     }
 
-    private async Task HandleMessageAsync(IChannel channel, BasicDeliverEventArgs ea, CancellationToken stoppingToken)
+    private async Task HandleMessageAsync(IChannel channel, BasicDeliverEventArgs ea, CancellationToken cancellationToken)
     {
         try
         {
@@ -72,7 +72,7 @@ public class DoctorVerificationWorker(
             await using var scope = serviceProvider.CreateAsyncScope();
             var useCase = scope.ServiceProvider.GetRequiredService<BackgroundVerifyDoctorUseCase>();
 
-            await useCase.Verify(message.DoctorId);
+            await useCase.Verify(message.DoctorId, cancellationToken);
 
             await SafeAckAsync(channel, ea.DeliveryTag);
         }
@@ -82,7 +82,7 @@ public class DoctorVerificationWorker(
                 WorkerKey, ea.DeliveryTag);
             await SafeNackAsync(channel, ea.DeliveryTag, requeue: false);
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             logger.LogInformation("{WorkerKey} Cancelado durante o processamento. Devolvendo à fila", WorkerKey);
             await SafeNackAsync(channel, ea.DeliveryTag, requeue: true);
