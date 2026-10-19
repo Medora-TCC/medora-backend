@@ -1,11 +1,14 @@
-using System.Security.Claims;
 using Medora.Api.Contracts;
+using Medora.Application.Appointments.TeleConsentment;
 using Medora.Application.UseCases.Appointments.ChangeAppointmentStatus;
 using Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 using Medora.Application.UseCases.Appointments.GetPatientAppointments;
 using Medora.Application.UseCases.Appointments.ScheduleAppointment;
+using Medora.Application.UseCases.Appointments.TeleConsentment;
+using Medora.Application.UseCases.Appointments.TeleConsentment.Get;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -16,7 +19,9 @@ public class AppointmentController(
     ScheduleAppointmentUseCase scheduleAppointmentUseCase,
     ChangeAppointmentStatusUseCase changeAppointmentStatusUseCase,
     GetPatientAppointmentsUseCase getPatientAppointmentsUseCase,
-    GetDoctorAppointmentsUseCase getDoctorAppointmentsUseCase
+    GetDoctorAppointmentsUseCase getDoctorAppointmentsUseCase,
+    AcceptTelemedicineConsentUseCase acceptTelemedicineConsentUseCase,
+    GetTelemedicineConsentUseCase getTelemedicineConsentUseCase
 ) : ControllerBase
 {
     // TODO: mesma coisa do DoctorScheduleController
@@ -84,5 +89,12 @@ public class AppointmentController(
         await acceptTelemedicineConsentUseCase.Execute(CurrentUserId, id, ipAddress, userAgent);
 
         return NoContent();
+    }
+
+    [HttpGet("{id:long}/telemedicine-consent")]
+    [ProducesResponseType(typeof(TelemedicineConsentStatusOutput), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TelemedicineConsentStatusOutput>> GetTelemedicineConsent(long id)
+    {
+        return Ok(await getTelemedicineConsentUseCase.Execute(CurrentUserId, id));
     }
 }
