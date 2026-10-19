@@ -6,5 +6,6 @@ namespace Medora.Application.UseCases.Appointments.TeleConsentment;
 
 public record TelemedicineConsentStatusOutput(
     bool Accepted,
-    DateTimeOffset? AcceptedAt,
-    TelemedicineTermDto? Term);
+    bool CanAccept,
+    DateTime? AcceptedAt,
+    ConsentTermDto? Term);
