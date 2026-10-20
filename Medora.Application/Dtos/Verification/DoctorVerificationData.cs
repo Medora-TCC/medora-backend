@@ -8,7 +8,7 @@ public record DoctorVerificationData(
     string FullName,
     DoctorStatus DoctorStatus,
     ICollection<ProfessionalRegistration> ProfessionalRegistration,
-    ICollection<RqeDoctor> RqeDoctors,
+    ICollection<RqeVerificationItem> Rqes,
     DateTime? VerificationDate,
     VerificationStatus VerificationStatus,
     DateTime? LastQueuedVerificationAt

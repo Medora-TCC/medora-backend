@@ -67,7 +67,7 @@ public class CouncilValidationService(
 
         return new CrmRqeResponse(crms, rqes, isValid);
     }
-
+    
     private static readonly Regex RqeRegex =
         new(@"^(?<nome>.*?)\s*-\s*RQE\s*N[º°o]\.?\s*:?\s*(?<rqe>\w+)\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);

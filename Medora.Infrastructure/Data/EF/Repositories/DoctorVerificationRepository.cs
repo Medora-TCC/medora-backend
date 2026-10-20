@@ -59,7 +59,7 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
                 d.Person.FullName,
                 d.Status,
                 d.ProfessionalRegistration,
-                d.RqeDoctors,
+                d.RqeDoctors.Select(r => new RqeVerificationItem(r.Specialty.Name, r.RqeCode)).ToList(),
                 d.VerificationDate,
                 d.VerificationStatus,
                 d.LastQueuedVerificationAt))
@@ -73,7 +73,6 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
             .Where(d => d.Id == doctorId && d.VerificationStatus == VerificationStatus.Pending)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.Status, newStatus)
-                .SetProperty(d => d.VerificationDate,  timestamp), ct);
-        
+                .SetProperty(d => d.VerificationDate, timestamp), ct);
     }
 }
