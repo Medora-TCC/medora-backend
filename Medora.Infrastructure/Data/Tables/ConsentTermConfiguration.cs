@@ -13,7 +13,7 @@ public class ConsentTermConfiguration : IEntityTypeConfiguration<ConsentTerm>
     {
         builder.ToTable("ConsentTerms");
 
-        builder.HasIndex(ct => ct.Version);
+        builder.HasIndex(ct => new { ct.Type, ct.Version }).IsUnique();
 
         builder.HasKey(ct => ct.Id);
         
@@ -27,6 +27,10 @@ public class ConsentTermConfiguration : IEntityTypeConfiguration<ConsentTerm>
         builder.Property(ct => ct.Version)
             .IsRequired()
             .HasMaxLength(50);
+
+        builder.Property(ct => ct.Type)
+            .HasConversion<string>()
+            .HasMaxLength(30);
 
         builder.HasQueryFilter(ct => ct.DeletedAt == null);
     }

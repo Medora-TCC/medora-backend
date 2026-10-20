@@ -44,6 +44,16 @@ public static class SeedData
         for (var i = 0; i < 5; i++)
             doctors.Add(new DoctorFaker(doctorRole).Generate());
 
+        var telemedicineTerm = new ConsentTerm();
+        telemedicineTerm.SetConsentTerm(
+            title: "Termo de Consentimento para Telemedicina",
+            content: "Texto do termo de consentimento livre e esclarecido para teleconsulta.",
+            version: "1.0",
+            type: ConsentTermType.Telemedicine);
+
+        await db.ConsentTerms.AddAsync(telemedicineTerm);
+        await db.SaveChangesAsync();
+
         // Preço da teleconsulta definido pelo médico; o último fica sem preço de propósito (cai no valor padrão da configuração)
         var teleconsultationPrices = new[] { 120m, 150m, 200m, 250m };
         for (var i = 0; i < doctors.Count - 1; i++)
@@ -71,6 +81,9 @@ public static class SeedData
         var faker = new Faker();
         var appointments = new List<Appointment>();
         var teleAppointments = new List<TeleAppointment>();
+
+    
+
 
         var statuses = new[]
         {
@@ -103,6 +116,25 @@ public static class SeedData
         await db.SaveChangesAsync(); // salva antes das TeleAppointments pra garantir Appointment.Id gerado
 
         await db.TeleAppointments.AddRangeAsync(teleAppointments);
+        await db.SaveChangesAsync();
+
+        foreach (var tele in teleAppointments)
+        {
+            var appointment = tele.Appointment;
+
+            if (appointment.Status is not (AppointmentStatus.Completed or AppointmentStatus.Absent))
+                continue;
+
+            var consent = new UserConsent();
+            consent.AcceptTerm(
+                userId: appointment.Patient.Person.UserId,
+                termId: telemedicineTerm.Id,
+                ipAddress: faker.Internet.Ip(),
+                userAgent: faker.Internet.UserAgent());
+
+            tele.RegisterPatientConsent(consent);
+        }
+
         await db.SaveChangesAsync();
 
         // 3.1) Pagamentos das teleconsultas, em todos os estados do fluxo

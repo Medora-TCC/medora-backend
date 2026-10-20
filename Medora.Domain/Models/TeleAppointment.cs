@@ -16,13 +16,14 @@ public class TeleAppointment : IAuditable, ISoftDeletable
 
     public string Platform { get; private set; } = null!;
 
-    public bool IsTermDoctorAccepted { get; private set; }
-
-    public bool IsTermPatientAccepted { get; private set; }
 
     public string MeetingCode { get; private set; } = Nanoid.Generate(size: 12);
 
-    public void SetTeleAppointmentDetails(string meetingUrl, string platform, bool isTermDoctorAccepted, bool isTermPatientAccepted)
+    public long? PatientConsentId { get; private set; }
+
+    public UserConsent? PatientConsent { get; private set; }
+
+    public void SetTeleAppointmentDetails(string meetingUrl, string platform)
     {
         if (string.IsNullOrWhiteSpace(meetingUrl))
             throw new ArgumentException("Meeting URL cannot be null or empty.");
@@ -34,13 +35,14 @@ public class TeleAppointment : IAuditable, ISoftDeletable
         Platform = platform.Trim();
     }
 
-    public void AcceptDoctorTerms()
+    public bool HasPatientConsent => PatientConsentId is not null || PatientConsent is not null;
+
+    public void RegisterPatientConsent(UserConsent consent)
     {
-        IsTermDoctorAccepted = true;
-    }
-    public void AcceptPatientTerms()
-    {
-        IsTermPatientAccepted = true;
+        if (PatientConsentId is not null || PatientConsent is not null)
+            throw new InvalidOperationException("O termo desta teleconsulta já foi aceito.");
+
+        PatientConsent = consent;
     }
 
     public DateTime CreatedAt { get; set; }
