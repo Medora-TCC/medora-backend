@@ -4,8 +4,10 @@ using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.Dashboard.Dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Domain.Enums;
+using Medora.Domain.Models;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -33,7 +35,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
         const string sql = """
                            SELECT d."Id"         AS "DoctorId",
                            p."FullName"   AS "DoctorName",
-                           p."TimeZoneId" AS "TimeZoneId"
+                           p."TimeZoneId" AS "TimeZoneId",
+                           d."Status" AS "Status"
                            FROM "Doctors" d
                            INNER JOIN "People" p ON p."Id" = d."PersonId" AND p."DeletedAt" IS NULL
                            WHERE p."UserId" = @UserId
@@ -122,7 +125,6 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
     {
         using var connection = connectionFactory.CreateConnection();
 
-        // Sem latitude/longitude o ST_Distance fica nulo e a ordenação cai para o nome.
         const string sql = $"""
                            WITH {ActiveRulesCte}
                            SELECT d."Id" AS "DoctorId",
@@ -218,5 +220,23 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
             DoctorId = doctorId,
             ApprovedStatus = (int)DoctorStatus.Approved
         });
+    }
+
+    public async Task<List<ProfessionalRegistrationItem>> GetProfessionalRegistrations(Guid doctorId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT pr.""{nameof(ProfessionalRegistration.Id)}""            AS ""{nameof(ProfessionalRegistrationItem.Id)}"",
+               pr.""{nameof(ProfessionalRegistration.CouncilType)}""   AS ""{nameof(ProfessionalRegistrationItem.CouncilType)}"",
+               pr.""{nameof(ProfessionalRegistration.CouncilNumber)}"" AS ""{nameof(ProfessionalRegistrationItem.CouncilNumber)}"",
+               pr.""{nameof(ProfessionalRegistration.CouncilState)}""  AS ""{nameof(ProfessionalRegistrationItem.CouncilState)}""
+        FROM ""ProfessionalRegistrations"" pr
+        WHERE pr.""{nameof(ProfessionalRegistration.DoctorId)}"" = @DoctorId
+          AND pr.""{nameof(ProfessionalRegistration.DeletedAt)}"" IS NULL
+        ORDER BY pr.""{nameof(ProfessionalRegistration.Id)}""";
+
+        var result = await connection.QueryAsync<ProfessionalRegistrationItem>(sql, new { DoctorId = doctorId });
+        return result.AsList();
     }
 }
