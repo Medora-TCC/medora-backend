@@ -5,6 +5,8 @@ using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
 using Medora.Application.UseCases.Doctors.Dashboard;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
@@ -28,7 +30,8 @@ public class DoctorController(
     GetRqesUseCase getRqesUseCase,
     UpdateRqesRankedUseCase updateRqesRanked,
     GetDoctorDashboardUseCase getDoctorDashboardUseCase,
-    GetWeekFlowUseCase getWeekFlowUseCase) : ControllerBase
+    GetWeekFlowUseCase getWeekFlowUseCase,
+    GetProfessionalDataUseCase getProfessionalDataUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -140,5 +143,16 @@ public class DoctorController(
             ?? throw new UnauthorizedAccessException();
 
         return Ok(await getWeekFlowUseCase.Execute(Guid.Parse(userId), period));
+    }
+
+    [HttpGet("me/professional-data")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(ProfessionalDataResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetProfessionalData()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getProfessionalDataUseCase.Execute(Guid.Parse(userId)));
     }
 }
