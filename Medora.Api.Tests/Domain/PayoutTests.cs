@@ -74,7 +74,8 @@ public class PayoutTests
     {
         var end = PayoutRules.MonthEnd(new DateOnly(2026, 12, 15));
 
-        Assert.Equal(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero), end.ToUniversalTime());
+        Assert.Equal(new DateTimeOffset(2027, 1, 1, 3, 0, 0, TimeSpan.Zero), end);
+        Assert.Equal(TimeSpan.Zero, end.Offset);
     }
 
     [Theory]

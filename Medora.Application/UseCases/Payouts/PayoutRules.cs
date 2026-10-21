@@ -26,14 +26,15 @@ public static class PayoutRules
     }
 
     /// <summary>
-    /// Gets the instant the reference month ends, in the platform time zone.
+    /// Gets the instant the reference month ends, in the platform time zone, expressed in UTC.
     /// </summary>
     /// <param name="referenceMonth">Any day of the reference month.</param>
     public static DateTimeOffset MonthEnd(DateOnly referenceMonth)
     {
         var nextMonth = new DateTime(referenceMonth.Year, referenceMonth.Month, 1).AddMonths(1);
 
-        return new DateTimeOffset(nextMonth, PlatformTimeZone.GetUtcOffset(nextMonth));
+        // O Npgsql só grava DateTimeOffset com offset zero em timestamptz.
+        return new DateTimeOffset(nextMonth, PlatformTimeZone.GetUtcOffset(nextMonth)).ToUniversalTime();
     }
 
     /// <summary>
