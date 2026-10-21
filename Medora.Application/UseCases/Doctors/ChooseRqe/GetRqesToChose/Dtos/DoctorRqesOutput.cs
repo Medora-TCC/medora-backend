@@ -4,4 +4,4 @@ using System.Text;
 
 namespace Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose.Dtos;
 
-public record DoctorRqesOutput(string DoctorName, IReadOnlyList<RqeItem> Rqes);
+public record DoctorRqesOutput(string DoctorName, string Email, IReadOnlyList<RqeItem> Rqes);
