@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Medora.Infrastructure.Data.EF.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261019230055_AddPayouts")]
+    [Migration("20261021003754_AddPayouts")]
     partial class AddPayouts
     {
         /// <inheritdoc />
@@ -243,6 +243,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -253,7 +258,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Version");
+                    b.HasIndex("Type", "Version")
+                        .IsUnique();
 
                     b.ToTable("ConsentTerms", (string)null);
                 });
@@ -1407,12 +1413,6 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<bool>("IsTermDoctorAccepted")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsTermPatientAccepted")
-                        .HasColumnType("boolean");
-
                     b.Property<string>("MeetingCode")
                         .IsRequired()
                         .HasMaxLength(12)
@@ -1422,6 +1422,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<long?>("PatientConsentId")
+                        .HasColumnType("bigint");
 
                     b.Property<string>("Platform")
                         .IsRequired()
@@ -1434,6 +1437,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasKey("AppointmentId");
 
                     b.HasIndex("MeetingCode")
+                        .IsUnique();
+
+                    b.HasIndex("PatientConsentId")
                         .IsUnique();
 
                     b.ToTable("TeleAppointments");
@@ -1887,7 +1893,14 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Medora.Domain.Models.UserConsent", "PatientConsent")
+                        .WithOne()
+                        .HasForeignKey("Medora.Domain.Models.TeleAppointment", "PatientConsentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Appointment");
+
+                    b.Navigation("PatientConsent");
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.User", b =>
