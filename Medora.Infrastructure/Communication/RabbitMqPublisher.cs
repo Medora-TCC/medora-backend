@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Medora.Application.Interfaces.Services.Communication;
+using Medora.Application.Messages;
 using RabbitMQ.Client;
 
 namespace Medora.Infrastructure.Communication;
@@ -31,8 +32,8 @@ public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
 
             await channel.BasicPublishAsync(
                 exchange: string.Empty,
-                routingKey: queueName,
-                mandatory: false,
+                routingKey: QueueNames.Email,
+                mandatory: true,
                 basicProperties: props,
                 body: body,
                 cancellationToken: ct);
