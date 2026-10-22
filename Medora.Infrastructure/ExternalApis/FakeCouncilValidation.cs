@@ -8,7 +8,7 @@ using System.Text.Json;
 
 namespace Medora.Infrastructure.ExternalApis;
 
-public class FakeCouncilValidationService : ICouncilValidationService
+public class FakeCouncilValidation : ICouncilValidationService
 {
     public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(string inscription,
         string name,

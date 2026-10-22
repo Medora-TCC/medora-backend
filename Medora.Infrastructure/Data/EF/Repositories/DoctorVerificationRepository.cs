@@ -15,6 +15,8 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
         CancellationToken ct)
     {
         var pending = VerificationStatus.Pending;
+        
+        var pendingStatus   = VerificationStatus.Pending.ToString();
 
         await unitOfWork.BeginTransactionAsync(ct);
 
@@ -22,12 +24,12 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
             .SqlQuery<Guid>($"""
                              SELECT "Id" AS "Value"
                              FROM "Doctors"
-                             WHERE "VerificationDate" < {cutoffDate}
+                             WHERE ("VerificationDate" IS NULL OR "VerificationDate" < {cutoffDate})
                                  AND (
-                                     "VerificationStatus" <> {pending}
-                                     OR ("VerificationStatus" = {pending} AND "LastQueuedVerificationAt" < {staleCutoff})
+                                     "VerificationStatus" <> {pendingStatus}
+                                     OR ("VerificationStatus" = {pendingStatus} AND "LastQueuedVerificationAt" < {staleCutoff})
                                  )
-                             ORDER BY "VerificationDate"
+                             ORDER BY "VerificationDate" NULLS FIRST
                              LIMIT {batchSize}
                              FOR UPDATE SKIP LOCKED
                              """)

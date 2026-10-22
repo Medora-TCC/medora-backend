@@ -15,9 +15,7 @@ public static class JobsConfig
                 .ForJob(key)
                 .WithIdentity($"{key.Name}-trigger")
                 .StartNow()
-                .WithCronSchedule("0 0 3 1/3 * ?", x => x
-                    .InTimeZone(TimeZoneInfo.Utc)
-                    .WithMisfireInstruction(CronTriggerMisfireInstruction.FireAndProceed))
+                
             );
         });
 

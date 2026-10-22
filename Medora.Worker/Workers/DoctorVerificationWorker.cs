@@ -60,6 +60,7 @@ public class DoctorVerificationWorker(
     {
         try
         {
+            logger.LogInformation("{WorkerKey} Iniciando busca", WorkerKey);
             var message = Deserialize(ea);
 
             if (message is null)
@@ -69,11 +70,12 @@ public class DoctorVerificationWorker(
                 return;
             }
 
+            logger.LogInformation("{WorkerKey} Iniciando chamada api", WorkerKey);
             await using var scope = serviceProvider.CreateAsyncScope();
             var useCase = scope.ServiceProvider.GetRequiredService<BackgroundVerifyDoctorUseCase>();
 
             await useCase.Verify(message.DoctorId, cancellationToken);
-
+            logger.LogInformation("{WorkerKey} Busca finalizada busca", WorkerKey);
             await SafeAckAsync(channel, ea.DeliveryTag);
         }
         catch (JsonException ex)

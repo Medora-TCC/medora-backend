@@ -29,8 +29,8 @@ public class CouncilValidationService(
                     ?? throw new InvalidOperationException("InfoSimples:Token não configurado.");
 
         var url = $"{baseUrl}?token={Uri.EscapeDataString(token)}" +
-                  $"&crm={Uri.EscapeDataString(inscription)}" +
-                  $"&estado={Uri.EscapeDataString(uf)}";
+                  $"&inscricao={Uri.EscapeDataString(inscription)}" +
+                  $"&uf={Uri.EscapeDataString(uf)}";
 
         using var response = await httpClient.GetAsync(url, cancellationToken);
 
