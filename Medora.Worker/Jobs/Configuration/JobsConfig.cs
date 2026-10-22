@@ -15,7 +15,6 @@ public static class JobsConfig
                 .ForJob(key)
                 .WithIdentity($"{key.Name}-trigger")
                 .StartNow()
-                
             );
         });
 

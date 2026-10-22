@@ -25,8 +25,6 @@ public class EmailWorker(
 
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
 
-        await QueueConfigAsync(channel, stoppingToken);
-
         await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 10, global: false,
             cancellationToken: stoppingToken);
 
@@ -78,42 +76,5 @@ public class EmailWorker(
         {
             logger.LogInformation("{WorkerKey} finalizando", WorkerKey);
         }
-    }
-
-    private static async Task QueueConfigAsync(IChannel channel, CancellationToken ct)
-    {
-        await channel.ExchangeDeclareAsync(
-            exchange: DlxExchange,
-            type: ExchangeType.Direct,
-            durable: true,
-            cancellationToken: ct);
-
-        await channel.QueueDeclareAsync(
-            queue: DlqQueue,
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: null,
-            cancellationToken: ct);
-
-        await channel.QueueBindAsync(
-            queue: DlqQueue,
-            exchange: DlxExchange,
-            routingKey: DlqQueue,
-            cancellationToken: ct);
-
-        var arguments = new Dictionary<string, object?>
-        {
-            { "x-dead-letter-exchange", DlxExchange },
-            { "x-dead-letter-routing-key", DlqQueue }
-        };
-
-        await channel.QueueDeclareAsync(
-            queue: QueueName,
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: arguments,
-            cancellationToken: ct);
     }
 }

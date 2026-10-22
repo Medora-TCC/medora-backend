@@ -56,7 +56,8 @@ public static class InfrastructureModule
                 type.Name.EndsWith("Queries")
                 || type.Name.EndsWith("Repository")
                 || type.Name.EndsWith("Service")
-                || type.Name.EndsWith("Publisher")))
+                || type.Name.EndsWith("Publisher")
+                && type != typeof(IMessageTopologyService)))
             .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
             .WithScopedLifetime());
 
@@ -65,6 +66,8 @@ public static class InfrastructureModule
         services.AddScoped<IPersonQueries, PersonQueries>();
         services.AddScoped<IPersonRepository, PersonRepository>();
         services.AddScoped<IRqesDoctorsQueries, RqesDoctorsQuery>();
+
+        services.AddSingleton<IMessageTopologyService, MessageTopologyService>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)

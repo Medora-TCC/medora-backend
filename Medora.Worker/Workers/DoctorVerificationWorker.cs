@@ -22,7 +22,7 @@ public class DoctorVerificationWorker(
     private const string RetryCountHeader = "x-retry-count";
     private const int MaxRetries = 5;
     private const int RetryDelayMs = 30_000;
-    
+
     private static readonly string RetryQueue = $"{QueueNames.VerificationExpired}.retry";
 
     protected override async Task ExecuteAsync(CancellationToken cancellationToken)
@@ -31,9 +31,8 @@ public class DoctorVerificationWorker(
 
         await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-        await DeclareRetryTopologyAsync(channel, cancellationToken);
-
-        await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false, cancellationToken: cancellationToken);
+        await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false,
+            cancellationToken: cancellationToken);
 
         var consumer = new AsyncEventingBasicConsumer(channel);
 
@@ -56,7 +55,8 @@ public class DoctorVerificationWorker(
         }
     }
 
-    private async Task HandleMessageAsync(IChannel channel, BasicDeliverEventArgs ea, CancellationToken cancellationToken)
+    private async Task HandleMessageAsync(IChannel channel, BasicDeliverEventArgs ea,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -134,7 +134,7 @@ public class DoctorVerificationWorker(
                 ContentType = ea.BasicProperties.ContentType,
                 Headers = headers
             };
-            
+
             await channel.BasicPublishAsync(
                 exchange: string.Empty,
                 routingKey: RetryQueue,
@@ -142,7 +142,7 @@ public class DoctorVerificationWorker(
                 basicProperties: properties,
                 body: ea.Body,
                 cancellationToken: CancellationToken.None);
-            
+
             await SafeAckAsync(channel, ea.DeliveryTag);
         }
         catch (Exception publishEx)
@@ -153,20 +153,6 @@ public class DoctorVerificationWorker(
             await SafeNackAsync(channel, ea.DeliveryTag, requeue: true);
         }
     }
-    
-    private static Task DeclareRetryTopologyAsync(IChannel channel, CancellationToken ct) =>
-        channel.QueueDeclareAsync(
-            queue: RetryQueue,
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: new Dictionary<string, object?>
-            {
-                ["x-message-ttl"] = RetryDelayMs,
-                ["x-dead-letter-exchange"] = string.Empty,
-                ["x-dead-letter-routing-key"] = QueueNames.VerificationExpired
-            },
-            cancellationToken: ct);
 
     private static VerificationExpiredMessage? Deserialize(BasicDeliverEventArgs ea)
     {
@@ -201,7 +187,8 @@ public class DoctorVerificationWorker(
         catch (AlreadyClosedException ex)
         {
             logger.LogWarning(ex,
-                "{WorkerKey} Canal fechado ao confirmar {DeliveryTag}. A mensagem será reentregue", WorkerKey, deliveryTag);
+                "{WorkerKey} Canal fechado ao confirmar {DeliveryTag}. A mensagem será reentregue", WorkerKey,
+                deliveryTag);
         }
     }
 
@@ -215,7 +202,8 @@ public class DoctorVerificationWorker(
         catch (AlreadyClosedException ex)
         {
             logger.LogWarning(ex,
-                "{WorkerKey} Canal fechado ao rejeitar {DeliveryTag}. A mensagem será reentregue", WorkerKey, deliveryTag);
+                "{WorkerKey} Canal fechado ao rejeitar {DeliveryTag}. A mensagem será reentregue", WorkerKey,
+                deliveryTag);
         }
     }
 

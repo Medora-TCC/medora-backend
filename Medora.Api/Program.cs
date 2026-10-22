@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Medora.Api.Configuration;
 using Medora.Api.Middlewares;
 using Medora.Application.Configuration;
+using Medora.Application.Interfaces.Data;
 using Medora.Infrastructure.Configuration;
 using Scalar.AspNetCore;
 using Serilog;
@@ -176,6 +177,8 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
+
+await app.Services.GetRequiredService<IMessageTopologyService>().DeclareQueuesAsync(CancellationToken.None);
 
 PublicBaseUrlPolicy.Enforce(
     app.Configuration,
