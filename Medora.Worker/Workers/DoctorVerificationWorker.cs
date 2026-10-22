@@ -22,7 +22,7 @@ public class DoctorVerificationWorker(
 
     private const string RetryCountHeader = "x-retry-count";
     private const int MaxRetries = 5;
-    private const int RetryDelayMs = 30_000;
+    private const int RetryDelayMs = 60_000;
 
     private static readonly string RetryQueue = $"{QueueNames.VerificationExpired}.retry";
 
@@ -30,7 +30,11 @@ public class DoctorVerificationWorker(
     {
         logger.LogInformation("{WorkerKey} Iniciado", WorkerKey);
 
-        await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
+        await using var channel = await connection.CreateChannelAsync(
+            new CreateChannelOptions(
+                publisherConfirmationsEnabled: true,
+                publisherConfirmationTrackingEnabled: true),
+            cancellationToken);
 
         await channel.BasicQosAsync(prefetchSize: 0, prefetchCount: 1, global: false,
             cancellationToken: cancellationToken);
@@ -77,7 +81,7 @@ public class DoctorVerificationWorker(
 
             await useCase.Verify(message.DoctorId, cancellationToken);
             logger.LogInformation("{WorkerKey} Busca finalizada busca", WorkerKey);
-            await channel.SafeAckAsync(logger, WorkerKey, ea.DeliveryTag);
+            
         }
         catch (JsonException ex)
         {
@@ -88,7 +92,7 @@ public class DoctorVerificationWorker(
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             logger.LogInformation("{WorkerKey} Cancelado durante o processamento. Devolvendo à fila", WorkerKey);
-            await channel.SafeNackAsync(logger, WorkerKey, ea.DeliveryTag, false);
+            await channel.SafeNackAsync(logger, WorkerKey, ea.DeliveryTag, true);
         }
         catch (Exception ex) when (IsTransient(ex))
         {
@@ -100,6 +104,8 @@ public class DoctorVerificationWorker(
                 WorkerKey, ea.DeliveryTag);
             await channel.SafeNackAsync(logger, WorkerKey, ea.DeliveryTag, false);
         }
+        
+        await channel.SafeAckAsync(logger, WorkerKey, ea.DeliveryTag);
     }
 
     private async Task RetryOrDeadLetterAsync(IChannel channel, BasicDeliverEventArgs ea, Exception ex)
@@ -157,8 +163,7 @@ public class DoctorVerificationWorker(
 
     private static VerificationExpiredMessage? Deserialize(BasicDeliverEventArgs ea)
     {
-        var json = Encoding.UTF8.GetString(ea.Body.Span);
-        return JsonSerializer.Deserialize<VerificationExpiredMessage>(json);
+        return JsonSerializer.Deserialize<VerificationExpiredMessage>(ea.Body.Span);
     }
 
     private static bool IsTransient(Exception ex) => ex switch
