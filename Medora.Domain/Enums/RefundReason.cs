@@ -9,5 +9,6 @@ public enum RefundReason
     PlatformFailure,
     PatientCancellation,
     AdministrativeDecision,
-    PatientNoShow
+    PatientNoShow,
+    PatientIssue
 }

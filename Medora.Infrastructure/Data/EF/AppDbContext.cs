@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Appointment> Appointments { get; set; }
 
+    public DbSet<AppointmentIssue> AppointmentIssues { get; set; }
+
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     public DbSet<ConsentTerm> ConsentTerms { get; set; }

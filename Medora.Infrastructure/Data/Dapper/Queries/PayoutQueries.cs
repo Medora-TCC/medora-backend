@@ -145,11 +145,14 @@ public class PayoutQueries(ISqlConnectionFactory connectionFactory) : IPayoutQue
                                   a."Status" AS "AppointmentStatus",
                                   p."Amount",
                                   p."HoldReason",
-                                  p."HeldAt"
+                                  p."HeldAt",
+                                  ai."Id" AS "IssueId",
+                                  ai."Reason" AS "IssueReason"
                            FROM "Payments" p
                            INNER JOIN "Appointments" a ON a."Id" = p."AppointmentId"
                            INNER JOIN "Doctors" d ON d."Id" = a."DoctorId"
                            INNER JOIN "People" dp ON dp."Id" = d."PersonId"
+                           LEFT JOIN "AppointmentIssues" ai ON ai."AppointmentId" = a."Id" AND ai."Status" = 'Open'
                            WHERE p."Status" = 'Captured'
                              AND p."DeletedAt" IS NULL
                              AND a."DeletedAt" IS NULL

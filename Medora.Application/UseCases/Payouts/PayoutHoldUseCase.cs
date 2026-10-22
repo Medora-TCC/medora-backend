@@ -10,7 +10,10 @@ namespace Medora.Application.UseCases.Payouts;
 /// Lets the administrator hold the payout of a teleconsultation with a problem, keeping it out of the
 /// closings until it is released.
 /// </summary>
-public class PayoutHoldUseCase(IPayoutRepository payoutRepository, IUnitOfWork unitOfWork)
+public class PayoutHoldUseCase(
+    IPayoutRepository payoutRepository,
+    IAppointmentIssueRepository issueRepository,
+    IUnitOfWork unitOfWork)
 {
     private const int MaxReasonLength = 500;
 
@@ -44,6 +47,9 @@ public class PayoutHoldUseCase(IPayoutRepository payoutRepository, IUnitOfWork u
 
         if (!payment.IsHeld)
             throw new ConflictException("O repasse desta consulta não está retido.");
+
+        if (await issueRepository.HasOpenIssueAsync(appointmentId))
+            throw new ConflictException("Há um relato do paciente aberto: resolva o relato (liberar ou estornar).");
 
         payment.ReleaseHold();
         await unitOfWork.CommitAsync();

@@ -98,7 +98,7 @@ public class Payment : IAuditable, ISoftDeletable
     }
 
     /// <summary>
-    /// Gets why an administrator held the payout of this payment. Null when it is not held.
+    /// Gets why the payout of this payment is held (by an administrator or by a patient report). Null when it is not held.
     /// </summary>
     public string? HoldReason { get; private set; }
 
@@ -108,7 +108,7 @@ public class Payment : IAuditable, ISoftDeletable
     public DateTimeOffset? HeldAt { get; private set; }
 
     /// <summary>
-    /// Gets the user identifier of the administrator who held the payout.
+    /// Gets the user identifier of who held the payout: the administrator or the reporting patient.
     /// </summary>
     public Guid? HeldByUserId { get; private set; }
 
@@ -118,10 +118,10 @@ public class Payment : IAuditable, ISoftDeletable
     public bool IsHeld => HeldAt is not null;
 
     /// <summary>
-    /// Holds the payout of a captured payment until an administrator releases it.
+    /// Holds the payout of a captured payment until an administrator releases it or refunds the patient.
     /// </summary>
     /// <param name="reason">Why the payout is held.</param>
-    /// <param name="userId">The administrator's user identifier.</param>
+    /// <param name="userId">The identifier of the user holding it.</param>
     public void Hold(string reason, Guid userId)
     {
         if (string.IsNullOrWhiteSpace(reason))

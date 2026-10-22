@@ -17,4 +17,10 @@ public record PayoutAttentionItem
     public decimal Amount { get; init; }
     public string? HoldReason { get; init; }
     public DateTime? HeldAt { get; init; }
+
+    /// <summary>
+    /// Gets the open patient report of the appointment, when there is one.
+    /// </summary>
+    public long? IssueId { get; init; }
+    public AppointmentIssueReason? IssueReason { get; init; }
 }
