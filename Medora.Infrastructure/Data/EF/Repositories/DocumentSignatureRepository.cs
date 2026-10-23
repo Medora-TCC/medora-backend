@@ -20,6 +20,9 @@ public class DocumentSignatureRepository(AppDbContext context) : IDocumentSignat
     public Task<DocumentSignature?> GetByPrescriptionIdAsync(long prescriptionId, CancellationToken cancellationToken) =>
         context.DocumentSignatures.FirstOrDefaultAsync(ds => ds.PrescriptionId == prescriptionId, cancellationToken);
 
+    public Task<DocumentSignature?> GetByMedicalRecordIdAsync(long medicalRecordId, CancellationToken cancellationToken) =>
+        context.DocumentSignatures.FirstOrDefaultAsync(ds => ds.MedicalRecordId == medicalRecordId, cancellationToken);
+
     public static Expression<Func<DocumentSignature, bool>> RequeueFilter(DateTimeOffset threshold) =>
         ds => ds.Status == SignatureStatus.Pending &&
               ds.ExternalEnvelopeId == null &&

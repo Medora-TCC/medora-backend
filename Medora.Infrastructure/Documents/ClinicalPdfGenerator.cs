@@ -99,10 +99,10 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
                     column.Item().ShowEntire().Element(Seal).Column(seal =>
                     {
                         seal.Spacing(2);
-                        seal.Item().Text($"Assinado digitalmente por {input.DoctorName}").SemiBold();
+                        seal.Item().Text($"Emitido por {input.DoctorName}").SemiBold();
                         seal.Item().Text($"CRM {input.CouncilNumber}/{input.CouncilState} — em {LocalDateTime(input.SignedAt, input.TimeZoneId)}")
                             .FontSize(8).FontColor(TextSecondary);
-                        seal.Item().Text("A assinatura está no próprio arquivo PDF; qualquer alteração no documento a invalida.")
+                        seal.Item().Text("Documento com assinatura digital no próprio arquivo PDF; qualquer alteração no documento a invalida.")
                             .FontSize(8).FontColor(TextSecondary);
                     });
                 });
@@ -172,10 +172,10 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
                         row.RelativeItem().PaddingLeft(12).AlignMiddle().Column(seal =>
                         {
                             seal.Spacing(2);
-                            seal.Item().Text($"Assinado digitalmente por {input.DoctorName}").SemiBold();
+                            seal.Item().Text($"Emitido por {input.DoctorName}").SemiBold();
                             seal.Item().Text($"CRM {input.CouncilNumber}/{input.CouncilState} — em {LocalDateTime(input.IssuedAt, input.TimeZoneId)}")
                                 .FontSize(8).FontColor(TextSecondary);
-                            seal.Item().Text("A assinatura está no próprio arquivo PDF. Para conferir, aponte a câmera para o QR Code ou acesse:")
+                            seal.Item().Text("Documento com assinatura digital no próprio arquivo PDF. Para conferir, aponte a câmera para o QR Code ou acesse:")
                                 .FontSize(8).FontColor(TextSecondary);
                             seal.Item().Text(input.QrTargetUrl).FontSize(8).FontColor(Primary);
                             seal.Item().Text("O código de acesso foi enviado separadamente ao paciente.")
@@ -249,7 +249,9 @@ public class ClinicalPdfGenerator : IClinicalPdfGenerator
         });
 
     private static void PatientBox(IContainer container, string name, string cpf, DateOnly birthDate) =>
-        InfoBox(container, "PACIENTE", name, $"CPF {cpf}", $"Nascimento {birthDate:dd/MM/yyyy}");
+        InfoBox(container, "PACIENTE", name,
+            string.IsNullOrWhiteSpace(cpf) ? null : $"CPF {cpf}",
+            $"Nascimento {birthDate:dd/MM/yyyy}");
 
     private static void InfoBox(IContainer container, string label, string title, params string?[] lines) =>
         container
