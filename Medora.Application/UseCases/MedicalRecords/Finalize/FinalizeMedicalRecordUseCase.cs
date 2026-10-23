@@ -30,7 +30,7 @@ public class FinalizeMedicalRecordUseCase(
         var registration = record.Doctor.ProfessionalRegistration.OrderBy(pr => pr.Id).FirstOrDefault()
             ?? throw new ConflictException("O médico não possui registro profissional cadastrado; o documento não pode ser emitido.");
 
-        var rqe = record.Doctor.RqeDoctors.OrderBy(r => r.Id).FirstOrDefault()?.RqeCode;
+        var rqe = record.Doctor.RqeDoctors.OrderBy(r => r.Id).FirstOrDefault();
 
         var pdf = pdfGenerator.GenerateMedicalRecord(new MedicalRecordPdfInput(
             PatientName: record.Patient.Person.FullName,
@@ -39,8 +39,12 @@ public class FinalizeMedicalRecordUseCase(
             DoctorName: record.Doctor.Person.FullName,
             CouncilNumber: registration.CouncilNumber,
             CouncilState: registration.CouncilState,
-            Rqe: rqe,
+            Rqe: rqe?.RqeCode,
+            Specialty: rqe?.Specialty.Name,
             AppointmentAt: record.Appointment.StartDateTime,
+            AppointmentType: record.Appointment.Type,
+            SignedAt: DateTimeOffset.UtcNow,
+            TimeZoneId: record.Appointment.TimeZoneId,
             ContentJson: record.ContentJson,
             DocumentPublicId: Guid.NewGuid()));
 

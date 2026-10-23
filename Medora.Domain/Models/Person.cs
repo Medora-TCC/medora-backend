@@ -114,7 +114,7 @@ public class Person : ISoftDeletable, IAuditable
 
     public string? Phone2 { get; set; }
 
-    public string? TimeZoneId { get; private set; }
+    public string TimeZoneId { get; private set; } = DoctorSchedule.DefaultTimeZoneId;
 
     public void SetTimeZone(string timeZoneId)
     {
