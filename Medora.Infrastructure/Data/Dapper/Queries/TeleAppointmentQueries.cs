@@ -67,7 +67,7 @@ public class TeleAppointmentQueries(ISqlConnectionFactory connectionFactory) : I
 		    throw new ArgumentException("Empty or Null MeetingCode");
 	    }
     }
-}
+    
     public async Task<TeleConsentContext?> GetConsentContext(long appointmentId)
     {
         using var connection = connectionFactory.CreateConnection();
