@@ -32,7 +32,7 @@ public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
 
             await channel.BasicPublishAsync(
                 exchange: string.Empty,
-                routingKey: QueueNames.Email,
+                routingKey: queueName,
                 mandatory: true,
                 basicProperties: props,
                 body: body,

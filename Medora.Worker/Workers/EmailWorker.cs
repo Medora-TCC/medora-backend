@@ -160,15 +160,20 @@ public class EmailWorker(
         {
             switch (e)
             {
+                case FileNotFoundException:
+                case DirectoryNotFoundException:
+                case JsonException:
+                case ArgumentException:
+                    return false;
+
+                case SmtpCommandException smtp:
+                    return (int)smtp.StatusCode is >= 400 and < 500;
+
                 case SocketException:
                 case IOException:
                 case TimeoutException:
                 case ServiceNotConnectedException:
                     return true;
-                case SmtpCommandException smtp when (int)smtp.StatusCode is >= 400 and < 500:
-                    return true;
-                case JsonException:
-                    return false;
             }
         }
         return false;
