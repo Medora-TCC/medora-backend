@@ -21,7 +21,7 @@ public class UserBackupCodeQueries(ISqlConnectionFactory connectionFactory) : IU
         return await connection.ExecuteScalarAsync<bool?>(
             new CommandDefinition(
                 sql,
-                new { UserId = userId, BackupCode = backupCode },
+                new { UserId = Guid.Parse(userId), BackupCode = backupCode },
                 cancellationToken: cancellationToken
             ));
     }
