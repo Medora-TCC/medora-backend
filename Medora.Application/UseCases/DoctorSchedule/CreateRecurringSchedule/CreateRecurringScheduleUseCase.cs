@@ -21,6 +21,9 @@ public class CreateRecurringScheduleUseCase(
 
         var schedules = input.Shifts.Select(shift => CreateRule(doctorId, shift, input)).ToList();
 
+        var existing = await doctorScheduleRepository.GetAvailableRulesFromAsync(doctorId, input.RecurrenceStartDate);
+        ScheduleConflicts.EnsureNoOverlap(schedules, existing);
+
         await doctorScheduleRepository.AddRangeAsync(schedules);
         await unitOfWork.CommitAsync();
 

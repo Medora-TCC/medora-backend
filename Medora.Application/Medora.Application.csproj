@@ -27,6 +27,10 @@
     <None Remove="Interfaces\TeleAppointment\**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="UseCases\Doctors\Dashboard\Dtos\Requests\" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

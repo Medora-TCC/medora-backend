@@ -148,6 +148,38 @@ public class DoctorSchedule : IAuditable, ISoftDeletable
         RecurrenceEndDate = lastDay;
     }
 
+    public bool OverlapsWith(DoctorSchedule other)
+    {
+        if (RuleType is not RuleType.Available || other.RuleType is not RuleType.Available)
+            return false;
+
+        var timesCross = StartTime < other.EndTime && other.StartTime < EndTime;
+
+        return timesCross && ShareAnyDay(other);
+    }
+
+    private bool ShareAnyDay(DoctorSchedule other)
+    {
+        if (SpecificDate is { } date && other.SpecificDate is { } otherDate)
+            return date == otherDate;
+
+        if (SpecificDate is { } specific)
+            return other.AppliesOn(specific);
+
+        if (other.SpecificDate is { } otherSpecific)
+            return AppliesOn(otherSpecific);
+
+        var periodsCross = RecurrenceStartDate <= (other.RecurrenceEndDate ?? DateOnly.MaxValue)
+                           && other.RecurrenceStartDate <= (RecurrenceEndDate ?? DateOnly.MaxValue);
+
+        return WeekDay == other.WeekDay && periodsCross;
+    }
+
+    private bool AppliesOn(DateOnly date) =>
+        WeekDay == date.DayOfWeek
+        && RecurrenceStartDate <= date
+        && (RecurrenceEndDate is null || date <= RecurrenceEndDate);
+
     private static DateOnly TodayIn(string timeZoneId)
     {
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var timeZone))

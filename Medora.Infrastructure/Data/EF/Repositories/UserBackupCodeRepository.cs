@@ -14,12 +14,6 @@ public class UserBackupCodeRepository(AppDbContext context, IUnitOfWork unitOfWo
 
     public async Task<bool> UseBackupCode(string userId, string backupCode)
     {
-        // ana: revisar — por quê o bool agora vem do ExecuteUpdateAsync e não do commit?
-        // CommitAsync deixou de devolver contagem de linhas (ver IUnitOfWork). Mas
-        // ExecuteUpdateAsync não passa pelo change tracker: ele já gravou no banco e
-        // devolve as linhas afetadas — é ELE quem sabe se o código existia. O
-        // SaveChangesAsync seguinte não tem nada sujo para gravar e devolveria 0, ou
-        // seja, o `> 0` anterior respondia false mesmo quando o código era válido.
         var afetadas = await context.Set<UserBackupCodes>()
             .Where(rc => rc.UserId == Guid.Parse(userId) && rc.Code == backupCode)
             .ExecuteUpdateAsync(s => s

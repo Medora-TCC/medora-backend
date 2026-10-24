@@ -1,4 +1,5 @@
-﻿using Medora.Domain.Interfaces;
+﻿using Medora.Domain.Enums;
+using Medora.Domain.Interfaces;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -13,9 +14,11 @@ public class ConsentTerm : IAuditable, ISoftDeletable
 
     public string Content { get; private set; } = string.Empty;
 
+    public ConsentTermType Type { get; private set; } 
+
     public string Version { get; private set; } = string.Empty;
 
-    public void SetConsentTerm(string title, string content, string version)
+    public void SetConsentTerm(string title, string content, string version, ConsentTermType type)
     {
         if (string.IsNullOrWhiteSpace(title))
             throw new ArgumentException("The title cannot be empty.");
@@ -29,6 +32,7 @@ public class ConsentTerm : IAuditable, ISoftDeletable
         Title = title.Trim();
         Content = content.Trim();
         Version = version.Trim();
+        Type = type;
     }
     public DateTimeOffset? InvalidatedAt { get; private set; }
 

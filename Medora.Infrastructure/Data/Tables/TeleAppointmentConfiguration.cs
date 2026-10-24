@@ -29,11 +29,10 @@ public class TeleAppointmentConfiguration : IEntityTypeConfiguration<TeleAppoint
             .HasMaxLength(12)
             .HasColumnType("varchar(12)");
 
-        builder.Property(t => t.IsTermDoctorAccepted)
-            .IsRequired();
-
-        builder.Property(t => t.IsTermPatientAccepted)
-            .IsRequired();
+        builder.HasOne(t => t.PatientConsent)
+            .WithOne()
+            .HasForeignKey<TeleAppointment>(t => t.PatientConsentId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne(t => t.Appointment)
             .WithOne()

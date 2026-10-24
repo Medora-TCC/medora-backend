@@ -8,8 +8,10 @@ public record PrescriptionPdfInput(
     string CouncilNumber,
     string CouncilState,
     string? Rqe,
+    string? Specialty,
     DateTimeOffset IssuedAt,
     DateTimeOffset ExpiresAt,
+    string TimeZoneId,
     string ContentText,
     Guid DocumentPublicId,
     /// <summary>

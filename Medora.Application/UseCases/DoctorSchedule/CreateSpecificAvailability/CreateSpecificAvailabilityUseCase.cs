@@ -28,6 +28,9 @@ public class CreateSpecificAvailabilityUseCase(
             input.Type,
             input.TimeZoneId);
 
+        var existing = await doctorScheduleRepository.GetAvailableRulesFromAsync(doctorId, input.Date);
+        ScheduleConflicts.EnsureNoOverlap([schedule], existing);
+
         await doctorScheduleRepository.AddRangeAsync([schedule]);
 
         await unitOfWork.CommitAsync();

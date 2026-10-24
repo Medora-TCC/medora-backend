@@ -3,6 +3,8 @@ using Medora.Api.Contracts;
 using Medora.Application.UseCases.DoctorSchedule.CreateBlock;
 using Medora.Application.UseCases.DoctorSchedule.CreateRecurringSchedule;
 using Medora.Application.UseCases.DoctorSchedule.CreateSpecificAvailability;
+using Medora.Application.UseCases.DoctorSchedule.DeactivateRecurringSchedule;
+using Medora.Application.UseCases.DoctorSchedule.DeactivateSpecificAvailability;
 using Medora.Application.UseCases.DoctorSchedule.GetDoctorDailySchedule;
 using Medora.Application.UseCases.DoctorSchedule.RemoveBlock;
 using Medora.Application.UseCases.DoctorSchedule.UpdateRecurringSchedule;
@@ -19,7 +21,9 @@ public class DoctorScheduleController(
     CreateBlockUseCase createBlockUseCase,
     RemoveBlockUseCase removeBlockUseCase,
     UpdateRecurringScheduleUseCase updateRecurringScheduleUseCase,
-    CreateSpecificAvailabilityUseCase createSpecificAvailabilityUseCase) : ControllerBase
+    CreateSpecificAvailabilityUseCase createSpecificAvailabilityUseCase,
+    DeactivateRecurringScheduleUseCase deactivateRecurringScheduleUseCase,
+    DeactivateSpecificAvailabilityUseCase deactivateSpecificAvailabilityUseCase) : ControllerBase
 {
     // TODO: acho que isso vai parar em outro lugar dps, mas por agora deixa aqui
     private Guid CurrentUserId =>
@@ -88,6 +92,24 @@ public class DoctorScheduleController(
             request.TimeZoneId));
 
         return Ok(output);
+    }
+
+    [HttpPost("recurring/{id:long}/deactivate")]
+    public async Task<ActionResult<DeactivateRecurringScheduleOutput>> DeactivateRecurringSchedule(long id, [FromBody] DeactivateRecurringScheduleRequest request)
+    {
+        var output = await deactivateRecurringScheduleUseCase.DeactivateRecurringSchedule(
+            new DeactivateRecurringScheduleInput(CurrentUserId, id, request.EffectiveFrom));
+
+        return Ok(output);
+    }
+
+    [HttpPost("specific/{id:long}/deactivate")]
+    public async Task<IActionResult> DeactivateSpecificAvailability(long id)
+    {
+        await deactivateSpecificAvailabilityUseCase.DeactivateSpecificAvailability(
+            new DeactivateSpecificAvailabilityInput(CurrentUserId, id));
+
+        return NoContent();
     }
 
     [HttpDelete("blocks/{id:long}")]

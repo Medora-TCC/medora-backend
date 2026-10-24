@@ -26,31 +26,39 @@ public class DoctorScheduleQueriesTests
 
         var slots = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
 
-        var times = slots.Select(s => s.SlotTime.ToString("HH:mm")).ToList();
+        var times = slots.Select(s => s.StartTime.ToString("HH:mm")).ToList();
 
-        Assert.Equal(["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:30", "12:00", "12:30", "13:00", "13:30"], times);
+        Assert.Equal(["08:00", "08:30", "09:00", "09:30", "10:00", "10:30", "11:00", "11:30", "12:00", "12:30", "13:00", "13:30"], times);
 
-        Assert.Equal(AvailabilityType.InPerson, slots.Single(s => s.SlotTime == new TimeOnly(9, 0)).Type);
-        Assert.Equal(AvailabilityType.Online, slots.Single(s => s.SlotTime == new TimeOnly(10, 0)).Type);
-
-        Assert.All(slots, slot =>
-        {
-            Assert.Equal(AppointmentStatus.Available, slot.Status);
-            Assert.Null(slot.PatientId);
-            Assert.Null(slot.AppointmentId);
-        });
+        Assert.Equal(AvailabilityType.InPerson, slots.Single(s => s.StartTime == new TimeOnly(9, 0)).Type);
+        Assert.Equal(AvailabilityType.Online, slots.Single(s => s.StartTime == new TimeOnly(10, 0)).Type);
     }
 
     [Fact]
-    public async Task GetDoctorDailySchedule_ConvertsLocalTimeToUtc()
+    public async Task GetDoctorDailySchedule_ShowsBlockedSlotWithItsBlockId()
     {
         var queries = new DoctorScheduleQueries(Factory);
 
         var slots = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
 
-        var first = slots[0];
-        Assert.Equal(new TimeOnly(8, 0), first.SlotTime);
-        Assert.Equal(new DateTime(2026, 8, 18, 11, 0, 0, DateTimeKind.Utc), first.StartDateTime.ToUniversalTime());
+        var blocked = slots.Single(s => s.StartTime == new TimeOnly(11, 0));
+
+        Assert.Equal(SlotStatus.Blocked, blocked.Status);
+        Assert.NotNull(blocked.BlockId);
+    }
+
+    [Fact]
+    public async Task GetDoctorDailySchedule_OtherSlotsAreAvailableWithoutBlockId()
+    {
+        var queries = new DoctorScheduleQueries(Factory);
+
+        var slots = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
+
+        Assert.All(slots.Where(s => s.StartTime != new TimeOnly(11, 0)), slot =>
+        {
+            Assert.Equal(SlotStatus.Available, slot.Status);
+            Assert.Null(slot.BlockId);
+        });
     }
 
     [Fact]
@@ -75,8 +83,10 @@ public class DoctorScheduleQueriesTests
         var all = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, Tuesday);
         var daily = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
 
-        // Nenhuma consulta marcada no seed, então livres == agenda inteira
-        Assert.Equal(daily.Select(s => s.SlotTime), all.Select(s => s.SlotTime));
+        // Nenhuma consulta marcada no seed, então livres == horários Available da agenda
+        Assert.Equal(
+            daily.Where(s => s.Status == SlotStatus.Available).Select(s => s.StartTime),
+            all.Select(s => s.SlotTime));
     }
 
     [Fact]

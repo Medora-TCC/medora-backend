@@ -8,5 +8,7 @@ public interface IDoctorScheduleRepository
 
     Task<DoctorSchedule?> GetByIdAsync(long id, Guid doctorId);
 
+    Task<List<DoctorSchedule>> GetAvailableRulesFromAsync(Guid doctorId, DateOnly from);
+
     void Remove(DoctorSchedule schedule);
 }

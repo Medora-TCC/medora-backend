@@ -2,11 +2,15 @@
 using Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose;
 using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked;
 using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
+using Medora.Application.UseCases.Doctors.Dashboard;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Application.UseCases.Doctors.WeekFlow;
+using Medora.Application.UseCases.Doctors.WeekFlow.dtos;
+using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -22,7 +26,9 @@ public class DoctorController(
     GetDoctorDetailUseCase getDoctorDetail,
     IDoctorQueries doctorQueries,
     GetRqesUseCase getRqesUseCase,
-    UpdateRqesRankedUseCase updateRqesRanked) : ControllerBase
+    UpdateRqesRankedUseCase updateRqesRanked,
+    GetDoctorDashboardUseCase getDoctorDashboardUseCase,
+    GetWeekFlowUseCase getWeekFlowUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -111,5 +117,28 @@ public class DoctorController(
         await updateRqesRanked.Execute(Guid.Parse(userId), request.SpecialtyIds);
 
         return NoContent();
+    }
+
+    [HttpGet("me/dashboard")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> GetInfoDashboard()
+    {
+        var doctorId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        var dashboard = await getDoctorDashboardUseCase.Execute(Guid.Parse(doctorId));
+        return Ok(dashboard);
+    }
+
+    [HttpGet("me/dashboard/weekly-flow")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(WeekFlowResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWeekFlow([FromQuery] WeekFlowPeriod period = WeekFlowPeriod.Last7Days)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getWeekFlowUseCase.Execute(Guid.Parse(userId), period));
     }
 }

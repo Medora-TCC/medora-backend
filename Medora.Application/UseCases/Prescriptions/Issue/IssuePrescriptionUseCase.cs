@@ -30,7 +30,7 @@ public class IssuePrescriptionUseCase(
         var registration = record.Doctor.ProfessionalRegistration.OrderBy(pr => pr.Id).FirstOrDefault()
             ?? throw new ConflictException("O médico não possui registro profissional cadastrado; a receita não pode ser emitida.");
 
-        var rqe = record.Doctor.RqeDoctors.OrderBy(r => r.Id).FirstOrDefault()?.RqeCode;
+        var rqe = record.Doctor.RqeDoctors.OrderBy(r => r.Id).FirstOrDefault();
 
         var prescription = new Prescription
         {
@@ -56,9 +56,11 @@ public class IssuePrescriptionUseCase(
             DoctorName: record.Doctor.Person.FullName,
             CouncilNumber: registration.CouncilNumber,
             CouncilState: registration.CouncilState,
-            Rqe: rqe,
+            Rqe: rqe?.RqeCode,
+            Specialty: rqe?.Specialty.Name,
             IssuedAt: DateTimeOffset.UtcNow,
             ExpiresAt: expiresAt,
+            TimeZoneId: record.Appointment.TimeZoneId,
             ContentText: input.ContentText,
             DocumentPublicId: prescription.PublicId,
             QrTargetUrl: verificationUrl));
