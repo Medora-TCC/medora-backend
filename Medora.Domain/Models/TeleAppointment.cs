@@ -23,6 +23,21 @@ public class TeleAppointment : IAuditable, ISoftDeletable
 
     public UserConsent? PatientConsent { get; private set; }
 
+    public const string DefaultPlatform = "Medora WEBRTC";
+
+    /// <summary>
+    /// Sala de uma teleconsulta recém-agendada. O Id da consulta só existe depois do commit,
+    /// então o vínculo vai pela navegação e o EF preenche a chave.
+    /// </summary>
+    public static TeleAppointment For(Appointment appointment)
+    {
+        var teleAppointment = new TeleAppointment { AppointmentId = appointment.Id, Appointment = appointment };
+
+        teleAppointment.SetTeleAppointmentDetails($"/teleconsulta/{teleAppointment.MeetingCode}", DefaultPlatform);
+
+        return teleAppointment;
+    }
+
     public void SetTeleAppointmentDetails(string meetingUrl, string platform)
     {
         if (string.IsNullOrWhiteSpace(meetingUrl))

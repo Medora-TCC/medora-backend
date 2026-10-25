@@ -13,4 +13,7 @@ public class TeleAppointmentRepository(AppDbContext context) : ITeleAppointmentR
         context.TeleAppointments
             .Include(t => t.Appointment)
             .FirstOrDefaultAsync(t => t.AppointmentId == appointmentId);
+
+    public async Task AddAsync(TeleAppointment teleAppointment) =>
+        await context.TeleAppointments.AddAsync(teleAppointment);
 }

@@ -19,6 +19,7 @@ public class ScheduleAppointmentUseCase(
     DoctorAvailabilityReader availabilityReader,
     IAppointmentQueries appointmentQueries,
     IAppointmentRepository appointmentRepository,
+    ITeleAppointmentRepository teleAppointmentRepository,
     IMessageBus messageBus,
     IUnitOfWork unitOfWork,
     DoctorAvailabilityCache availabilityCache,
@@ -54,6 +55,10 @@ public class ScheduleAppointmentUseCase(
             appointment.SetPrice(await priceHelper.Resolve(input.DoctorId));
 
         await appointmentRepository.AddAsync(appointment);
+
+        // A sala nasce junto com a teleconsulta: o termo de consentimento e o painel do médico dependem dela.
+        if (input.Type == AvailabilityType.Online)
+            await teleAppointmentRepository.AddAsync(TeleAppointment.For(appointment));
 
         await unitOfWork.CommitAsync();
 
