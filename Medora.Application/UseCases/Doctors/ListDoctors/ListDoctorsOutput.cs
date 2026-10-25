@@ -8,4 +8,6 @@ public record DoctorListItemOutput(
     string? State,
     bool InPerson,
     bool Online,
-    double? DistanceMeters);
+    double? DistanceMeters,
+    // valor cobrado na teleconsulta (o do médico ou o padrão da plataforma); nulo se ele não atende online
+    decimal? TeleconsultationPrice);

@@ -13,4 +13,5 @@ public record DoctorDetailQuery(
     string? Complement,
     bool InPerson,
     bool Online,
-    long TotalConsultations);
+    long TotalConsultations,
+    decimal? TeleconsultationPrice);
