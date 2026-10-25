@@ -62,8 +62,11 @@ public class AppointmentFlowTests : IAsyncLifetime
         return date;
     }
 
-    private async Task CleanAppointments() =>
+    private async Task CleanAppointments()
+    {
+        await Execute("""DELETE FROM "TeleAppointments" WHERE "AppointmentId" IN (SELECT "Id" FROM "Appointments" WHERE "DoctorId" = @doctor)""", ("doctor", DoctorId));
         await Execute("""DELETE FROM "Appointments" WHERE "DoctorId" = @doctor""", ("doctor", DoctorId));
+    }
 
     private async Task Execute(string sql, params (string Name, object Value)[] parameters)
     {
@@ -93,10 +96,13 @@ public class AppointmentFlowTests : IAsyncLifetime
             new DoctorAvailabilityReader(new DoctorScheduleQueries(Factory), Cache),
             new AppointmentQueries(Factory),
             new AppointmentRepository(context),
+            new TeleAppointmentRepository(context),
             new RecordingMessageBus(_published),
             new UnitOfWork(context),
             Cache,
-            new TeleconsultationPriceHelper(new AppointmentRepository(context), new ConfigurationBuilder().Build()));
+            new TeleconsultationPriceHelper(new AppointmentRepository(context), new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { [TeleconsultationPriceHelper.DefaultPriceKey] = "150" })
+                .Build()));
 
     private ChangeAppointmentStatusUseCase Transitions(AppDbContext context) =>
         new(new ChangeAppointmentStatusInputValidator(),
@@ -177,6 +183,36 @@ public class AppointmentFlowTests : IAsyncLifetime
             Scheduling(context).ScheduleAppointment(Booking(new TimeOnly(8, 0), AvailabilityType.Online)));
 
         Assert.Contains("InPerson", conflict.Message);
+    }
+
+    [Fact]
+    public async Task Schedules_OnlineAppointmentCreatesItsMeetingRoom()
+    {
+        await Execute(
+            """
+            INSERT INTO "DoctorSchedules"
+              ("DoctorId","RuleType","Type","SpecificDate","StartTime","EndTime","SlotDurationMinutes","TimeZoneId","CreatedAt","UpdatedAt")
+            VALUES (@doctor,'Available','Online',@date,'14:00','15:00',30,'America/Sao_Paulo',now(),now())
+            """,
+            ("doctor", DoctorId), ("date", NextTuesday));
+
+        try
+        {
+            await using var context = NewContext();
+            var output = await Scheduling(context).ScheduleAppointment(Booking(new TimeOnly(14, 0), AvailabilityType.Online));
+
+            await using var check = NewContext();
+            var room = await check.TeleAppointments.SingleAsync(t => t.AppointmentId == output.AppointmentId);
+
+            Assert.Equal(12, room.MeetingCode.Length);
+            Assert.Equal(TeleAppointment.DefaultPlatform, room.Platform);
+            Assert.False(room.HasPatientConsent);
+        }
+        finally
+        {
+            await Execute("""DELETE FROM "DoctorSchedules" WHERE "DoctorId" = @doctor AND "SpecificDate" = @date""",
+                ("doctor", DoctorId), ("date", NextTuesday));
+        }
     }
 
     [Fact]

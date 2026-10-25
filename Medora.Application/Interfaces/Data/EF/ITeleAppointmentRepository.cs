@@ -8,4 +8,6 @@ namespace Medora.Application.Interfaces.Data.EF;
 public interface ITeleAppointmentRepository
 {
     Task<TeleAppointment?> GetWithAppointment(long appointmentId);
+
+    Task AddAsync(TeleAppointment teleAppointment);
 }
