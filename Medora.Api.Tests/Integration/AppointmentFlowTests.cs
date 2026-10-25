@@ -27,7 +27,6 @@ namespace Medora.Api.Tests.Integration;
 [Collection(SeedDevDatabaseCollection.Name)]
 public class AppointmentFlowTests : IAsyncLifetime
 {
-    private const string ConnectionString = "Host=localhost;Port=10007;Database=medora;Username=admin;Password=admin_pwd;Pooling=false";
     private const string TimeZoneId = "America/Sao_Paulo";
 
     private static readonly Guid DoctorId = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -41,7 +40,13 @@ public class AppointmentFlowTests : IAsyncLifetime
     private readonly List<string> _invalidatedKeys = [];
     private readonly RecordingRedis _redis;
 
-    public AppointmentFlowTests() => _redis = new RecordingRedis(_invalidatedKeys);
+    private readonly string _connectionString;
+
+    public AppointmentFlowTests(SeedDevDatabaseFixture database)
+    {
+        _redis = new RecordingRedis(_invalidatedKeys);
+        _connectionString = database.ConnectionString;
+    }
 
     public Task InitializeAsync() => CleanAppointments();
 
@@ -57,12 +62,12 @@ public class AppointmentFlowTests : IAsyncLifetime
         return date;
     }
 
-    private static async Task CleanAppointments() =>
+    private async Task CleanAppointments() =>
         await Execute("""DELETE FROM "Appointments" WHERE "DoctorId" = @doctor""", ("doctor", DoctorId));
 
-    private static async Task Execute(string sql, params (string Name, object Value)[] parameters)
+    private async Task Execute(string sql, params (string Name, object Value)[] parameters)
     {
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using var connection = new NpgsqlConnection(_connectionString);
         await connection.OpenAsync();
         await using var command = new NpgsqlCommand(sql, connection);
 
@@ -72,12 +77,12 @@ public class AppointmentFlowTests : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
-    private static AppDbContext NewContext() =>
+    private AppDbContext NewContext() =>
         new(new DbContextOptionsBuilder<AppDbContext>()
-            .UseNpgsql(ConnectionString, b => b.UseNetTopologySuite())
+            .UseNpgsql(_connectionString, b => b.UseNetTopologySuite())
             .Options);
 
-    private static ISqlConnectionFactory Factory => new PgSqlConnectionFactory(ConnectionString);
+    private ISqlConnectionFactory Factory => new PgSqlConnectionFactory(_connectionString);
 
     private DoctorAvailabilityCache Cache =>
         new(_redis, TimeProvider.System, new DoctorAvailabilityCacheOptions());
@@ -102,7 +107,7 @@ public class AppointmentFlowTests : IAsyncLifetime
             Cache,
             new SettlePaymentOnCancellationUseCase(new FakePaymentGateway("success"), new AppointmentRepository(context)));
 
-    private static GetPatientAppointmentsUseCase Listing() =>
+    private GetPatientAppointmentsUseCase Listing() =>
         new(new GetPatientAppointmentsInputValidator(),
             new CurrentPatientHelper(new PatientQueries(Factory)),
             new AppointmentQueries(Factory));
@@ -113,7 +118,7 @@ public class AppointmentFlowTests : IAsyncLifetime
     private static ChangeAppointmentStatusInput Change(Guid userId, long appointmentId, AppointmentStatusChange change) =>
         new(userId, appointmentId, change);
 
-    private static async Task<long> GivenAppointment(double hoursFromNow, AppointmentStatus status = AppointmentStatus.Scheduled)
+    private async Task<long> GivenAppointment(double hoursFromNow, AppointmentStatus status = AppointmentStatus.Scheduled)
     {
         await using var context = NewContext();
 
@@ -132,7 +137,7 @@ public class AppointmentFlowTests : IAsyncLifetime
         return appointment.Id;
     }
 
-    private static async Task<AppointmentStatus> StatusOf(long appointmentId)
+    private async Task<AppointmentStatus> StatusOf(long appointmentId)
     {
         await using var context = NewContext();
 

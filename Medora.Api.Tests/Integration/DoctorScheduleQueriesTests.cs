@@ -8,16 +8,15 @@ namespace Medora.Api.Tests.Integration;
 
 [Trait("Category", "Integration")]
 [Collection(SeedDevDatabaseCollection.Name)]
-public class DoctorScheduleQueriesTests
+public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
 {
-    private const string ConnectionString = "Host=localhost;Port=10007;Database=medora;Username=admin;Password=admin_pwd;Pooling=false";
 
     private static readonly Guid DoctorId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid UserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     private static readonly DateOnly Tuesday = new(2026, 8, 18);
 
-    private static ISqlConnectionFactory Factory => new PgSqlConnectionFactory(ConnectionString);
+    private ISqlConnectionFactory Factory => new PgSqlConnectionFactory(database.ConnectionString);
 
     [Fact]
     public async Task GetDoctorDailySchedule_ResolvesRecurringPointAndBlockedRules()
