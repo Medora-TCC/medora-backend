@@ -10,5 +10,8 @@ public enum DoctorAppointmentsFilter
     PendingConfirmation,
 
     /// <summary>Past appointments of the last 30 days not completed yet (to complete or mark as absent).</summary>
-    ToComplete
+    ToComplete,
+
+    /// <summary>Appointments from today to 30 days ahead.</summary>
+    Upcoming
 }

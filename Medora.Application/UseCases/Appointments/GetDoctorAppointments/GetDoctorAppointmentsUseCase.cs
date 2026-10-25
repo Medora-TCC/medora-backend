@@ -40,6 +40,8 @@ public class GetDoctorAppointmentsUseCase(
                     ToUtc(today.AddDays(7 - (int)today.DayOfWeek))),
             DoctorAppointmentsFilter.ToComplete =>
                 (DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow),
+            DoctorAppointmentsFilter.Upcoming =>
+                (ToUtc(today), ToUtc(today.AddDays(31))),
             _ => (null, null)
         };
 
