@@ -28,9 +28,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\compose\seed-dev.sql" Link="Integration\seed-dev.sql">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

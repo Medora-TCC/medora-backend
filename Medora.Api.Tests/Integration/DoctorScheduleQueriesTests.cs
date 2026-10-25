@@ -3,27 +3,40 @@ using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Domain.Enums;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
+using Medora.Infrastructure.Data.EF;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Configuration;
 
 namespace Medora.Api.Tests.Integration;
 
 [Trait("Category", "Integration")]
-[Collection(SeedDevDatabaseCollection.Name)]
-public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
+public class DoctorScheduleQueriesTests : IntegrationTestBase
 {
+    private static readonly DateOnly Tuesday = ScheduleScenario.Tuesday;
 
-    private static readonly Guid DoctorId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    private static readonly Guid UserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private Guid _doctorId;
+    private Guid _userId;
+    private string _connectionString = null!;
 
-    private static readonly DateOnly Tuesday = new(2026, 8, 18);
+    protected override async Task SeedAsync(AppDbContext db)
+    {
+        var (doctor, _) = await ScheduleScenario.SeedAsync(db);
 
-    private ISqlConnectionFactory Factory => new PgSqlConnectionFactory(database.ConnectionString);
+        _doctorId = doctor.Id;
+        _userId = doctor.Person.UserId;
+        // GetConnectionString() do DbContext vem sem a senha
+        _connectionString = Factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("PostgresMasterConnection")!;
+    }
+
+    private ISqlConnectionFactory Sql => new PgSqlConnectionFactory(_connectionString);
 
     [Fact]
     public async Task GetDoctorDailySchedule_ResolvesRecurringPointAndBlockedRules()
     {
-        var queries = new DoctorScheduleQueries(Factory);
+        var queries = new DoctorScheduleQueries(Sql);
 
-        var slots = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
+        var slots = await queries.GetDoctorDailySchedule(_doctorId, Tuesday);
 
         var times = slots.Select(s => s.StartTime.ToString("HH:mm")).ToList();
 
@@ -36,9 +49,9 @@ public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
     [Fact]
     public async Task GetDoctorDailySchedule_ShowsBlockedSlotWithItsBlockId()
     {
-        var queries = new DoctorScheduleQueries(Factory);
+        var queries = new DoctorScheduleQueries(Sql);
 
-        var slots = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
+        var slots = await queries.GetDoctorDailySchedule(_doctorId, Tuesday);
 
         var blocked = slots.Single(s => s.StartTime == new TimeOnly(11, 0));
 
@@ -49,9 +62,9 @@ public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
     [Fact]
     public async Task GetDoctorDailySchedule_OtherSlotsAreAvailableWithoutBlockId()
     {
-        var queries = new DoctorScheduleQueries(Factory);
+        var queries = new DoctorScheduleQueries(Sql);
 
-        var slots = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
+        var slots = await queries.GetDoctorDailySchedule(_doctorId, Tuesday);
 
         Assert.All(slots.Where(s => s.StartTime != new TimeOnly(11, 0)), slot =>
         {
@@ -63,9 +76,9 @@ public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
     [Fact]
     public async Task GetDoctorAvailableSlots_FiltersByType()
     {
-        var queries = new DoctorScheduleQueries(Factory);
+        var queries = new DoctorScheduleQueries(Sql);
 
-        var all = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, Tuesday);
+        var all = await queries.GetDoctorAvailableSlots(_doctorId, Tuesday, Tuesday);
 
         var online = all.Where(slot => DoctorAvailabilityReader.Matches(slot, AvailabilityType.Online)).ToList();
 
@@ -77,10 +90,10 @@ public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
     [Fact]
     public async Task GetDoctorAvailableSlots_WithoutFilter_MatchesDailySchedule()
     {
-        var queries = new DoctorScheduleQueries(Factory);
+        var queries = new DoctorScheduleQueries(Sql);
 
-        var all = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, Tuesday);
-        var daily = await queries.GetDoctorDailySchedule(DoctorId, Tuesday);
+        var all = await queries.GetDoctorAvailableSlots(_doctorId, Tuesday, Tuesday);
+        var daily = await queries.GetDoctorDailySchedule(_doctorId, Tuesday);
 
         // Nenhuma consulta marcada no seed, então livres == horários Available da agenda
         Assert.Equal(
@@ -91,12 +104,12 @@ public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
     [Fact]
     public async Task GetDoctorAvailableSlots_OverARange_GroupsSlotsByTheirOwnDay()
     {
-        var queries = new DoctorScheduleQueries(Factory);
+        var queries = new DoctorScheduleQueries(Sql);
 
         var nextTuesday = Tuesday.AddDays(7);
 
-        var range = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, nextTuesday);
-        var singleDay = await queries.GetDoctorAvailableSlots(DoctorId, Tuesday, Tuesday);
+        var range = await queries.GetDoctorAvailableSlots(_doctorId, Tuesday, nextTuesday);
+        var singleDay = await queries.GetDoctorAvailableSlots(_doctorId, Tuesday, Tuesday);
 
         Assert.All(range, slot => Assert.InRange(slot.Date, Tuesday, nextTuesday));
 
@@ -111,17 +124,17 @@ public class DoctorScheduleQueriesTests(SeedDevDatabaseFixture database)
     [Fact]
     public async Task GetDoctorIdByUserId_ResolvesDoctorFromUser()
     {
-        var queries = new DoctorQueries(Factory);
+        var queries = new DoctorQueries(Sql);
 
-        var doctorId = await queries.GetDoctorIdByUserId(UserId);
+        var doctorId = await queries.GetDoctorIdByUserId(_userId);
 
-        Assert.Equal(DoctorId, doctorId);
+        Assert.Equal(_doctorId, doctorId);
     }
 
     [Fact]
     public async Task GetDoctorIdByUserId_ReturnsNullForNonDoctor()
     {
-        var queries = new DoctorQueries(Factory);
+        var queries = new DoctorQueries(Sql);
 
         var doctorId = await queries.GetDoctorIdByUserId(Guid.NewGuid());
 

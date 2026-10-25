@@ -18,21 +18,16 @@ using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
 using Medora.Infrastructure.Data.EF.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 
 namespace Medora.Api.Tests.Integration;
 
 [Trait("Category", "Integration")]
-[Collection(SeedDevDatabaseCollection.Name)]
-public class AppointmentFlowTests : IAsyncLifetime
+public class AppointmentFlowTests : IntegrationTestBase
 {
-    private const string TimeZoneId = "America/Sao_Paulo";
-
-    private static readonly Guid DoctorId = Guid.Parse("11111111-1111-1111-1111-111111111111");
-    private static readonly Guid PatientId = Guid.Parse("66666666-6666-6666-6666-666666666666");
-    private static readonly Guid PatientUserId = Guid.Parse("44444444-4444-4444-4444-444444444444");
-    private static readonly Guid DoctorUserId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+    private const string TimeZoneId = ScheduleScenario.TimeZoneId;
 
     private static readonly DateOnly NextTuesday = NextWeekday(DayOfWeek.Tuesday);
 
@@ -40,17 +35,29 @@ public class AppointmentFlowTests : IAsyncLifetime
     private readonly List<string> _invalidatedKeys = [];
     private readonly RecordingRedis _redis;
 
-    private readonly string _connectionString;
+    private Guid _doctorId;
+    private Guid _patientId;
+    private Guid _patientUserId;
+    private Guid _doctorUserId;
+    private string _doctorEmail = null!;
+    private string _patientEmail = null!;
+    private string _connectionString = null!;
 
-    public AppointmentFlowTests(SeedDevDatabaseFixture database)
+    public AppointmentFlowTests() => _redis = new RecordingRedis(_invalidatedKeys);
+
+    protected override async Task SeedAsync(AppDbContext db)
     {
-        _redis = new RecordingRedis(_invalidatedKeys);
-        _connectionString = database.ConnectionString;
+        var (doctor, patient) = await ScheduleScenario.SeedAsync(db);
+
+        _doctorId = doctor.Id;
+        _doctorUserId = doctor.Person.UserId;
+        _doctorEmail = doctor.Person.User.Email;
+        _patientId = patient.Id;
+        _patientUserId = patient.Person.UserId;
+        _patientEmail = patient.Person.User.Email;
+        // GetConnectionString() do DbContext vem sem a senha
+        _connectionString = Factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("PostgresMasterConnection")!;
     }
-
-    public Task InitializeAsync() => CleanAppointments();
-
-    public Task DisposeAsync() => CleanAppointments();
 
     private static DateOnly NextWeekday(DayOfWeek weekday)
     {
@@ -60,12 +67,6 @@ public class AppointmentFlowTests : IAsyncLifetime
             date = date.AddDays(1);
 
         return date;
-    }
-
-    private async Task CleanAppointments()
-    {
-        await Execute("""DELETE FROM "TeleAppointments" WHERE "AppointmentId" IN (SELECT "Id" FROM "Appointments" WHERE "DoctorId" = @doctor)""", ("doctor", DoctorId));
-        await Execute("""DELETE FROM "Appointments" WHERE "DoctorId" = @doctor""", ("doctor", DoctorId));
     }
 
     private async Task Execute(string sql, params (string Name, object Value)[] parameters)
@@ -85,16 +86,16 @@ public class AppointmentFlowTests : IAsyncLifetime
             .UseNpgsql(_connectionString, b => b.UseNetTopologySuite())
             .Options);
 
-    private ISqlConnectionFactory Factory => new PgSqlConnectionFactory(_connectionString);
+    private ISqlConnectionFactory Sql => new PgSqlConnectionFactory(_connectionString);
 
     private DoctorAvailabilityCache Cache =>
         new(_redis, TimeProvider.System, new DoctorAvailabilityCacheOptions());
 
     private ScheduleAppointmentUseCase Scheduling(AppDbContext context) =>
         new(new ScheduleAppointmentInputValidator(),
-            new CurrentPatientHelper(new PatientQueries(Factory)),
-            new DoctorAvailabilityReader(new DoctorScheduleQueries(Factory), Cache),
-            new AppointmentQueries(Factory),
+            new CurrentPatientHelper(new PatientQueries(Sql)),
+            new DoctorAvailabilityReader(new DoctorScheduleQueries(Sql), Cache),
+            new AppointmentQueries(Sql),
             new AppointmentRepository(context),
             new TeleAppointmentRepository(context),
             new RecordingMessageBus(_published),
@@ -106,8 +107,8 @@ public class AppointmentFlowTests : IAsyncLifetime
 
     private ChangeAppointmentStatusUseCase Transitions(AppDbContext context) =>
         new(new ChangeAppointmentStatusInputValidator(),
-            new AppointmentAccessHelper(new PatientQueries(Factory), new DoctorQueries(Factory), new AppointmentRepository(context)),
-            new AppointmentQueries(Factory),
+            new AppointmentAccessHelper(new PatientQueries(Sql), new DoctorQueries(Sql), new AppointmentRepository(context)),
+            new AppointmentQueries(Sql),
             new RecordingMessageBus(_published),
             new UnitOfWork(context),
             Cache,
@@ -115,11 +116,11 @@ public class AppointmentFlowTests : IAsyncLifetime
 
     private GetPatientAppointmentsUseCase Listing() =>
         new(new GetPatientAppointmentsInputValidator(),
-            new CurrentPatientHelper(new PatientQueries(Factory)),
-            new AppointmentQueries(Factory));
+            new CurrentPatientHelper(new PatientQueries(Sql)),
+            new AppointmentQueries(Sql));
 
-    private static ScheduleAppointmentInput Booking(TimeOnly slotTime, AvailabilityType type = AvailabilityType.InPerson) =>
-        new(PatientUserId, DoctorId, NextTuesday, slotTime, type);
+    private ScheduleAppointmentInput Booking(TimeOnly slotTime, AvailabilityType type = AvailabilityType.InPerson) =>
+        new(_patientUserId, _doctorId, NextTuesday, slotTime, type);
 
     private static ChangeAppointmentStatusInput Change(Guid userId, long appointmentId, AppointmentStatusChange change) =>
         new(userId, appointmentId, change);
@@ -129,7 +130,7 @@ public class AppointmentFlowTests : IAsyncLifetime
         await using var context = NewContext();
 
         var safeStart = DateTimeOffset.UtcNow.AddHours(Math.Abs(hoursFromNow));
-        var appointment = Appointment.Schedule(PatientId, DoctorId, safeStart, safeStart.AddMinutes(30), AvailabilityType.InPerson, TimeZoneId);
+        var appointment = Appointment.Schedule(_patientId, _doctorId, safeStart, safeStart.AddMinutes(30), AvailabilityType.InPerson, TimeZoneId);
 
         await context.Appointments.AddAsync(appointment);
         await context.SaveChangesAsync();
@@ -163,15 +164,15 @@ public class AppointmentFlowTests : IAsyncLifetime
 
         await using var verification = NewContext();
         var saved = await verification.Appointments.SingleAsync(a => a.Id == output.AppointmentId);
-        Assert.Equal(PatientId, saved.PatientId);
+        Assert.Equal(_patientId, saved.PatientId);
         Assert.Equal(TimeZoneId, saved.TimeZoneId);
 
-        Assert.Equal([DoctorAvailabilityCache.Key(DoctorId, NextTuesday)], _invalidatedKeys);
+        Assert.Equal([DoctorAvailabilityCache.Key(_doctorId, NextTuesday)], _invalidatedKeys);
 
         Assert.Equal(2, _published.Count);
         Assert.All(_published, message => Assert.Equal("AppointmentScheduled", message.TemplateName));
-        Assert.Contains(_published, message => message.To == "paciente.teste@medora.dev");
-        Assert.Contains(_published, message => message.To == "dra.teste@medora.dev");
+        Assert.Contains(_published, message => message.To == _patientEmail);
+        Assert.Contains(_published, message => message.To == _doctorEmail);
     }
 
     [Fact]
@@ -188,31 +189,24 @@ public class AppointmentFlowTests : IAsyncLifetime
     [Fact]
     public async Task Schedules_OnlineAppointmentCreatesItsMeetingRoom()
     {
-        await Execute(
-            """
-            INSERT INTO "DoctorSchedules"
-              ("DoctorId","RuleType","Type","SpecificDate","StartTime","EndTime","SlotDurationMinutes","TimeZoneId","CreatedAt","UpdatedAt")
-            VALUES (@doctor,'Available','Online',@date,'14:00','15:00',30,'America/Sao_Paulo',now(),now())
-            """,
-            ("doctor", DoctorId), ("date", NextTuesday));
-
-        try
+        await using (var setup = NewContext())
         {
-            await using var context = NewContext();
-            var output = await Scheduling(context).ScheduleAppointment(Booking(new TimeOnly(14, 0), AvailabilityType.Online));
-
-            await using var check = NewContext();
-            var room = await check.TeleAppointments.SingleAsync(t => t.AppointmentId == output.AppointmentId);
-
-            Assert.Equal(12, room.MeetingCode.Length);
-            Assert.Equal(TeleAppointment.DefaultPlatform, room.Platform);
-            Assert.False(room.HasPatientConsent);
+            var doctor = await setup.Doctors.SingleAsync(d => d.Id == _doctorId);
+            var online = ScheduleScenario.NewSchedule(doctor);
+            online.SetSpecificAvailability(NextTuesday, new TimeOnly(14, 0), new TimeOnly(15, 0), 30, AvailabilityType.Online, TimeZoneId);
+            setup.DoctorSchedules.Add(online);
+            await setup.SaveChangesAsync();
         }
-        finally
-        {
-            await Execute("""DELETE FROM "DoctorSchedules" WHERE "DoctorId" = @doctor AND "SpecificDate" = @date""",
-                ("doctor", DoctorId), ("date", NextTuesday));
-        }
+
+        await using var context = NewContext();
+        var output = await Scheduling(context).ScheduleAppointment(Booking(new TimeOnly(14, 0), AvailabilityType.Online));
+
+        await using var check = NewContext();
+        var room = await check.TeleAppointments.SingleAsync(t => t.AppointmentId == output.AppointmentId);
+
+        Assert.Equal(12, room.MeetingCode.Length);
+        Assert.Equal(TeleAppointment.DefaultPlatform, room.Platform);
+        Assert.False(room.HasPatientConsent);
     }
 
     [Fact]
@@ -258,10 +252,10 @@ public class AppointmentFlowTests : IAsyncLifetime
     public async Task CanceledAppointment_ReleasesTheSlotBackToAvailability()
     {
         var slotTime = new TimeOnly(10, 30);
-        var queries = new DoctorScheduleQueries(Factory);
+        var queries = new DoctorScheduleQueries(Sql);
 
         async Task<bool> IsFree() =>
-            (await queries.GetDoctorAvailableSlots(DoctorId, NextTuesday, NextTuesday))
+            (await queries.GetDoctorAvailableSlots(_doctorId, NextTuesday, NextTuesday))
             .Any(slot => slot.SlotTime == slotTime);
 
         await using var context = NewContext();
@@ -271,7 +265,7 @@ public class AppointmentFlowTests : IAsyncLifetime
 
         await using var cancelContext = NewContext();
         await Transitions(cancelContext).ChangeAppointmentStatus(
-            Change(PatientUserId, output.AppointmentId, AppointmentStatusChange.Canceled));
+            Change(_patientUserId, output.AppointmentId, AppointmentStatusChange.Canceled));
 
         Assert.True(await IsFree());
     }
@@ -282,14 +276,14 @@ public class AppointmentFlowTests : IAsyncLifetime
         var appointmentId = await GivenAppointment(48);
 
         await using var context = NewContext();
-        await Transitions(context).ChangeAppointmentStatus(Change(PatientUserId, appointmentId, AppointmentStatusChange.Canceled));
+        await Transitions(context).ChangeAppointmentStatus(Change(_patientUserId, appointmentId, AppointmentStatusChange.Canceled));
 
         Assert.Equal(AppointmentStatus.Canceled, await StatusOf(appointmentId));
 
         await using var verification = NewContext();
         var saved = await verification.Appointments.SingleAsync(a => a.Id == appointmentId);
         var localDate = ScheduleTime.LocalDate(saved.StartDateTime, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId));
-        Assert.Equal([DoctorAvailabilityCache.Key(DoctorId, localDate)], _invalidatedKeys);
+        Assert.Equal([DoctorAvailabilityCache.Key(_doctorId, localDate)], _invalidatedKeys);
 
         Assert.Equal(2, _published.Count);
         Assert.All(_published, message => Assert.Equal("AppointmentCanceled", message.TemplateName));
@@ -306,7 +300,7 @@ public class AppointmentFlowTests : IAsyncLifetime
 
         var conflict = await Assert.ThrowsAsync<ConflictException>(() =>
             Transitions(context).ChangeAppointmentStatus(
-                Change(asPatient ? PatientUserId : DoctorUserId, appointmentId, AppointmentStatusChange.Canceled)));
+                Change(asPatient ? _patientUserId : _doctorUserId, appointmentId, AppointmentStatusChange.Canceled)));
 
         Assert.Contains(asPatient ? "24" : "72", conflict.Message);
         Assert.Empty(_published);
@@ -323,11 +317,11 @@ public class AppointmentFlowTests : IAsyncLifetime
         await using var wrongSide = NewContext();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
             Transitions(wrongSide).ChangeAppointmentStatus(
-                Change(patientOnly ? DoctorUserId : PatientUserId, appointmentId, change)));
+                Change(patientOnly ? _doctorUserId : _patientUserId, appointmentId, change)));
 
         await using var rightSide = NewContext();
         await Transitions(rightSide).ChangeAppointmentStatus(
-            Change(patientOnly ? PatientUserId : DoctorUserId, appointmentId, change));
+            Change(patientOnly ? _patientUserId : _doctorUserId, appointmentId, change));
 
         Assert.Equal(expected, await StatusOf(appointmentId));
     }
@@ -337,7 +331,7 @@ public class AppointmentFlowTests : IAsyncLifetime
     {
         await GivenAppointment(24);
 
-        var output = await Listing().GetPatientAppointments(new GetPatientAppointmentsInput(PatientUserId, AppointmentListFilter.Upcoming));
+        var output = await Listing().GetPatientAppointments(new GetPatientAppointmentsInput(_patientUserId, AppointmentListFilter.Upcoming));
 
         var item = output.Items[0];
         var expected = ScheduleTime.FormatLocal(item.StartDateTime, TimeZoneInfo.FindSystemTimeZoneById(TimeZoneId));
