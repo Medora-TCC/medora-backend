@@ -96,9 +96,8 @@ public class DoctorController(
         return Ok(doctors);
     }
 
-    // TODO: trocar por [Authorize] + userId do token, rota vira "me/rqes"
     [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
-    [AllowAnonymous]
+    [Authorize(Policy = "Doctor")]
     [HttpGet("me/rqes")]
     public async Task<IActionResult> GetDoctorRqesToChoose()
     {
@@ -107,7 +106,7 @@ public class DoctorController(
     }
 
     [HttpPatch("me/rqes/priorities")]
-    [AllowAnonymous]
+    [Authorize(Policy = "Doctor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateRankedRqes([FromBody] UpdateRqePrioritiesRequest request)
     {
@@ -120,7 +119,7 @@ public class DoctorController(
     }
 
     [HttpGet("me/dashboard")]
-    [AllowAnonymous]
+    [Authorize(Policy = "Doctor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> GetInfoDashboard()
     {
@@ -132,7 +131,7 @@ public class DoctorController(
     }
 
     [HttpGet("me/dashboard/weekly-flow")]
-    [AllowAnonymous]
+    [Authorize(Policy = "Doctor")]
     [ProducesResponseType(typeof(WeekFlowResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetWeekFlow([FromQuery] WeekFlowPeriod period = WeekFlowPeriod.Last7Days)
     {
