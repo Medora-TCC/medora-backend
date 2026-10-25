@@ -20,7 +20,8 @@ public interface IAppointmentQueries
         int pageSize,
         DateTimeOffset? from,
         DateTimeOffset? to,
-        CancellationToken ct = default
+        CancellationToken ct = default,
+        IReadOnlyCollection<AppointmentStatus>? statuses = null
     );
 
     Task<bool> HasCompletedAppointment(Guid doctorId, Guid patientId);

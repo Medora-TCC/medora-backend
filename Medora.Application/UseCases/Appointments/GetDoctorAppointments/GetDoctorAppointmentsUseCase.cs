@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 
@@ -37,13 +38,23 @@ public class GetDoctorAppointmentsUseCase(
             DoctorAppointmentsFilter.Week =>
                 (ToUtc(today.AddDays(-(int)today.DayOfWeek)),
                     ToUtc(today.AddDays(7 - (int)today.DayOfWeek))),
+            DoctorAppointmentsFilter.ToComplete =>
+                (DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow),
             _ => (null, null)
+        };
+
+        IReadOnlyCollection<AppointmentStatus>? statuses = input.Filter switch
+        {
+            DoctorAppointmentsFilter.PendingConfirmation => [AppointmentStatus.AwaitingConfirmation],
+            DoctorAppointmentsFilter.ToComplete =>
+                [AppointmentStatus.Scheduled, AppointmentStatus.Confirmed, AppointmentStatus.InProgress],
+            _ => null
         };
 
         var from = range.from;
         var to = range.to;
 
-        var rows = await appointmentQueries.GetDoctorAppointments(doctorId,  page, pageSize, from, to);
+        var rows = await appointmentQueries.GetDoctorAppointments(doctorId, page, pageSize, from, to, statuses: statuses);
 
         var items = rows.Select(ToOutput).ToList();
 
