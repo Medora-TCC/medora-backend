@@ -24,6 +24,17 @@ public class TeleconsultationPriceHelper(IAppointmentRepository appointmentRepos
     {
         var doctorPrice = await appointmentRepository.GetDoctorTeleconsultationPriceAsync(doctorId);
 
+        return WithDefault(doctorPrice)
+            ?? throw new ConflictException("O médico ainda não definiu o valor da teleconsulta.");
+    }
+
+    /// <summary>
+    /// Gets the price shown for a doctor already loaded, the same one <see cref="Resolve"/> will charge.
+    /// </summary>
+    /// <param name="doctorPrice">The doctor's own price, if any.</param>
+    /// <returns>The price, or null when neither the doctor nor the platform defines one.</returns>
+    public decimal? WithDefault(decimal? doctorPrice)
+    {
         if (doctorPrice is > 0)
             return doctorPrice.Value;
 
@@ -31,6 +42,6 @@ public class TeleconsultationPriceHelper(IAppointmentRepository appointmentRepos
             && defaultPrice > 0)
             return defaultPrice;
 
-        throw new ConflictException("O médico ainda não definiu o valor da teleconsulta.");
+        return null;
     }
 }

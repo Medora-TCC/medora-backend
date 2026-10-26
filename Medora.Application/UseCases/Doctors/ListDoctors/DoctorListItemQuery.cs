@@ -8,4 +8,5 @@ public record DoctorListItemQuery(
     string? State,
     bool InPerson,
     bool Online,
-    double? DistanceMeters);
+    double? DistanceMeters,
+    decimal? TeleconsultationPrice);
