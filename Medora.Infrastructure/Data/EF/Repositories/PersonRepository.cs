@@ -1,5 +1,6 @@
 ﻿using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,5 +13,9 @@ internal class PersonRepository(AppDbContext context) : IPersonRepository
     {
         await context.AddAsync(person);
     }
+
+    public Task<Person?> GetPatientPersonByUserId(Guid userId) =>
+        context.People
+            .FirstOrDefaultAsync(p => p.UserId == userId && p.Patient != null);
 
 }
