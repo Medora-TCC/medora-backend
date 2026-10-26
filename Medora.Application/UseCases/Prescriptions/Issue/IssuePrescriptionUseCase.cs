@@ -1,3 +1,4 @@
+using FluentValidation;
 using Medora.Application.ApplicationServices;
 using Medora.Application.Dtos.Documents;
 using Medora.Application.Exceptions;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Medora.Application.UseCases.Prescriptions.Issue;
 
 public class IssuePrescriptionUseCase(
+    IValidator<IssuePrescriptionInput> validator,
     IMedicalRecordRepository records,
     IPrescriptionRepository prescriptions,
     IDocumentSignatureRepository signatures,
@@ -24,8 +26,13 @@ public class IssuePrescriptionUseCase(
     public async Task<IssuePrescriptionOutput> Execute(
         IssuePrescriptionInput input, CancellationToken cancellationToken = default)
     {
+        await validator.ValidateAndThrowAsync(input, cancellationToken);
+
         var record = await records.GetForFinalizationAsync(input.MedicalRecordId, cancellationToken)
             ?? throw new NotFoundException("Prontuário não encontrado.");
+
+        if (record.Doctor.Person.UserId != input.ActingUserId)
+            throw new NotFoundException("Prontuário não encontrado.");
 
         var registration = record.Doctor.ProfessionalRegistration.OrderBy(pr => pr.Id).FirstOrDefault()
             ?? throw new ConflictException("O médico não possui registro profissional cadastrado; a receita não pode ser emitida.");
