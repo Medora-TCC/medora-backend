@@ -93,7 +93,8 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
         int pageSize,
         DateTimeOffset? from,
         DateTimeOffset? to,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        IReadOnlyCollection<AppointmentStatus>? statuses = null)
     {
         const string sql = """
                            SELECT a."Id" AS "AppointmentId",
@@ -117,6 +118,7 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                              AND a."Status" <> 'Canceled'
                              AND (@From::timestamptz IS NULL OR a."StartDateTime" >= @From)
                              AND (@To::timestamptz   IS NULL OR a."StartDateTime" <  @To)
+                             AND (@Statuses::text[]  IS NULL OR a."Status" = ANY(@Statuses))
                            ORDER BY a."StartDateTime", a."Id"
                            LIMIT @PageSize OFFSET @Offset
                            """;
@@ -129,6 +131,7 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                 DoctorId = doctorId,
                 From = from,
                 To = to,
+                Statuses = statuses?.Select(status => status.ToString()).ToArray(),
                 PageSize = pageSize,
                 Offset = (page - 1) * pageSize
             }, cancellationToken: ct));

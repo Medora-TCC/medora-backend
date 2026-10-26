@@ -47,6 +47,9 @@ public class ChangeAppointmentStatusUseCase(
             case AppointmentStatusChange.Absent:
                 EnsureIs(access.AsDoctor, "Só o médico pode registrar ausência.");
                 appointment.MarkAbsent();
+                // O médico não pode receber por consulta não realizada (art. 59 do Código de Ética Médica,
+                // Despacho COJUR/CFM 060/2022): o paciente que falta é reembolsado e não há repasse.
+                await settlePayment.ExecuteAsync(appointment, RefundReason.PatientNoShow);
                 break;
 
             case AppointmentStatusChange.Canceled:

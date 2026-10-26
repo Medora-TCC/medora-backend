@@ -15,6 +15,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Appointment> Appointments { get; set; }
 
+    public DbSet<AppointmentIssue> AppointmentIssues { get; set; }
+
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     public DbSet<ConsentTerm> ConsentTerms { get; set; }
@@ -42,6 +44,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Patient> Patients { get; set; }
 
     public DbSet<Payment> Payments { get; set; }
+
+    public DbSet<PayoutClosing> PayoutClosings { get; set; }
+
+    public DbSet<PayoutClosingItem> PayoutClosingItems { get; set; }
 
     public DbSet<Person> People { get; set; }
 

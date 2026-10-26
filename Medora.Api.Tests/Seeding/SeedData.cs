@@ -34,7 +34,11 @@ public static class SeedData
         await ScenarioSeed.SeedScenarioDoctorsAsync(db);
 
         if (await db.Appointments.AnyAsync())
-            return; // o master já rodou antes
+        {
+            // o master já rodou antes; o cenário de repasse ainda pode entrar num banco existente
+            await PayoutScenarioSeed.SeedAsync(db);
+            return;
+        }
 
         var doctorRole = await db.Roles.FirstAsync(r => r.Name == "DOCTOR");
         var patientRole = await db.Roles.FirstAsync(r => r.Name == "PATIENT");
@@ -180,6 +184,9 @@ public static class SeedData
         await db.Addresses.AddRangeAsync(addresses);
         await db.Rates.AddRangeAsync(rates);
         await db.SaveChangesAsync();
+
+        // 7) Cenário conhecido para demonstrar confirmação, conclusão, relato e repasse
+        await PayoutScenarioSeed.SeedAsync(db);
     }
 
 
@@ -205,8 +212,14 @@ public static class SeedData
             {
                 var settled = CreateSeedPayment(appointment, brands, random);
 
-                if (appointment.Status is AppointmentStatus.Confirmed or AppointmentStatus.Completed or AppointmentStatus.Absent)
+                if (appointment.Status is AppointmentStatus.Confirmed or AppointmentStatus.Completed)
                     settled.Capture();
+                else if (appointment.Status is AppointmentStatus.Absent)
+                {
+                    // paciente que falta é reembolsado: o médico não recebe por consulta não realizada
+                    settled.Capture();
+                    settled.Refund(RefundReason.PatientNoShow);
+                }
                 else if (appointment.Status is AppointmentStatus.Canceled)
                     settled.Cancel();
 
