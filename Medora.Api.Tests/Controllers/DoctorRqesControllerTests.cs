@@ -112,15 +112,18 @@ public class DoctorRqesControllerTests : IntegrationTestBase
         Assert.Equal((short)2, body.Rqes[1].Priority);
     }
 
-    //[Fact]
-    //public async Task GetRqes_WithoutToken_ReturnsUnauthorized()
-    //{
-    //    Client.DefaultRequestHeaders.Authorization = null;
+    [Theory]
+    [InlineData(GetUrl)]
+    [InlineData("api/v1/Doctor/me/dashboard")]
+    [InlineData("api/v1/Doctor/me/dashboard/weekly-flow")]
+    public async Task MeEndpoints_WithoutToken_ReturnUnauthorized(string url)
+    {
+        Client.DefaultRequestHeaders.Authorization = null;
 
-    //    var response = await Client.GetAsync(GetUrl);
+        var response = await Client.GetAsync(url);
 
-    //    Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
-    //}
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
 
 
     [Fact]
