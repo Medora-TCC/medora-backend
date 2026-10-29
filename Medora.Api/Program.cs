@@ -2,6 +2,7 @@ using System.Security.Authentication;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Medora.Api.Configuration;
+using Medora.Api.Hubs;
 using Medora.Api.Middlewares;
 using Medora.Application.Configuration;
 using Medora.Infrastructure.Configuration;
@@ -32,13 +33,15 @@ builder.Services.AddControllers()
 
 builder.Services.AddOpenApi();
 
+builder.Services.AddSignalR();
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Politica", policy =>
     {
         policy.WithOrigins("https://localhost:7069", "http://localhost:5173", "http://localhost:5174", "http://localhost:8081")
             .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
-            .WithHeaders("Content-Type", "Authorization")
+            .WithHeaders("Content-Type", "Authorization", "X-Requested-With", "X-SignalR-User-Agent")
             .AllowCredentials()
             .SetPreflightMaxAge(TimeSpan.FromHours(1));
     });
@@ -200,8 +203,8 @@ if (app.Environment.IsDevelopment())
 }
 
 var csp = app.Environment.IsDevelopment()
-    ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'"
-    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+    ? "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss: http: https:"
+    : "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'";
 
 app.Use(async (context, next) =>
 {
@@ -225,5 +228,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<TeleAppointmentHub>("/hubs/telemedicine");
 
 app.Run();
