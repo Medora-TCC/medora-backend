@@ -32,6 +32,7 @@ public static class SeedData
         await db.Database.EnsureCreatedAsync();
         await SeedEssentialsAsync(db);
         await ScenarioSeed.SeedScenarioDoctorsAsync(db);
+        await ScenarioSeed.SeedForeignDoctorAsync(db);
 
         if (await db.Appointments.AnyAsync())
             return; // o master já rodou antes
