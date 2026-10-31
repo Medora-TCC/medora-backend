@@ -1,6 +1,7 @@
 using Medora.Api.Tests.Fakers;
 using Medora.Api.Tests.Fakers.Doctor;
 using Medora.Domain.Enums;
+using Medora.Domain.Models;
 using Medora.Infrastructure.Data.EF;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,6 +10,7 @@ namespace Medora.Api.Tests.Seeding;
 public static class ScenarioSeed
 {
     private const string FirstScenarioEmail = "medico0.aprovado@medora.dev";
+    private const string ForeignDoctorEmail = "medico.estrangeiro@medora.dev";
 
     public static async Task SeedScenarioDoctorsAsync(AppDbContext db)
     {
@@ -49,6 +51,38 @@ public static class ScenarioSeed
         }
 
         db.Doctors.AddRange(scenarioDoctors);
+        await db.SaveChangesAsync();
+    }
+
+
+    public static async Task SeedForeignDoctorAsync(AppDbContext db)
+    {
+        if (await db.Users.AnyAsync(u => u.Email == ForeignDoctorEmail))
+            return;
+
+        var doctorRole = await db.Roles.FirstAsync(r => r.Name == "DOCTOR");
+        var doctor = new DoctorFaker(doctorRole).Generate();
+        var person = doctor.Person;
+
+        person.User.Email = ForeignDoctorEmail;
+
+        var foreigner = new Foreigner
+        {
+            PersonId = person.Id,
+            Person = person,
+            BirthCountry = "US",
+        };
+        foreigner.SetPassportDetails(
+            passportNumber: "X12345678",
+            passportIssuerCountry: "US",
+            passportIssueDate: new DateOnly(2021, 3, 10),
+            passportExpirationDate: new DateOnly(2031, 3, 9));
+
+        person.SetIdentity(cpf: null, nationality: "US", foreigner: foreigner);
+        person.SetBirthPlace(birthCity: "Boston", birthState: "MA", nationality: "US");
+        person.ClearRg();
+
+        db.Doctors.Add(doctor);
         await db.SaveChangesAsync();
     }
 }

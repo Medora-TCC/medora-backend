@@ -8,4 +8,8 @@ public interface IPersonRepository
 
     // Pessoa rastreada pelo EF, para editar o perfil do paciente logado
     Task<Person?> GetPatientPersonByUserId(Guid userId);
+
+    Task<Person?> GetByUserId(Guid userId);
+
+    Task<Person?> GetByUserIdWithForeigner(Guid userId);
 }

@@ -40,8 +40,8 @@ public class Foreigner : IAuditable, ISoftDeletable
         if (passportExpirationDate <= passportIssueDate)
             throw new ArgumentException("The passport expiration date must be after the issue date.");
 
-        PassportNumber = passportNumber;
-        PassportIssuerCountry = passportIssuerCountry;
+        PassportNumber = passportNumber.Trim().ToUpper();
+        PassportIssuerCountry = passportIssuerCountry.Trim().ToUpper();
         PassportIssueDate = passportIssueDate;
         PassportExpirationDate = passportExpirationDate;
     }

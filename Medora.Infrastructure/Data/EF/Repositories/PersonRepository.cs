@@ -18,4 +18,11 @@ internal class PersonRepository(AppDbContext context) : IPersonRepository
         context.People
             .FirstOrDefaultAsync(p => p.UserId == userId && p.Patient != null);
 
+    public Task<Person?> GetByUserId(Guid userId) =>
+    context.People.FirstOrDefaultAsync(p => p.UserId == userId);
+
+    public Task<Person?> GetByUserIdWithForeigner(Guid userId) =>
+    context.People
+        .Include(p => p.Foreigner)
+        .FirstOrDefaultAsync(p => p.UserId == userId);
 }

@@ -6,6 +6,7 @@ using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.UseCases.Doctors.Dashboard.Dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Application.UseCases.Payments;
 using Medora.Domain.Enums;
@@ -145,6 +146,11 @@ public class TeleconsultationConfirmationUseCaseTests
         public Task<DoctorDetailQuery?> GetDoctorDetail(Guid doctorId) => throw new NotSupportedException();
 
         public Task<ContextDoctor?> GetContextDoctorByUserId(Guid userId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<ProfessionalRegistrationItem>> GetProfessionalRegistrations(Guid doctorId)
         {
             throw new NotImplementedException();
         }

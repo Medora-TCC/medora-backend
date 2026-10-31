@@ -5,6 +5,13 @@ using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
 using Medora.Application.UseCases.Doctors.Dashboard;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.PersonalData;
+using Medora.Application.UseCases.Doctors.Profile.PersonalData.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ComplementaryUpdate;
+using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ContactUpdate;
+using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.Foreigner;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
@@ -28,7 +35,12 @@ public class DoctorController(
     GetRqesUseCase getRqesUseCase,
     UpdateRqesRankedUseCase updateRqesRanked,
     GetDoctorDashboardUseCase getDoctorDashboardUseCase,
-    GetWeekFlowUseCase getWeekFlowUseCase) : ControllerBase
+    GetWeekFlowUseCase getWeekFlowUseCase,
+    GetProfessionalDataUseCase getProfessionalDataUseCase,
+    GetPersonalDataUseCase getPersonalDataUseCase,
+    UpdateContactUseCase updateContactUseCase,
+    UpdateComplementaryUseCase updateComplementaryUseCase,
+    UpdatePassportUseCase updatePassportUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -139,5 +151,63 @@ public class DoctorController(
             ?? throw new UnauthorizedAccessException();
 
         return Ok(await getWeekFlowUseCase.Execute(Guid.Parse(userId), period));
+    }
+
+    [HttpGet("me/professional-data")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(ProfessionalDataResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetProfessionalData()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getProfessionalDataUseCase.Execute(Guid.Parse(userId)));
+    }
+
+    [HttpGet("me/personal-data")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(PersonalDataResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPersonalData()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getPersonalDataUseCase.Execute(Guid.Parse(userId)));
+    }
+
+    [HttpPatch("me/personal-data/contact")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateContact([FromBody] UpdateContactRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateContactUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpPatch("me/personal-data/complementary")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateComplementary([FromBody] UpdateComplementaryRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateComplementaryUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpPatch("me/personal-data/passport")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdatePassport([FromBody] UpdatePassportRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updatePassportUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
     }
 }

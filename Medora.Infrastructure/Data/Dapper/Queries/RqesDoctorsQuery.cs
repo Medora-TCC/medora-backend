@@ -11,13 +11,16 @@ namespace Medora.Infrastructure.Data.Dapper.Queries;
 
 public class RqesDoctorsQuery(ISqlConnectionFactory sqlConnectionFactory) : IRqesDoctorsQueries
 {
+    public record DoctorHeader(string FullName, string Email);
     public async Task<DoctorRqesOutput?> GetRqesToChoose(string userId)
     {
         var connection = sqlConnectionFactory.CreateConnection();
 
         const string sql = @$"
-            SELECT p.""{nameof(Person.FullName)}""
+           SELECT p.""{nameof(Person.FullName)}"" AS ""{nameof(DoctorHeader.FullName)}"",
+            u.""{nameof(User.Email)}""      AS ""{nameof(DoctorHeader.Email)}""
             FROM ""People"" p
+            INNER JOIN ""Users"" u ON u.""{nameof(User.Id)}"" = p.""{nameof(Person.UserId)}""
             WHERE p.""{nameof(Person.UserId)}"" = @UserId;
 
              SELECT rd.""{nameof(RqeDoctor.SpecialtyId)}"",
@@ -33,13 +36,13 @@ public class RqesDoctorsQuery(ISqlConnectionFactory sqlConnectionFactory) : IRqe
             ORDER BY rd.""{nameof(RqeDoctor.Priority)}"" NULLS LAST, s.""{nameof(Specialty.Name)}"";";
 
         using var multi = await connection.QueryMultipleAsync(sql, new { UserId = Guid.Parse(userId) });
-        var doctorName = await multi.ReadFirstOrDefaultAsync<string>();
-        if (doctorName is null) 
-            return null;
+        var header = await multi.ReadFirstOrDefaultAsync<DoctorHeader>();
+        if (header is null) return null;
 
         var rqes = (await multi.ReadAsync<RqeItem>()).ToList();
 
-        return new DoctorRqesOutput(doctorName, rqes);
+        return new DoctorRqesOutput(header.FullName, header.Email, rqes);
+
     }
 }
 
