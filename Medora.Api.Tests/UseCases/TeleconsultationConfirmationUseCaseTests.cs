@@ -44,7 +44,6 @@ public class TeleconsultationConfirmationUseCaseTests
 
         Assert.Equal(PaymentStatus.Cancelled, world.Payment.Status);
         Assert.Equal(AppointmentStatus.Canceled, world.Appointment.Status);
-        Assert.Equal(CancellationReason.RejectedByDoctor, world.Appointment.CancellationReason);
         Assert.Equal(1, world.UnitOfWork.Commits);
     }
 
@@ -58,7 +57,6 @@ public class TeleconsultationConfirmationUseCaseTests
         Assert.Equal(ExpireUnconfirmedTeleconsultationsUseCase.ExpiredMessage, conflict.Message);
         Assert.Equal(PaymentStatus.Cancelled, world.Payment.Status);
         Assert.Equal(AppointmentStatus.Canceled, world.Appointment.Status);
-        Assert.Equal(CancellationReason.ConfirmationExpired, world.Appointment.CancellationReason);
         Assert.Equal(1, world.UnitOfWork.Commits);
     }
 

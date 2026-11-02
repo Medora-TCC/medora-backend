@@ -65,7 +65,6 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                           a."StartDateTime" AS "StartDateTime",
                           a."EndDateTime" AS "EndDateTime",
                           a."Status" AS "Status",
-                          a."CancellationReason" AS "CancellationReason",
                           a."Type" AS "Type",
                           a."TimeZoneId" AS "TimeZoneId",
                           a."DoctorId" AS "DoctorId",

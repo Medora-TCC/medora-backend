@@ -58,7 +58,7 @@ public class ExpireUnconfirmedTeleconsultationsUseCaseTests
         Assert.Equal(1, expired);
         Assert.Equal(1, unitOfWork.Commits);
         Assert.Equal(PaymentStatus.Cancelled, released.Payment.Status);
-        Assert.Equal(CancellationReason.ConfirmationExpired, released.Appointment.CancellationReason);
+        Assert.Equal(AppointmentStatus.Canceled, released.Appointment.Status);
         Assert.Equal(PaymentStatus.Authorized, failing.Payment.Status);
         Assert.Equal(AppointmentStatus.AwaitingConfirmation, failing.Appointment.Status);
     }

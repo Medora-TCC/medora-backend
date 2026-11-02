@@ -45,7 +45,7 @@ public class CreateBlockUseCase(
         // A teleconsulta paga devolve o dinheiro ao paciente: libera a reserva ou estorna a cobrança.
         foreach (var appointment in appointments)
         {
-            appointment.Cancel(CancellationReason.CanceledByDoctor);
+            appointment.Cancel();
             await settlePayment.ExecuteAsync(appointment, RefundReason.AdministrativeDecision);
         }
 

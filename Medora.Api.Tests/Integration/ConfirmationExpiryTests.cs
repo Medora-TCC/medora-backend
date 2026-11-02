@@ -92,8 +92,6 @@ public class ConfirmationExpiryTests : IntegrationTestBase
         var recent = Assert.Single(list.Items, i => i.AppointmentId == _recentId);
 
         Assert.Equal(AppointmentStatus.Canceled, overdue.Status);
-        Assert.Equal(CancellationReason.ConfirmationExpired, overdue.CancellationReason);
         Assert.Equal(AppointmentStatus.AwaitingConfirmation, recent.Status);
-        Assert.Null(recent.CancellationReason);
     }
 }

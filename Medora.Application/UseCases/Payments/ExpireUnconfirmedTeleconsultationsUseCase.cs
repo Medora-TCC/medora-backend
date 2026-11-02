@@ -58,7 +58,7 @@ public sealed class ExpireUnconfirmedTeleconsultationsUseCase(
     {
         // Primeiro o dinheiro: se o gateway falhar, a consulta continua como estava.
         await settlePayment.ExecuteAsync(appointment, RefundReason.AdministrativeDecision);
-        appointment.Cancel(CancellationReason.ConfirmationExpired);
+        appointment.Cancel();
         await unitOfWork.CommitAsync();
 
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(appointment.TimeZoneId);
