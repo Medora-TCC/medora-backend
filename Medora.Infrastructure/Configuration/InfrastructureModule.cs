@@ -5,6 +5,7 @@ using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.Interfaces.Services;
 using Medora.Application.Interfaces.Services.Documents;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Data.Dapper;
@@ -18,6 +19,7 @@ using Medora.Infrastructure.ExternalApis.Documenso;
 using Medora.Infrastructure.Security;
 using Medora.Infrastructure.Signatures;
 using Medora.Application.Interfaces.Services.Signatures;
+using Medora.Infrastructure.Logger;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -66,6 +68,8 @@ public static class InfrastructureModule
         services.AddScoped<IPersonQueries, PersonQueries>();
         services.AddScoped<IPersonRepository, PersonRepository>();
         services.AddScoped<IRqesDoctorsQueries, RqesDoctorsQuery>();
+        
+        services.AddScoped<IWorkerEventLogger, WorkerEventLogger>();
 
         services.AddSingleton<IMessageTopologyService, MessageTopologyService>();
     }

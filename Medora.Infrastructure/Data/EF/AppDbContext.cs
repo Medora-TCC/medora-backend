@@ -64,6 +64,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UserConsent> UserConsents { get; set; }
 
     public DbSet<UserBackupCodes> UserRecoveryCodes { get; set; }
+    
+    public DbSet<WorkerEventLog> WorkerEventLogs => Set<WorkerEventLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
