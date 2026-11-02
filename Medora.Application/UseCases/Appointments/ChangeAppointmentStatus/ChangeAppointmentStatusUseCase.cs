@@ -55,7 +55,7 @@ public class ChangeAppointmentStatusUseCase(
             case AppointmentStatusChange.Canceled:
                 EnsureNotice(appointment.StartDateTime, access.AsPatient ? PatientNotice : DoctorNotice);
                 // Primeiro valida a transição, depois mexe no dinheiro: se o gateway falhar, nada é gravado.
-                appointment.Cancel();
+                appointment.Cancel(access.AsPatient ? CancellationReason.CanceledByPatient : CancellationReason.CanceledByDoctor);
                 await settlePayment.ExecuteAsync(
                     appointment,
                     access.AsPatient ? RefundReason.PatientCancellation : RefundReason.AdministrativeDecision);

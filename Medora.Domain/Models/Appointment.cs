@@ -91,7 +91,16 @@ public class Appointment : IAuditable, ISoftDeletable
 
     public void MarkAbsent() => Transition(AppointmentStatus.Absent, Open, "marcada como ausência");
 
-    public void Cancel() => Transition(AppointmentStatus.Canceled, Cancelable, "cancelada");
+    /// <summary>
+    /// Gets why the appointment was cancelled. Null while it is not cancelled.
+    /// </summary>
+    public CancellationReason? CancellationReason { get; private set; }
+
+    public void Cancel(CancellationReason? reason = null)
+    {
+        Transition(AppointmentStatus.Canceled, Cancelable, "cancelada");
+        CancellationReason ??= reason;
+    }
 
     private void Transition(AppointmentStatus target, IReadOnlyList<AppointmentStatus> allowedFrom, string action)
     {

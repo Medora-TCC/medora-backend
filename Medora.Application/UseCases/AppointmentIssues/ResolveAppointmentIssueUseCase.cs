@@ -45,7 +45,7 @@ public class ResolveAppointmentIssueUseCase(
         var result = await gateway.RefundAsync(payment.GatewayPaymentId, RefundReason.PatientIssue.ToString());
 
         if (!result.Success)
-            throw new PaymentFailedException(result.ErrorMessage ?? "Payment refund failed.");
+            throw new PaymentFailedException(PaymentFailedException.RefundFailed, result.ErrorMessage);
 
         payment.Refund(RefundReason.PatientIssue);
         payment.ReleaseHold();

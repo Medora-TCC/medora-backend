@@ -47,6 +47,10 @@ public class AppointmentConfiguration : IEntityTypeConfiguration<Appointment>
             .HasConversion<string>()
             .HasMaxLength(50);
 
+        builder.Property(a => a.CancellationReason)
+            .HasConversion<string>()
+            .HasMaxLength(50);
+
         builder.HasOne(a => a.Patient)
             .WithMany()
             .HasForeignKey(a => a.PatientId)

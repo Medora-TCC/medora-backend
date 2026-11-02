@@ -8,6 +8,7 @@ public record PatientAppointmentOutput(
     DateTimeOffset EndDateTime,
     string LocalStartDateTime,
     AppointmentStatus Status,
+    CancellationReason? CancellationReason,
     AvailabilityType Type,
     Guid DoctorId,
     string DoctorName);

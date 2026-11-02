@@ -32,6 +32,7 @@ public class GetPatientAppointmentsUseCase(
             new DateTimeOffset(row.EndDateTime, TimeSpan.Zero),
             ScheduleTime.FormatLocal(row.StartDateTime, timeZone),
             row.Status,
+            row.CancellationReason,
             row.Type,
             row.DoctorId,
             row.DoctorName);

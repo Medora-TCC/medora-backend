@@ -7,6 +7,7 @@ public record PatientAppointmentQuery(
     DateTime StartDateTime,
     DateTime EndDateTime,
     AppointmentStatus Status,
+    CancellationReason? CancellationReason,
     AvailabilityType Type,
     string TimeZoneId,
     Guid DoctorId,

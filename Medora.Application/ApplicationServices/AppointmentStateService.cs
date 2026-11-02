@@ -87,7 +87,7 @@ public sealed class AppointmentStateService : IAppointmentStateService
     {
         EnsureAppointment(appointment);
         EnsureStatus(appointment, AppointmentStatus.AwaitingConfirmation, "Only appointments awaiting confirmation can be rejected.");
-        appointment.ChangeStatus(AppointmentStatus.Canceled);
+        appointment.Cancel(CancellationReason.RejectedByDoctor);
     }
 
     private static void EnsureAppointment(Appointment appointment)

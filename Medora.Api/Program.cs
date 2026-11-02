@@ -1,6 +1,7 @@
 using System.Security.Authentication;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
+using Medora.Api.BackgroundJobs;
 using Medora.Api.Configuration;
 using Medora.Api.Hubs;
 using Medora.Api.Middlewares;
@@ -177,6 +178,8 @@ builder.Services.AddHsts(options =>
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+
+builder.Services.AddHostedService<ConfirmationExpiryJob>();
 
 var app = builder.Build();
 

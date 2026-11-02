@@ -84,11 +84,13 @@ public class GlobalExceptionHandler(
         }
         else if (exception is PaymentFailedException paymentFailedException)
         {
-            problemDetails.Title = "Pagamento não autorizado";
+            problemDetails.Title = "Falha no pagamento";
             problemDetails.Status = StatusCodes.Status422UnprocessableEntity;
             problemDetails.Type = "payment_failed";
-            problemDetails.Detail = "O pagamento não foi autorizado. Confira os dados do cartão ou tente outro cartão.";
-            problemDetails.Extensions["Motivo"] = paymentFailedException.Message;
+            problemDetails.Detail = paymentFailedException.Message;
+
+            if (paymentFailedException.GatewayReason is not null)
+                problemDetails.Extensions["Motivo"] = paymentFailedException.GatewayReason;
         }
         else if (exception is NotFoundException notFoundException)
         {
