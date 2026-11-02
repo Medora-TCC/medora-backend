@@ -11,4 +11,5 @@ public record PayoutPreviewItem(
     int DebitCount,
     decimal DebitAmount,
     decimal TotalAmount,
-    bool AlreadyClosed);
+    bool AlreadyClosed,
+    List<PayoutPreviewConsultation> Consultations);

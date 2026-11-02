@@ -7,6 +7,30 @@ namespace Medora.Api.Tests.Domain;
 
 public class PayoutTests
 {
+    [Theory]
+    [InlineData(PixKeyType.Cnpj, "11.222.333/0001-81", "11222333000181")]
+    [InlineData(PixKeyType.Random, "1B1C6650-9E8F-420A-AC0F-A254DBC00318", "1b1c6650-9e8f-420a-ac0f-a254dbc00318")]
+    public void PixKey_IsNormalized(PixKeyType type, string key, string expected)
+    {
+        Assert.Equal(expected, PixKeyRules.Normalize(type, key));
+    }
+
+    [Theory]
+    [InlineData(PixKeyType.Cnpj, "11.111.111/1111-11")]
+    [InlineData(PixKeyType.Cnpj, "11.222.333/0001-82")]
+    [InlineData(PixKeyType.Random, "nao-e-uma-chave")]
+    [InlineData(PixKeyType.Random, "")]
+    public void PixKey_Invalid_IsRejected(PixKeyType type, string key)
+    {
+        Assert.Throws<ArgumentException>(() => PixKeyRules.Normalize(type, key));
+    }
+
+    [Fact]
+    public void PixKey_Mask_HidesTheMiddle()
+    {
+        Assert.Equal("1122****0181", PixKeyRules.Mask("11222333000181"));
+    }
+
     [Fact]
     public void Closing_TotalIsCreditsMinusDebits()
     {

@@ -26,4 +26,6 @@ public interface IPayoutRepository
     Task<Payment?> GetPaymentByAppointmentIdAsync(long appointmentId);
 
     Task<bool> IsCreditedAsync(long paymentId);
+
+    Task<Doctor?> GetDoctorByIdAsync(Guid doctorId);
 }

@@ -19,7 +19,9 @@ public class PayoutQueries(ISqlConnectionFactory connectionFactory) : IPayoutQue
                                                        (SELECT COUNT(*) FROM "PayoutClosingItems" i WHERE i."PayoutClosingId" = c."Id")::int AS "ItemCount",
                                                        c."ApprovedAt",
                                                        c."PaidAt",
-                                                       c."PaymentReference"
+                                                       c."PaymentReference",
+                                                       d."PixKeyType",
+                                                       LEFT(d."PixKey", 4) || '****' || RIGHT(d."PixKey", 4) AS "PixKey"
                                                 FROM "PayoutClosings" c
                                                 INNER JOIN "Doctors" d ON d."Id" = c."DoctorId"
                                                 INNER JOIN "People" dp ON dp."Id" = d."PersonId"

@@ -7,6 +7,9 @@ namespace Medora.Infrastructure.Data.EF.Repositories;
 
 public class PayoutRepository(AppDbContext context) : IPayoutRepository
 {
+    public async Task<Doctor?> GetDoctorByIdAsync(Guid doctorId) =>
+        await context.Doctors.FirstOrDefaultAsync(d => d.Id == doctorId);
+
     public async Task AddClosingAsync(PayoutClosing closing) => await context.PayoutClosings.AddAsync(closing);
 
     public async Task<PayoutClosing?> GetClosingByIdAsync(long closingId) =>
