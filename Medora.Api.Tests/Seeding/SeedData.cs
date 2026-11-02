@@ -36,9 +36,8 @@ public static class SeedData
 
         if (await db.Appointments.AnyAsync())
         {
-            // o master já rodou antes; o cenário de repasse e a cobertura de especialidades ainda podem entrar num banco existente
+            // o master já rodou antes; o cenário de repasse ainda pode entrar num banco existente
             await PayoutScenarioSeed.SeedAsync(db);
-            await SeedSpecialtyCoverageAsync(db);
             return;
         }
 
@@ -189,61 +188,6 @@ public static class SeedData
 
         // 7) Cenário conhecido para demonstrar confirmação, conclusão, relato e repasse
         await PayoutScenarioSeed.SeedAsync(db);
-
-        // 8) Toda especialidade com pelo menos um médico
-        await SeedSpecialtyCoverageAsync(db);
-    }
-
-    /// <summary>
-    /// Dá pelo menos um médico aprovado a cada especialidade, para a home do app encher as páginas de especialidades
-    /// sem card que abra uma busca vazia. Só cria RQE para especialidade ainda sem médico, então pode rodar de novo.
-    /// </summary>
-    private static async Task SeedSpecialtyCoverageAsync(AppDbContext db)
-    {
-        var uncovered = await db.Specialties
-            .Where(s => s.DeletedAt == null)
-            .Where(s => !db.RqeDoctors.Any(r =>
-                r.SpecialtyId == s.Id
-                && r.DeletedAt == null
-                && r.Doctor.DeletedAt == null
-                && r.Doctor.Status == DoctorStatus.Approved))
-            .OrderBy(s => s.Name)
-            .ToListAsync();
-
-        var doctors = await db.Doctors
-            .Where(d => d.DeletedAt == null && d.Status == DoctorStatus.Approved)
-            .OrderBy(d => d.Id)
-            .ToListAsync();
-
-        if (uncovered.Count == 0 || doctors.Count == 0)
-            return;
-
-        // o índice único (médico, especialidade) vale também para RQE apagado
-        var existingPairs = (await db.RqeDoctors
-                .Select(r => new { r.DoctorId, r.SpecialtyId })
-                .ToListAsync())
-            .Select(r => (r.DoctorId, r.SpecialtyId))
-            .ToHashSet();
-
-        var rqeDoctors = new List<RqeDoctor>();
-        var next = 0;
-
-        foreach (var specialty in uncovered)
-        {
-            // rodízio entre os médicos para ninguém acumular especialidade demais
-            var doctor = Enumerable.Range(0, doctors.Count)
-                .Select(offset => doctors[(next + offset) % doctors.Count])
-                .FirstOrDefault(d => !existingPairs.Contains((d.Id, specialty.Id)));
-
-            if (doctor is null)
-                continue;
-
-            next = (doctors.IndexOf(doctor) + 1) % doctors.Count;
-            rqeDoctors.Add(new RqeDoctorFaker(doctor, specialty).Generate());
-        }
-
-        await db.RqeDoctors.AddRangeAsync(rqeDoctors);
-        await db.SaveChangesAsync();
     }
 
 
