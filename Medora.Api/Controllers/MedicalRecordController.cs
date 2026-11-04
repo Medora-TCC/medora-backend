@@ -49,6 +49,14 @@ public class MedicalRecordController(
         return Ok(output);
     }
 
+    [HttpGet("api/medical-records/patient/{patientId:guid}/")]
+    public async Task<ActionResult> GetByPatient(Guid patientId, CancellationToken cancellationToken)
+    {
+        
+
+        return Ok();
+    }
+
     [HttpGet("api/medical-records/{id:long}/pdf")]
     public async Task<ActionResult<GetMedicalRecordPdfOutput>> GetPdf(long id, CancellationToken cancellationToken)
     {
