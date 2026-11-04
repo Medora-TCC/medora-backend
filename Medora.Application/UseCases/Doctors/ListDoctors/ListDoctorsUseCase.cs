@@ -1,11 +1,13 @@
 using FluentValidation;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 
 namespace Medora.Application.UseCases.Doctors.ListDoctors;
 
 public class ListDoctorsUseCase(
     IValidator<ListDoctorsInput> validator,
-    IDoctorQueries doctorQueries)
+    IDoctorQueries doctorQueries,
+    TeleconsultationPriceHelper priceHelper)
 {
     public const int MaxResults = 100;
 
@@ -18,7 +20,7 @@ public class ListDoctorsUseCase(
         return rows.Select(ToOutput).ToList();
     }
 
-    private static DoctorListItemOutput ToOutput(DoctorListItemQuery row) =>
+    private DoctorListItemOutput ToOutput(DoctorListItemQuery row) =>
         new(
             row.DoctorId,
             row.DoctorName,
@@ -29,5 +31,6 @@ public class ListDoctorsUseCase(
             row.State,
             row.InPerson,
             row.Online,
-            row.DistanceMeters is null ? null : Math.Round(row.DistanceMeters.Value));
+            row.DistanceMeters is null ? null : Math.Round(row.DistanceMeters.Value),
+            row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null);
 }

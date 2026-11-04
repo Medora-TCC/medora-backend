@@ -14,4 +14,6 @@ public record PayoutClosingSummary
     public DateTime? ApprovedAt { get; init; }
     public DateTime? PaidAt { get; init; }
     public string? PaymentReference { get; init; }
+    public PixKeyType? PixKeyType { get; init; }
+    public string? PixKey { get; init; }
 }

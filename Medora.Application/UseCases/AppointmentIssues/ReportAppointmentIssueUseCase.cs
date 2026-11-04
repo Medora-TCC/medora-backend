@@ -46,8 +46,9 @@ public class ReportAppointmentIssueUseCase(
 
         var now = timeProvider.GetUtcNow();
 
-        if (appointment.StartDateTime > now)
-            throw new ConflictException("O problema só pode ser relatado depois do horário da consulta.");
+        // Concluída antes do horário marcado também pode ser relatada
+        if (appointment.StartDateTime > now && appointment.Status != AppointmentStatus.Completed)
+            throw new ConflictException("O problema só pode ser relatado depois do horário da consulta ou da conclusão.");
 
         if (now - appointment.StartDateTime > ReportWindow)
             throw new ConflictException($"O prazo para relatar problema é de {ReportWindow.TotalDays:0} dias após a consulta.");

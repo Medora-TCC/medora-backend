@@ -36,7 +36,8 @@ public class GeneratePayoutClosingsUseCase(
                 plan.Value.Debits.Count,
                 plan.Value.Debits.Sum(item => item.Amount),
                 plan.Value.Total,
-                closedDoctors.Contains(plan.Key)))
+                closedDoctors.Contains(plan.Key),
+                [.. plan.Value.Consultations.OrderBy(consultation => consultation.AppointmentStartDateTime)]))
             .OrderBy(item => item.DoctorName)
             .ToList();
     }
@@ -79,7 +80,12 @@ public class GeneratePayoutClosingsUseCase(
         var plans = new Dictionary<Guid, DoctorPlan>();
 
         foreach (var payment in credits)
-            PlanOf(plans, payment.Appointment.DoctorId).Credits.Add(PayoutClosingItem.Credit(payment.Id, payment.Amount));
+        {
+            var plan = PlanOf(plans, payment.Appointment.DoctorId);
+
+            plan.Credits.Add(PayoutClosingItem.Credit(payment.Id, payment.Amount));
+            plan.Consultations.Add(new PayoutPreviewConsultation(payment.AppointmentId, payment.Appointment.StartDateTime, payment.Amount));
+        }
 
         foreach (var payment in debits)
             PlanOf(plans, payment.Appointment.DoctorId).Debits.Add(PayoutClosingItem.Debit(payment.Id, payment.Amount));
@@ -103,6 +109,8 @@ public class GeneratePayoutClosingsUseCase(
         public List<PayoutClosingItem> Credits { get; } = [];
 
         public List<PayoutClosingItem> Debits { get; } = [];
+
+        public List<PayoutPreviewConsultation> Consultations { get; } = [];
 
         public decimal Total => Credits.Sum(item => item.Amount) - Debits.Sum(item => item.Amount);
     }

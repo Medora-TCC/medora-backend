@@ -32,7 +32,7 @@ public sealed class CapturePaymentUseCase(
         var result = await gateway.CaptureAsync(payment.GatewayPaymentId);
 
         if (!result.Success)
-            throw new PaymentFailedException(result.ErrorMessage ?? "Payment capture failed.");
+            throw new PaymentFailedException(PaymentFailedException.CaptureFailed, result.ErrorMessage);
 
         payment.Capture();
         stateService.Confirm(appointment);

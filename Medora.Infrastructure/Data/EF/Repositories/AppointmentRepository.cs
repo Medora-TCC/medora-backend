@@ -34,6 +34,18 @@ public class AppointmentRepository(AppDbContext context) : IAppointmentRepositor
             .FirstOrDefaultAsync(payment => payment.AppointmentId == appointmentId);
     }
 
+    public async Task<List<Appointment>> GetAwaitingConfirmationPastDeadlineAsync(DateTimeOffset authorizedBefore, DateTimeOffset now)
+    {
+        return await context.Set<Appointment>()
+            .Where(a => a.Type == AvailabilityType.Online
+                        && a.Status == AppointmentStatus.AwaitingConfirmation
+                        && context.Set<Payment>().Any(p => p.AppointmentId == a.Id
+                                                           && p.Status == PaymentStatus.Authorized
+                                                           && (p.AuthorizedAt <= authorizedBefore || a.StartDateTime <= now)))
+            .OrderBy(a => a.Id)
+            .ToListAsync();
+    }
+
     public async Task<decimal?> GetDoctorTeleconsultationPriceAsync(Guid doctorId)
     {
         return await context.Set<Doctor>()

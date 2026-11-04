@@ -8,6 +8,8 @@ using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Messages;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
+using Medora.Application.UseCases.Payments;
+using Medora.Domain.Enums;
 using Medora.Domain.Models;
 
 namespace Medora.Application.UseCases.DoctorSchedule.CreateBlock;
@@ -20,10 +22,10 @@ public class CreateBlockUseCase(
     IAppointmentRepository appointmentRepository,
     IMessageBus messageBus,
     IUnitOfWork unitOfWork,
-    DoctorAvailabilityCache availabilityCache)
+    DoctorAvailabilityCache availabilityCache,
+    SettlePaymentOnCancellationUseCase settlePayment)
 {
-    // TODO: Atualmente bloqueia se o médico tentar cancelar com menos de 72 horas de antecedência.
-    // Quando for implementado o reembolso, preciso integrar aqui. 
+    // O médico só bloqueia com 72 horas de antecedência, a mesma regra de quando ele cancela uma consulta.
     private static readonly TimeSpan MinimumCancellationNotice = TimeSpan.FromHours(72);
 
     public async Task<CreateBlockOutput> CreateBlock(CreateBlockInput input)
@@ -40,8 +42,12 @@ public class CreateBlockUseCase(
 
         EnsureAllCancellableWithNotice(appointments, timeZone);
 
+        // A teleconsulta paga devolve o dinheiro ao paciente: libera a reserva ou estorna a cobrança.
         foreach (var appointment in appointments)
+        {
             appointment.Cancel();
+            await settlePayment.ExecuteAsync(appointment, RefundReason.AdministrativeDecision);
+        }
 
         var block = new Domain.Models.DoctorSchedule { DoctorId = doctorId };
         block.SetBlock(input.Date, input.StartTime, input.EndTime, input.TimeZoneId);

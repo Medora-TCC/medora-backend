@@ -35,6 +35,30 @@ public class Doctor : IAuditable, ISoftDeletable
         TeleconsultationPrice = price;
     }
 
+    /// <summary>
+    /// Gets the type of the Pix key where the doctor receives the payouts. Null when not registered yet.
+    /// </summary>
+    public PixKeyType? PixKeyType { get; private set; }
+
+    /// <summary>
+    /// Gets the Pix key where the doctor receives the payouts. Null when not registered yet.
+    /// </summary>
+    public string? PixKey { get; private set; }
+
+    /// <summary>
+    /// Registers the Pix key that receives the payouts.
+    /// </summary>
+    /// <param name="type">The key type.</param>
+    /// <param name="key">The key, already validated and normalized.</param>
+    public void SetPixKey(PixKeyType type, string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            throw new ArgumentException("Pix key is required.", nameof(key));
+
+        PixKeyType = type;
+        PixKey = key;
+    }
+
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; set; } = new List<ProfessionalRegistration>();
 
     public ICollection<RqeDoctor> RqeDoctors { get; set; } = new List<RqeDoctor>();

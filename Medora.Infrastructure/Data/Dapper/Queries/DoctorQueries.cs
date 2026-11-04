@@ -145,7 +145,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                           WHERE r."DoctorId" = d."Id"
                                             AND r."Type" IN ('Online', 'Any')) AS "Online",
                                   ST_Distance(a."Location",
-                                      ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography) AS "DistanceMeters"
+                                      ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography) AS "DistanceMeters",
+                                  d."TeleconsultationPrice"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
@@ -202,7 +203,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                    FROM "Appointments" ap
                                    WHERE ap."DoctorId" = d."Id"
                                      AND ap."Status" = 'Completed'
-                                     AND ap."DeletedAt" IS NULL) AS "TotalConsultations"
+                                     AND ap."DeletedAt" IS NULL) AS "TotalConsultations",
+                                  d."TeleconsultationPrice"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"

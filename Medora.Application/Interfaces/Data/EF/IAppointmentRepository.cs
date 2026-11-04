@@ -12,6 +12,12 @@ public interface IAppointmentRepository
 
     Task<Payment?> GetPaymentByAppointmentIdAsync(long appointmentId);
 
+    /// <summary>
+    /// Gets the paid teleconsultations still awaiting confirmation whose payment was reserved before
+    /// <paramref name="authorizedBefore"/> or that already started.
+    /// </summary>
+    Task<List<Appointment>> GetAwaitingConfirmationPastDeadlineAsync(DateTimeOffset authorizedBefore, DateTimeOffset now);
+
     Task AddPaymentAsync(Payment payment);
 
     Task<decimal?> GetDoctorTeleconsultationPriceAsync(Guid doctorId);

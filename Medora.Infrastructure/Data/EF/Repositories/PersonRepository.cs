@@ -14,6 +14,10 @@ internal class PersonRepository(AppDbContext context) : IPersonRepository
         await context.AddAsync(person);
     }
 
+    public Task<Person?> GetPatientPersonByUserId(Guid userId) =>
+        context.People
+            .FirstOrDefaultAsync(p => p.UserId == userId && p.Patient != null);
+
     public Task<Person?> GetByUserId(Guid userId) =>
     context.People.FirstOrDefaultAsync(p => p.UserId == userId);
 

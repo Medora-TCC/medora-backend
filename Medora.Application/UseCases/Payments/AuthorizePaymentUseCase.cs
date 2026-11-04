@@ -36,10 +36,10 @@ public sealed class AuthorizePaymentUseCase(
         var result = await gateway.AuthorizeAsync(appointmentId, amount, token, installments, paymentMethodId, payerEmail);
 
         if (!result.Success)
-            throw new PaymentFailedException(result.ErrorMessage ?? "Payment authorization failed.");
+            throw new PaymentFailedException(PaymentFailedException.Declined, result.ErrorMessage);
 
         if (result.Status != PaymentStatus.Authorized)
-            throw new PaymentFailedException($"Payment authorization returned status '{result.Status}'.");
+            throw new PaymentFailedException(PaymentFailedException.Declined, $"Payment authorization returned status '{result.Status}'.");
 
         var payment = Payment.CreateAuthorized(
             appointment.Id,
