@@ -42,7 +42,12 @@ public class GetDoctorAppointmentsUseCase(
                 (DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow),
             DoctorAppointmentsFilter.Upcoming =>
                 (ToUtc(today), ToUtc(today.AddDays(31))),
-            _ => (null, null)
+            DoctorAppointmentsFilter.Recent =>
+                (ToUtc(today.AddDays(-(int)today.DayOfWeek - 7)), null),
+            DoctorAppointmentsFilter.All =>
+                (null, null),
+            _ => (ToUtc(today), ToUtc(today.AddDays(1)))
+
         };
 
         IReadOnlyCollection<AppointmentStatus>? statuses = input.Filter switch
@@ -75,6 +80,8 @@ public class GetDoctorAppointmentsUseCase(
             new DateTimeOffset(row.StartDateTime, TimeSpan.Zero),
             new DateTimeOffset(row.EndDateTime, TimeSpan.Zero),
             ScheduleTime.FormatLocal(row.StartDateTime, timeZone),
+            //todo add localização
+            //todo add convênio do paciente com ? para null se for teleconsulta
             row.Status,
             row.Type,
             row.TimeZoneId,

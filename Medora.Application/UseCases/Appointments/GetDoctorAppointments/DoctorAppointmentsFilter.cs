@@ -2,10 +2,13 @@
 
 public enum DoctorAppointmentsFilter
 {
+    All,
+    Recent,
     Today,
     Tomorrow,
     Week,
 
+    //todo remover daqui esses filtros
     /// <summary>Paid teleconsultations waiting for the doctor to confirm or reject, any date.</summary>
     PendingConfirmation,
 
