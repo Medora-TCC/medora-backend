@@ -38,10 +38,6 @@ public class GetDoctorAppointmentsUseCase(
             DoctorAppointmentsFilter.Week =>
                 (ToUtc(today.AddDays(-(int)today.DayOfWeek)),
                     ToUtc(today.AddDays(7 - (int)today.DayOfWeek))),
-            DoctorAppointmentsFilter.ToComplete =>
-                (DateTimeOffset.UtcNow.AddDays(-30), DateTimeOffset.UtcNow),
-            DoctorAppointmentsFilter.Upcoming =>
-                (ToUtc(today), ToUtc(today.AddDays(31))),
             DoctorAppointmentsFilter.Recent =>
                 (ToUtc(today.AddDays(-(int)today.DayOfWeek - 7)), null),
             DoctorAppointmentsFilter.All =>
@@ -49,14 +45,7 @@ public class GetDoctorAppointmentsUseCase(
             _ => (ToUtc(today), ToUtc(today.AddDays(1)))
 
         };
-
-        IReadOnlyCollection<AppointmentStatus>? statuses = input.Filter switch
-        {
-            DoctorAppointmentsFilter.PendingConfirmation => [AppointmentStatus.AwaitingConfirmation],
-            DoctorAppointmentsFilter.ToComplete =>
-                [AppointmentStatus.Scheduled, AppointmentStatus.Confirmed, AppointmentStatus.InProgress],
-            _ => null
-        };
+        IReadOnlyCollection<AppointmentStatus>? statuses = input.Status is { } s ? [s] : null;
 
         var from = range.from;
         var to = range.to;
