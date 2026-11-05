@@ -62,6 +62,7 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
 
         var sql = $"""
                    SELECT a."Id" AS "AppointmentId",
+                          b."MeetingCode" AS "MeetingCode",
                           a."StartDateTime" AS "StartDateTime",
                           a."EndDateTime" AS "EndDateTime",
                           a."Status" AS "Status",
@@ -71,6 +72,7 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                           dp."FullName" AS "DoctorName",
                           COUNT(*) OVER() AS "TotalCount"
                    FROM "Appointments" a
+                   INNER JOIN "TeleAppointments" b ON a."Id" = b."AppointmentId"
                    INNER JOIN "Doctors" d ON d."Id" = a."DoctorId"
                    INNER JOIN "People" dp ON dp."Id" = d."PersonId"
                    WHERE a."PatientId" = @PatientId

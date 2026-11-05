@@ -4,6 +4,7 @@ namespace Medora.Application.UseCases.Appointments.GetPatientAppointments;
 
 public record PatientAppointmentQuery(
     long AppointmentId,
+    string MeetingCode,
     DateTime StartDateTime,
     DateTime EndDateTime,
     AppointmentStatus Status,
