@@ -10,15 +10,15 @@ namespace Medora.Infrastructure.Telemedicine;
 
 public class RoomService(IRedisService redisService) : IRoomService
 {
-    private static readonly TimeSpan DefaultRoomExpiry = TimeSpan.FromHours(2);
-    public async Task OpenRoomAsync(RoomInput roomInput) => await RegisterAsync(roomInput);
+    public async Task OpenRoomAsync(RoomInput roomInput,  TimeSpan expiry) 
+        => await RegisterAsync(roomInput, expiry);
     
-    public async Task EnterRoomAsync(RoomInput roomInput)
+    public async Task EnterRoomAsync(RoomInput roomInput,  TimeSpan expiry)
     {
         if (!await IsRoomOpenAsync(roomInput.AppointmentId))
             throw new InvalidOperationException("A sala de telemedicina ainda não foi aberta pelo médico.");
         
-        await RegisterAsync(roomInput);
+        await RegisterAsync(roomInput, expiry);
     }
 
     public async Task LeaveRoomAsync(RoomInput roomInput)
@@ -48,7 +48,7 @@ public class RoomService(IRedisService redisService) : IRoomService
         return payload?.ConnectionId;
     }
     
-    private async Task RegisterAsync(RoomInput roomInput)
+    private async Task RegisterAsync(RoomInput roomInput, TimeSpan expiry)
     {
         var roomKey = Key(roomInput.AppointmentId, roomInput.UserRole);
         
@@ -67,7 +67,7 @@ public class RoomService(IRedisService redisService) : IRoomService
                 roomInput.ConnectionId,
                 roomInput.UserRole));
         
-        await redisService.SetAsync(roomKey, payload, DefaultRoomExpiry);
+        await redisService.SetAsync(roomKey, payload, expiry);
     }
 
     private async Task<bool> IsRoomOpenAsync(long appointmentId)
