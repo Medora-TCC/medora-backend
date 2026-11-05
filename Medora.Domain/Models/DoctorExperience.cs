@@ -19,8 +19,6 @@ public class DoctorExperience : IAuditable, ISoftDeletable
     public DateOnly? EndDate { get; private set; }
     public string? Description { get; private set; }
 
-    public bool IsCurrent => EndDate is null;
-
     private const int MaxDescriptionLength = 1000;
 
     private DoctorExperience() { }

@@ -19,8 +19,6 @@ public class DoctorEducation : IAuditable, ISoftDeletable
     public DateOnly StartDate { get; private set; }
     public DateOnly? EndDate { get; private set; }
 
-    public bool IsOngoing => EndDate is null;
-
     private DoctorEducation() { }
 
     public static DoctorEducation Create(
