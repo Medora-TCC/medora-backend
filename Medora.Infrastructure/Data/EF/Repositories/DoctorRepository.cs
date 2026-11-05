@@ -1,5 +1,6 @@
 ﻿using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Models;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -13,4 +14,7 @@ public class DoctorRepository(
     {
         await context.AddAsync(doctor);
     }
+
+    public Task<Doctor?> GetByUserId(Guid userId) =>
+    context.Doctors.FirstOrDefaultAsync(d => d.Person.UserId == userId);
 }
