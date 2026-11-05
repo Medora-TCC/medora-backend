@@ -9,6 +9,8 @@ using Medora.Application.UseCases.Appointments.TeleConsentment.Get;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Medora.Application.UseCases.Appointments.GetMeetingDetails;
+using Medora.Application.UseCases.Telemedicine.Queries;
 using Medora.Domain.Enums;
 
 namespace Medora.Api.Controllers;
@@ -22,7 +24,8 @@ public class AppointmentController(
     GetPatientAppointmentsUseCase getPatientAppointmentsUseCase,
     GetDoctorAppointmentsUseCase getDoctorAppointmentsUseCase,
     AcceptTelemedicineConsentUseCase acceptTelemedicineConsentUseCase,
-    GetTelemedicineConsentUseCase getTelemedicineConsentUseCase
+    GetTelemedicineConsentUseCase getTelemedicineConsentUseCase,
+    GetMeetingDetailsUseCase getMeetingDetailsUseCase
 ) : ControllerBase
 {
     // TODO: mesma coisa do DoctorScheduleController
@@ -68,6 +71,15 @@ public class AppointmentController(
         var output = await getDoctorAppointmentsUseCase.GetDoctorAppointments(
             new GetDoctorAppointmentsInput(CurrentUserId, filter, status, page, pageSize));
 
+        return Ok(output);
+    }
+
+    [HttpGet("{meetingCode}/details")]
+    [Authorize(Policy = "Doctor")]
+    public async Task<ActionResult<AppointmentRoomQuery>> GetMeetingDetails(string meetingCode)
+    {
+        var output = await getMeetingDetailsUseCase.GetMeetingDetails(CurrentUserId, meetingCode);
+        
         return Ok(output);
     }
 
