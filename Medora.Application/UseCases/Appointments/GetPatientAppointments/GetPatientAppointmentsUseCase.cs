@@ -8,8 +8,7 @@ namespace Medora.Application.UseCases.Appointments.GetPatientAppointments;
 public class GetPatientAppointmentsUseCase(
     IValidator<GetPatientAppointmentsInput> validator,
     CurrentPatientHelper currentPatient,
-    IAppointmentQueries appointmentQueries,
-    ILogger<GetPatientAppointmentsUseCase> logger)
+    IAppointmentQueries appointmentQueries)
 {
     public async Task<GetPatientAppointmentsOutput> GetPatientAppointments(GetPatientAppointmentsInput input)
     {
