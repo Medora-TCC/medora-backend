@@ -1,4 +1,5 @@
 using System.Security.Authentication;
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Medora.Api.BackgroundJobs;
@@ -187,6 +188,13 @@ PublicBaseUrlPolicy.Enforce(
     app.Configuration,
     app.Environment,
     app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Medora.Api.Arranque"));
+
+// Atrás do ngrok todo mundo chegaria com o mesmo IP e dividiria o rate limit.
+// Só proxies em loopback são aceitos, então quem acessa direto não forja o cabeçalho.
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+});
 
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
