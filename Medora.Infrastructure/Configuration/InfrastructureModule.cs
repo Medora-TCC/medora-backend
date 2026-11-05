@@ -17,6 +17,7 @@ using Medora.Infrastructure.Documents;
 using Medora.Infrastructure.ExternalApis.Documenso;
 using Medora.Infrastructure.Security;
 using Medora.Infrastructure.Signatures;
+using Medora.Infrastructure.Storage;
 using Medora.Application.Interfaces.Services.Signatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -128,6 +129,8 @@ public static class InfrastructureModule
         };
         
         services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(credentials, config));
+
+        services.AddHostedService<ClinicalBucketInitializer>();
     }
 
     private static void AddRedis(this IServiceCollection services, IConfiguration configuration)
