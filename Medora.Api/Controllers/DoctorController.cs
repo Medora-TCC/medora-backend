@@ -9,6 +9,7 @@ using Medora.Application.UseCases.Doctors.Profile.GetCrm;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ComplementaryUpdate;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ContactUpdate;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.Foreigner;
@@ -40,7 +41,8 @@ public class DoctorController(
     GetPersonalDataUseCase getPersonalDataUseCase,
     UpdateContactUseCase updateContactUseCase,
     UpdateComplementaryUseCase updateComplementaryUseCase,
-    UpdatePassportUseCase updatePassportUseCase) : ControllerBase
+    UpdatePassportUseCase updatePassportUseCase,
+    GetPublicProfileUseCase getPublicProfileUseCases) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -209,5 +211,16 @@ public class DoctorController(
 
         await updatePassportUseCase.Execute(Guid.Parse(userId), request);
         return NoContent();
+    }
+
+    [HttpGet("me/public-profile")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(PublicProfileResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPublicProfile()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getPublicProfileUseCases.Execute(Guid.Parse(userId)));
     }
 }
