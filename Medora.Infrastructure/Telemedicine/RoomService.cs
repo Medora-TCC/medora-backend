@@ -35,7 +35,7 @@ public class RoomService(IRedisService redisService) : IRoomService
             await redisService.KeyDeleteAsync(roomKey);
     }
 
-    //todo validar isso aqui
+
     public async Task<string?> GetTargetConnectionIdAsync(long appointmentId, string targetRole)
     {
         var targetKey = Key(appointmentId, targetRole);
