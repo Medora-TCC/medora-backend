@@ -10,6 +10,7 @@ using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.PatchProfile;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ComplementaryUpdate;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ContactUpdate;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.Foreigner;
@@ -42,7 +43,8 @@ public class DoctorController(
     UpdateContactUseCase updateContactUseCase,
     UpdateComplementaryUseCase updateComplementaryUseCase,
     UpdatePassportUseCase updatePassportUseCase,
-    GetPublicProfileUseCase getPublicProfileUseCases) : ControllerBase
+    GetPublicProfileUseCase getPublicProfileUseCases,
+    UpdateAboutUseCase updateAboutUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -222,5 +224,17 @@ public class DoctorController(
             ?? throw new UnauthorizedAccessException();
 
         return Ok(await getPublicProfileUseCases.Execute(Guid.Parse(userId)));
+    }
+
+    [HttpPatch("me/public-profile/about")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateAbout([FromBody] UpdateAboutRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateAboutUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
     }
 }
