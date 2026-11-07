@@ -83,8 +83,8 @@ public class ReconcileSignaturesUseCase(
         foreach (var signature in overdue)
         {
             if (signature.ExternalEnvelopeId is not null &&
-                signature.FrozenAt is not null &&
-                signature.FrozenAt < abandonedBefore)
+                (signature.QueuedAt ?? signature.FrozenAt) is { } clockStart &&
+                clockStart < abandonedBefore)
             {
                 logger.LogWarning(
                     "Assinatura {Id} está com o envelope {Envelope} no provedor há mais de {Dias} dias " +
