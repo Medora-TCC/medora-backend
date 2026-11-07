@@ -1,14 +1,17 @@
 ﻿using FluentValidation;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Enums;
+using Medora.Domain.Models;
 
 namespace Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 
 public class GetDoctorAppointmentsUseCase(
     IValidator<GetDoctorAppointmentsInput> validator,
     IAppointmentQueries appointmentQueries,
-    CurrentDoctorHelper currentDoctorHelper
+    CurrentDoctorHelper currentDoctorHelper,
+    IAddressRepository addressRepository
 )
 {
     public async Task<GetDoctorAppointmentsOutput> GetDoctorAppointments(GetDoctorAppointmentsInput input)
@@ -51,17 +54,32 @@ public class GetDoctorAppointmentsUseCase(
         var to = range.to;
 
         var rows = await appointmentQueries.GetDoctorAppointments(doctorId, page, pageSize, from, to, statuses: statuses);
+        
+        var address = rows.Any(r => r.Type == AvailabilityType.InPerson)
+            ? await addressRepository.GetByDoctorIdAsync(doctorId)
+            : null;
 
-        var items = rows.Select(ToOutput).ToList();
+        var items = rows.Select(r  => ToOutput(r, address)).ToList();
 
         return new GetDoctorAppointmentsOutput(items, input.Page, input.PageSize,
             rows.Count == 0 ? 0 : rows[0].TotalCount);
     }
 
-    private static DoctorAppointmentsOutput ToOutput(DoctorAppointmentsQuery row)
+    private static DoctorAppointmentsOutput ToOutput(DoctorAppointmentsQuery row, Address? address)
     {
         var timeZone = TimeZoneInfo.FindSystemTimeZoneById(row.TimeZoneId);
-
+        
+        var location = row.Type == AvailabilityType.InPerson && address is not null
+            ? new AddressOutput(
+                address.Street,
+                address.Number,
+                address.Complement,
+                address.Neighborhood,
+                address.City,
+                address.State,
+                address.PostalCode)
+            : null;
+        
         return new DoctorAppointmentsOutput(
             row.AppointmentId,
             row.PatientId,
@@ -69,14 +87,13 @@ public class GetDoctorAppointmentsUseCase(
             new DateTimeOffset(row.StartDateTime, TimeSpan.Zero),
             new DateTimeOffset(row.EndDateTime, TimeSpan.Zero),
             ScheduleTime.FormatLocal(row.StartDateTime, timeZone),
-            //todo add localização
-            //todo add convênio do paciente com ? para null se for teleconsulta
             row.Status,
             row.Type,
             row.TimeZoneId,
             row.MeetingUrl,
             row.Platform,
-            row.MeetingCode
+            row.MeetingCode,
+            location
         );
     }
 }
