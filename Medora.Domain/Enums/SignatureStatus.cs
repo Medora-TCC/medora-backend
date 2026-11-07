@@ -12,5 +12,8 @@ public enum SignatureStatus
 
     Signed,
 
-    Failed
+    Failed,
+
+    /// <summary>Modo manual: PDF congelado, aguardando o médico clicar em Assinar.</summary>
+    AwaitingDoctor
 }
