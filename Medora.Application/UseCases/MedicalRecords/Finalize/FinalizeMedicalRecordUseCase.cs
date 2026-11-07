@@ -1,8 +1,8 @@
+using FluentValidation;
 using Medora.Application.ApplicationServices;
-using Medora.Application.Dtos.Documents;
 using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data.EF;
-using Medora.Application.Interfaces.Services.Documents;
+using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Microsoft.Extensions.Logging;
 
@@ -11,7 +11,7 @@ namespace Medora.Application.UseCases.MedicalRecords.Finalize;
 public class FinalizeMedicalRecordUseCase(
     IMedicalRecordRepository records,
     IDocumentSignatureRepository signatures,
-    IClinicalPdfGenerator pdfGenerator,
+    ClinicalPdfRenderService pdfRenderer,
     ClinicalDocumentFreezer freezer,
     IUnitOfWork unitOfWork,
     ILogger<FinalizeMedicalRecordUseCase> logger)
@@ -21,6 +21,9 @@ public class FinalizeMedicalRecordUseCase(
     public async Task<FinalizeMedicalRecordOutput> Execute(
         FinalizeMedicalRecordInput input, CancellationToken cancellationToken = default)
     {
+        if (!Enum.IsDefined(input.Mode))
+            throw new ValidationException("O modo de assinatura é inválido.");
+
         var record = await records.GetForFinalizationAsync(input.MedicalRecordId, cancellationToken)
             ?? throw new NotFoundException("Prontuário não encontrado.");
 
@@ -33,26 +36,7 @@ public class FinalizeMedicalRecordUseCase(
         if (string.IsNullOrWhiteSpace(record.ContentJson))
             throw new ConflictException("O prontuário está vazio.");
 
-        var registration = record.Doctor.ProfessionalRegistration.OrderBy(pr => pr.Id).FirstOrDefault()
-            ?? throw new ConflictException("O médico não possui registro profissional cadastrado; o documento não pode ser emitido.");
-
-        var rqe = record.Doctor.RqeDoctors.OrderBy(r => r.Id).FirstOrDefault();
-
-        var pdf = pdfGenerator.GenerateMedicalRecord(new MedicalRecordPdfInput(
-            PatientName: record.Patient.Person.FullName,
-            PatientCpf: record.Patient.Person.CPF ?? string.Empty,
-            PatientBirthDate: record.Patient.Person.BirthDate,
-            DoctorName: record.Doctor.Person.FullName,
-            CouncilNumber: registration.CouncilNumber,
-            CouncilState: registration.CouncilState,
-            Rqe: rqe?.RqeCode,
-            Specialty: rqe?.Specialty.Name,
-            AppointmentAt: record.Appointment.StartDateTime,
-            AppointmentType: record.Appointment.Type,
-            SignedAt: DateTimeOffset.UtcNow,
-            TimeZoneId: record.Appointment.TimeZoneId,
-            ContentJson: record.ContentJson,
-            DocumentPublicId: Guid.NewGuid()));
+        var pdf = pdfRenderer.RenderMedicalRecord(record, DateTimeOffset.UtcNow);
 
         await unitOfWork.BeginTransactionAsync(cancellationToken);
 
@@ -65,7 +49,7 @@ public class FinalizeMedicalRecordUseCase(
             signature = await freezer.FreezeAsync(
                 pdf,
                 $"prontuario-{record.Id}.pdf",
-                (bucket, key, hash) => DocumentSignature.ForMedicalRecord(record.Id, bucket, key, hash),
+                (bucket, key, hash) => DocumentSignature.ForMedicalRecord(record.Id, bucket, key, hash, input.Mode),
                 cancellationToken);
 
             await signatures.AddAsync(signature, cancellationToken);
@@ -96,11 +80,13 @@ public class FinalizeMedicalRecordUseCase(
             throw;
         }
 
-        await freezer.EnqueueAsync(signature.Id);
+        // Manual fica em AwaitingDoctor: só entra na fila quando o médico autorizar.
+        if (input.Mode == SigningMode.Automatic)
+            await freezer.EnqueueAsync(signature.Id);
 
         logger.LogInformation(
-            "Prontuário {MedicalRecordId} finalizado pelo usuário {UserId}; assinatura {SignatureId} pendente.",
-            record.Id, input.ActingUserId, signature.Id);
+            "Prontuário {MedicalRecordId} finalizado pelo usuário {UserId} (modo {Mode}); assinatura {SignatureId} em {Status}.",
+            record.Id, input.ActingUserId, input.Mode, signature.Id, signature.Status);
 
         return new FinalizeMedicalRecordOutput(record.Id, signature.Id, signature.UnsignedHash, signature.Status);
     }
