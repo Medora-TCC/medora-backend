@@ -3,7 +3,9 @@ using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Domain.Enums;
 
 namespace Medora.Application.Interfaces.Data.Dapper.Queries;
 
@@ -23,4 +25,9 @@ public interface IDoctorQueries
 
     Task<PublicProfileResponse> GetPublicProfile(Guid doctorId);
 
+    Task<PublicDoctorHeader?> GetPublicDoctorHeader(Guid doctorId);
+
+    Task<List<AvailabilityType>> GetAvailableModalities(Guid doctorId);
+
+    Task<PublicAddressItem?> GetDoctorAddress(Guid doctorId);
 }
