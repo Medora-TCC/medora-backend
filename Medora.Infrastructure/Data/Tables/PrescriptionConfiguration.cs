@@ -34,6 +34,9 @@ public class PrescriptionConfiguration : IEntityTypeConfiguration<Prescription>
             .IsRequired()
             .HasMaxLength(64);
 
+        builder.Property(p => p.ValidForDays)
+            .IsRequired();
+
         builder.HasOne(p => p.MedicalRecord)
             .WithMany()
             .HasForeignKey(p => p.MedicalRecordId)

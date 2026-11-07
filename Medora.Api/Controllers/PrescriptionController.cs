@@ -24,7 +24,7 @@ public class PrescriptionController(
     public async Task<ActionResult<IssuePrescriptionOutput>> Issue(long medicalRecordId, [FromBody] IssuePrescriptionRequest request, CancellationToken cancellationToken)
     {
         var output = await issueUseCase.Execute(
-            new IssuePrescriptionInput(medicalRecordId, CurrentUserId, request.ContentText, request.ValidForDays),
+            new IssuePrescriptionInput(medicalRecordId, CurrentUserId, request.ContentText, request.ValidForDays, request.Mode),
             cancellationToken);
 
         return Ok(output);
