@@ -583,6 +583,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<long?>("PrescriptionId")
                         .HasColumnType("bigint");
 
+                    b.Property<DateTimeOffset?>("QueuedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("SignatureType")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -1251,6 +1254,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ValidForDays")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
