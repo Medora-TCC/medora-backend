@@ -1,7 +1,4 @@
-﻿using Medora.Application.UseCases.Rates.GetAvaregeRate;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Medora.Application.UseCases.Rates.GetAverageRate;
 
 namespace Medora.Application.Interfaces.Data.Dapper.Queries;
 

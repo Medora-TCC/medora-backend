@@ -1,4 +1,4 @@
-﻿using Medora.Application.UseCases.Rates.GetAvaregeRate;
+﻿using Medora.Application.UseCases.Rates.GetAverageRate;
 using Medora.Application.UseCases.Rates.RateUpdateOrRegister;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
