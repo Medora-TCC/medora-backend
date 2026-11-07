@@ -3,6 +3,7 @@ using Medora.Api.Contracts;
 using Medora.Application.UseCases.MedicalRecords;
 using Medora.Application.UseCases.MedicalRecords.Finalize;
 using Medora.Application.UseCases.MedicalRecords.GetByAppointment;
+using Medora.Application.UseCases.MedicalRecords.GetByPatient;
 using Medora.Application.UseCases.MedicalRecords.GetPdf;
 using Medora.Application.UseCases.MedicalRecords.SaveDraft;
 using Microsoft.AspNetCore.Authorization;
@@ -14,6 +15,7 @@ namespace Medora.Api.Controllers;
 [Authorize(Policy = "Doctor")]
 public class MedicalRecordController(
     GetMedicalRecordByAppointmentUseCase getByAppointmentUseCase,
+    GetMedicalRecordByPatientUseCase getByPatientUseCase,
     SaveMedicalRecordDraftUseCase saveDraftUseCase,
     FinalizeMedicalRecordUseCase finalizeUseCase,
     GetMedicalRecordPdfUseCase getPdfUseCase
@@ -50,11 +52,11 @@ public class MedicalRecordController(
     }
 
     [HttpGet("api/medical-records/patient/{patientId:guid}/")]
-    public async Task<ActionResult> GetByPatient(Guid patientId, CancellationToken cancellationToken)
+    public async Task<ActionResult<IEnumerable<PatientMedicalRecordOutput>>> GetByPatient(Guid patientId, CancellationToken cancellationToken)
     {
-        
+        var records = await getByPatientUseCase.GetMedicalRecordsByPatientId(patientId, CurrentUserId);
 
-        return Ok();
+        return Ok(records);
     }
 
     [HttpGet("api/medical-records/{id:long}/pdf")]
