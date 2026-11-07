@@ -18,4 +18,7 @@ public record GetDoctorDetailOutput(
     bool Online,
     long TotalConsultations,
     // valor cobrado na teleconsulta (o do médico ou o padrão da plataforma); nulo se ele não atende online
-    decimal? TeleconsultationPrice);
+    decimal? TeleconsultationPrice,
+    // média das avaliações (1 a 5, uma casa decimal); nula se o médico ainda não foi avaliado
+    decimal? RatingAverage,
+    long RatingCount);

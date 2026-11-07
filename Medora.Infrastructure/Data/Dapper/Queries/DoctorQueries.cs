@@ -146,7 +146,9 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                             AND r."Type" IN ('Online', 'Any')) AS "Online",
                                   ST_Distance(a."Location",
                                       ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography) AS "DistanceMeters",
-                                  d."TeleconsultationPrice"
+                                  d."TeleconsultationPrice",
+                                  ratings."RatingAverage",
+                                  ratings."RatingCount"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
@@ -154,6 +156,13 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                            LEFT JOIN "Addresses" a
                                ON a."DoctorId" = d."Id"
                               AND a."DeletedAt" IS NULL
+                           LEFT JOIN LATERAL (
+                               SELECT ROUND(AVG(rt."RatePoint"), 1) AS "RatingAverage",
+                                      COUNT(*) AS "RatingCount"
+                               FROM "Rates" rt
+                               WHERE rt."DoctorId" = d."Id"
+                                 AND rt."DeletedAt" IS NULL
+                           ) ratings ON TRUE
                            WHERE d."DeletedAt" IS NULL
                              AND d."Status" = @ApprovedStatus
                            ORDER BY "DistanceMeters" NULLS LAST, p."FullName"
@@ -204,7 +213,9 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                    WHERE ap."DoctorId" = d."Id"
                                      AND ap."Status" = 'Completed'
                                      AND ap."DeletedAt" IS NULL) AS "TotalConsultations",
-                                  d."TeleconsultationPrice"
+                                  d."TeleconsultationPrice",
+                                  ratings."RatingAverage",
+                                  ratings."RatingCount"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
@@ -212,6 +223,13 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                            LEFT JOIN "Addresses" a
                                ON a."DoctorId" = d."Id"
                               AND a."DeletedAt" IS NULL
+                           LEFT JOIN LATERAL (
+                               SELECT ROUND(AVG(rt."RatePoint"), 1) AS "RatingAverage",
+                                      COUNT(*) AS "RatingCount"
+                               FROM "Rates" rt
+                               WHERE rt."DoctorId" = d."Id"
+                                 AND rt."DeletedAt" IS NULL
+                           ) ratings ON TRUE
                            WHERE d."Id" = @DoctorId
                              AND d."DeletedAt" IS NULL
                              AND d."Status" = @ApprovedStatus;
