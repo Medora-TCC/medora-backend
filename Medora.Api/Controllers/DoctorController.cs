@@ -5,6 +5,10 @@ using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
 using Medora.Application.UseCases.Doctors.Dashboard;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.Formation;
+using Medora.Application.UseCases.Doctors.Profile.Formation.AddEducationUseCase;
+using Medora.Application.UseCases.Doctors.Profile.Formation.RemoveEducationUseCase;
+using Medora.Application.UseCases.Doctors.Profile.Formation.UpdateEducationUseCase;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData;
@@ -44,7 +48,10 @@ public class DoctorController(
     UpdateComplementaryUseCase updateComplementaryUseCase,
     UpdatePassportUseCase updatePassportUseCase,
     GetPublicProfileUseCase getPublicProfileUseCases,
-    UpdateAboutUseCase updateAboutUseCase) : ControllerBase
+    UpdateAboutUseCase updateAboutUseCase,
+    AddEducationUseCase addEducationUseCase,
+    UpdateEducationUseCase updateEducationUseCase,
+    RemoveEducationUseCase removeEducationUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -235,6 +242,42 @@ public class DoctorController(
             ?? throw new UnauthorizedAccessException();
 
         await updateAboutUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpPost("me/educations")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<IActionResult> AddEducation([FromBody] EducationRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        var id = await addEducationUseCase.Execute(Guid.Parse(userId), request);
+        return StatusCode(StatusCodes.Status201Created, new { id });
+    }
+
+    [HttpPut("me/educations/{id:long}")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateEducation(long id, [FromBody] EducationRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateEducationUseCase.Execute(Guid.Parse(userId), id, request);
+        return NoContent();
+    }
+
+    [HttpDelete("me/educations/{id:long}")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveEducation(long id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await removeEducationUseCase.Execute(Guid.Parse(userId), id);
         return NoContent();
     }
 }

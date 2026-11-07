@@ -27,6 +27,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
 
+    public DbSet<DoctorEducation> DoctorEducations { get; set; }
+    public DbSet<DoctorExperience> DoctorExperiences { get; set; }
+
     public DbSet<DocumentMetadata> DocumentMetadata { get; set; }
 
     public DbSet<DocumentSignature> DocumentSignatures { get; set; }
