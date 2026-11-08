@@ -4,8 +4,8 @@ namespace Medora.Application.Interfaces.Telemedicine;
 
 public interface IRoomService
 {
-    Task OpenRoomAsync(RoomInput roomInput);
-    Task EnterRoomAsync(RoomInput roomInput);
+    Task OpenRoomAsync(RoomInput roomInput, TimeSpan expiry);
+    Task EnterRoomAsync(RoomInput roomInput, TimeSpan expiry);
     Task LeaveRoomAsync(RoomInput roomInput);
     Task<string?> GetTargetConnectionIdAsync(long appointmentId, string targetRole);
 }

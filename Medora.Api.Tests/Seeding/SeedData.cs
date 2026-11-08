@@ -49,15 +49,21 @@ public static class SeedData
         for (var i = 0; i < 5; i++)
             doctors.Add(new DoctorFaker(doctorRole).Generate());
 
-        var telemedicineTerm = new ConsentTerm();
-        telemedicineTerm.SetConsentTerm(
-            title: "Termo de Consentimento para Telemedicina",
-            content: "Texto do termo de consentimento livre e esclarecido para teleconsulta.",
-            version: "1.0",
-            type: ConsentTermType.Telemedicine);
+        var telemedicineTerm = await db.ConsentTerms
+            .FirstOrDefaultAsync(t => t.Type == ConsentTermType.Telemedicine && t.Version == "1.0");
+        
+        if (telemedicineTerm is null)
+        {
+            telemedicineTerm = new ConsentTerm();
+            telemedicineTerm.SetConsentTerm(
+                title: "Termo de Consentimento para Telemedicina",
+                content: "Texto do termo de consentimento livre e esclarecido para teleconsulta.",
+                version: "1.0",
+                type: ConsentTermType.Telemedicine);
 
-        await db.ConsentTerms.AddAsync(telemedicineTerm);
-        await db.SaveChangesAsync();
+            await db.ConsentTerms.AddAsync(telemedicineTerm);
+            await db.SaveChangesAsync();
+        }
 
         // Preço da teleconsulta definido pelo médico; o último fica sem preço de propósito (cai no valor padrão da configuração)
         var teleconsultationPrices = new[] { 120m, 150m, 200m, 250m };

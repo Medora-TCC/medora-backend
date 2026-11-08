@@ -6,6 +6,8 @@ namespace Medora.Application.UseCases.Telemedicine.Validators;
 
 public abstract class TeleAppointmentValidatorBase
 {
+    private static readonly TimeSpan EarlyEntryWindow = TimeSpan.FromMinutes(5);
+    
     public async Task<AppointmentRoomQuery> ValidateAndGetAppointment(
         AppointmentRoomQuery? appointment,
         TelemedicinePayload payload)
@@ -36,6 +38,13 @@ public abstract class TeleAppointmentValidatorBase
 
     private static void ValidateAppointmentDateTime(AppointmentRoomQuery appointment)
     {
-        //todo revisar regra de negocio
+        var now = DateTimeOffset.UtcNow;
+        var opensAt = appointment.StartDateTime - EarlyEntryWindow;
+
+        if (now < opensAt)
+            throw new InvalidOperationException("Appointment is not available yet.");
+
+        if (now > appointment.EndDateTime)
+            throw new InvalidOperationException("Appointment has already ended.");
     }
 }

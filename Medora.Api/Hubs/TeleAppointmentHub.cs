@@ -29,20 +29,9 @@ public class TeleAppointmentHub(
      //   Context.User?.FindFirstValue(ClaimTypes.Role)?.ToLowerInvariant()
      //   ?? throw new HubException("Perfil inválido.");
     
-     private string Role
-     {
-         get
-         {
-             Console.WriteLine("[DEBUG] Claims do usuário no Hub:");
-             foreach (var claim in Context.User?.Claims ?? Enumerable.Empty<Claim>())
-             {
-                 Console.WriteLine($"  - {claim.Type} = {claim.Value}");
-             }
-
-             return Context.User?.FindFirstValue(ClaimTypes.Role)?.ToLowerInvariant()
-                    ?? throw new HubException("Perfil inválido.");
-         }
-     }
+     private string Role =>
+         Context.User?.FindFirstValue(ClaimTypes.Role)?.ToLowerInvariant()
+         ?? throw new HubException("Perfil inválido.");
      
     public async Task JoinRoom(string meetingCode)
     {
