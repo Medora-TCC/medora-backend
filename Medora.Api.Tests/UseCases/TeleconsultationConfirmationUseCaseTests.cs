@@ -15,6 +15,8 @@ using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.ExternalApis.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
 
 namespace Medora.Api.Tests.UseCases;
 
@@ -186,6 +188,26 @@ public class TeleconsultationConfirmationUseCaseTests
         }
 
         public Task<List<ProfessionalRegistrationItem>> GetProfessionalRegistrations(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PublicProfileResponse> GetPublicProfile(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PublicDoctorHeader?> GetPublicDoctorHeader(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<AvailabilityType>> GetAvailableModalities(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PublicAddressItem?> GetDoctorAddress(Guid doctorId)
         {
             throw new NotImplementedException();
         }

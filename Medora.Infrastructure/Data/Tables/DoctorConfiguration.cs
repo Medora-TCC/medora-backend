@@ -32,6 +32,11 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .HasConversion<string>()
             .IsRequired();
 
+        builder.Property(d => d.Bio)
+            .HasMaxLength(2000);
+        builder.Property(d => d.Languages)
+            .HasColumnType("text[]");
+
         builder.Property(d => d.LastQueuedVerificationAt);
             
 

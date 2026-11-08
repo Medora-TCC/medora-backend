@@ -5,6 +5,8 @@ using Medora.Application.UseCases.Doctors.Dashboard.Dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
@@ -258,5 +260,105 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
 
         var result = await connection.QueryAsync<ProfessionalRegistrationItem>(sql, new { DoctorId = doctorId });
         return result.AsList();
+    }
+
+    public async Task<PublicProfileResponse> GetPublicProfile(Guid doctorId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT d.""{nameof(Doctor.Bio)}""       AS ""{nameof(AboutRow.Bio)}"",
+               d.""{nameof(Doctor.Languages)}"" AS ""{nameof(AboutRow.Languages)}""
+        FROM ""Doctors"" d
+        WHERE d.""{nameof(Doctor.Id)}"" = @DoctorId;
+
+        SELECT e.""{nameof(DoctorEducation.Id)}""          AS ""{nameof(EducationItem.Id)}"",
+               e.""{nameof(DoctorEducation.Type)}""        AS ""{nameof(EducationItem.Type)}"",
+               e.""{nameof(DoctorEducation.Institution)}"" AS ""{nameof(EducationItem.Institution)}"",
+               e.""{nameof(DoctorEducation.Course)}""      AS ""{nameof(EducationItem.Course)}"",
+               e.""{nameof(DoctorEducation.StartDate)}""   AS ""{nameof(EducationItem.StartDate)}"",
+               e.""{nameof(DoctorEducation.EndDate)}""     AS ""{nameof(EducationItem.EndDate)}""
+        FROM ""DoctorEducations"" e
+        WHERE e.""{nameof(DoctorEducation.DoctorId)}"" = @DoctorId
+          AND e.""{nameof(DoctorEducation.DeletedAt)}"" IS NULL
+        ORDER BY e.""{nameof(DoctorEducation.EndDate)}"" DESC NULLS FIRST,
+                 e.""{nameof(DoctorEducation.StartDate)}"" DESC;
+
+        SELECT x.""{nameof(DoctorExperience.Id)}""           AS ""{nameof(ExperienceItem.Id)}"",
+               x.""{nameof(DoctorExperience.Position)}""     AS ""{nameof(ExperienceItem.Position)}"",
+               x.""{nameof(DoctorExperience.Organization)}"" AS ""{nameof(ExperienceItem.Organization)}"",
+               x.""{nameof(DoctorExperience.Location)}""     AS ""{nameof(ExperienceItem.Location)}"",
+               x.""{nameof(DoctorExperience.StartDate)}""    AS ""{nameof(ExperienceItem.StartDate)}"",
+               x.""{nameof(DoctorExperience.EndDate)}""      AS ""{nameof(ExperienceItem.EndDate)}"",
+               x.""{nameof(DoctorExperience.Description)}""  AS ""{nameof(ExperienceItem.Description)}""
+        FROM ""DoctorExperiences"" x
+        WHERE x.""{nameof(DoctorExperience.DoctorId)}"" = @DoctorId
+          AND x.""{nameof(DoctorExperience.DeletedAt)}"" IS NULL
+        ORDER BY x.""{nameof(DoctorExperience.EndDate)}"" DESC NULLS FIRST,
+                 x.""{nameof(DoctorExperience.StartDate)}"" DESC;";
+
+        using var multi = await connection.QueryMultipleAsync(sql, new { DoctorId = doctorId });
+
+        var about = await multi.ReadFirstOrDefaultAsync<AboutRow>() ?? new AboutRow();
+        var educations = (await multi.ReadAsync<EducationItem>()).ToList();
+        var experiences = (await multi.ReadAsync<ExperienceItem>()).ToList();
+
+        return new PublicProfileResponse(about.Bio, about.Languages, educations, experiences);
+    }
+
+    public async Task<PublicDoctorHeader?> GetPublicDoctorHeader(Guid doctorId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT d.""{nameof(Doctor.Id)}""                    AS ""{nameof(PublicDoctorHeader.DoctorId)}"",
+               p.""{nameof(Person.UserId)}""                AS ""{nameof(PublicDoctorHeader.UserId)}"",
+               p.""{nameof(Person.FullName)}""              AS ""{nameof(PublicDoctorHeader.FullName)}"",
+               d.""{nameof(Doctor.Status)}""                AS ""{nameof(PublicDoctorHeader.Status)}"",
+               d.""{nameof(Doctor.TeleconsultationPrice)}"" AS ""{nameof(PublicDoctorHeader.TeleconsultationPrice)}""
+        FROM ""Doctors"" d
+        INNER JOIN ""People"" p ON p.""{nameof(Person.Id)}"" = d.""{nameof(Doctor.PersonId)}""
+        WHERE d.""{nameof(Doctor.Id)}"" = @DoctorId
+          AND d.""{nameof(Doctor.DeletedAt)}"" IS NULL
+          AND p.""{nameof(Person.DeletedAt)}"" IS NULL";
+
+        return await connection.QueryFirstOrDefaultAsync<PublicDoctorHeader>(sql, new { DoctorId = doctorId });
+    }
+
+    public async Task<List<AvailabilityType>> GetAvailableModalities(Guid doctorId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT DISTINCT s.""{nameof(DoctorSchedule.Type)}""
+        FROM ""DoctorSchedules"" s
+        WHERE s.""{nameof(DoctorSchedule.DoctorId)}"" = @DoctorId
+          AND s.""{nameof(DoctorSchedule.DeletedAt)}"" IS NULL";
+
+        var result = await connection.QueryAsync<string>(sql, new { DoctorId = doctorId });
+        return result.Select(Enum.Parse<AvailabilityType>).ToList();
+    }
+
+    public async Task<PublicAddressItem?> GetDoctorAddress(Guid doctorId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = @$"
+        SELECT a.""{nameof(Address.Street)}""       AS ""{nameof(PublicAddressItem.Street)}"",
+               a.""{nameof(Address.Number)}""       AS ""{nameof(PublicAddressItem.Number)}"",
+               a.""{nameof(Address.Complement)}""   AS ""{nameof(PublicAddressItem.Complement)}"",
+               a.""{nameof(Address.Neighborhood)}"" AS ""{nameof(PublicAddressItem.Neighborhood)}"",
+               a.""{nameof(Address.City)}""         AS ""{nameof(PublicAddressItem.City)}"",
+               a.""{nameof(Address.State)}""        AS ""{nameof(PublicAddressItem.State)}"",
+               a.""{nameof(Address.PostalCode)}""   AS ""{nameof(PublicAddressItem.PostalCode)}"",
+               ST_Y(a.""{nameof(Address.Location)}""::geometry) AS ""{nameof(PublicAddressItem.Latitude)}"",
+               ST_X(a.""{nameof(Address.Location)}""::geometry) AS ""{nameof(PublicAddressItem.Longitude)}""
+        FROM ""Addresses"" a
+        WHERE a.""{nameof(Address.DoctorId)}"" = @DoctorId
+          AND a.""{nameof(Address.DeletedAt)}"" IS NULL
+        ORDER BY a.""{nameof(Address.Id)}""
+        LIMIT 1";
+
+        return await connection.QueryFirstOrDefaultAsync<PublicAddressItem>(sql, new { DoctorId = doctorId });
     }
 }

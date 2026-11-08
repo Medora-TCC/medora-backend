@@ -5,10 +5,18 @@ using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
 using Medora.Application.UseCases.Doctors.Dashboard;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.Formation;
+using Medora.Application.UseCases.Doctors.Profile.Formation.AddEducationUseCase;
+using Medora.Application.UseCases.Doctors.Profile.Formation.RemoveEducationUseCase;
+using Medora.Application.UseCases.Doctors.Profile.Formation.UpdateEducationUseCase;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile.Response;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.PatchProfile;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ComplementaryUpdate;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ContactUpdate;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.Foreigner;
@@ -40,7 +48,13 @@ public class DoctorController(
     GetPersonalDataUseCase getPersonalDataUseCase,
     UpdateContactUseCase updateContactUseCase,
     UpdateComplementaryUseCase updateComplementaryUseCase,
-    UpdatePassportUseCase updatePassportUseCase) : ControllerBase
+    UpdatePassportUseCase updatePassportUseCase,
+    GetPublicProfileUseCase getPublicProfileUseCases,
+    UpdateAboutUseCase updateAboutUseCase,
+    AddEducationUseCase addEducationUseCase,
+    UpdateEducationUseCase updateEducationUseCase,
+    RemoveEducationUseCase removeEducationUseCase,
+    GetDoctorPublicPageUseCase getDoctorPublicPageUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -209,5 +223,75 @@ public class DoctorController(
 
         await updatePassportUseCase.Execute(Guid.Parse(userId), request);
         return NoContent();
+    }
+
+    [HttpGet("me/public-profile")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(PublicProfileResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPublicProfile()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getPublicProfileUseCases.Execute(Guid.Parse(userId)));
+    }
+
+    [HttpPatch("me/public-profile/about")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateAbout([FromBody] UpdateAboutRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateAboutUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpPost("me/educations")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<IActionResult> AddEducation([FromBody] EducationRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        var id = await addEducationUseCase.Execute(Guid.Parse(userId), request);
+        return StatusCode(StatusCodes.Status201Created, new { id });
+    }
+
+    [HttpPut("me/educations/{id:long}")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateEducation(long id, [FromBody] EducationRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateEducationUseCase.Execute(Guid.Parse(userId), id, request);
+        return NoContent();
+    }
+
+    [HttpDelete("me/educations/{id:long}")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveEducation(long id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await removeEducationUseCase.Execute(Guid.Parse(userId), id);
+        return NoContent();
+    }
+
+    [HttpGet("me/public-page")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(DoctorPublicPageResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyPublicPage()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getDoctorPublicPageUseCase.ExecuteForOwner(Guid.Parse(userId)));
     }
 }
