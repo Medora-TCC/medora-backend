@@ -10,6 +10,7 @@ builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddHostedService<SignatureWorker>();
 builder.Services.AddHostedService<SignatureReconciliationWorker>();
+builder.Services.AddHostedService<PushNotificationWorker>();
 
 var host = builder.Build();
 host.Run();

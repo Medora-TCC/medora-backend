@@ -109,6 +109,7 @@ public class PatientProfileControllerTests : IntegrationTestBase
         Assert.Equal(_patientName, body.FullName);
         Assert.Equal(_patientEmail, body.Email);
         Assert.Equal(_patientCpf, body.Cpf);
+        Assert.False(body.HasPhoto);
     }
 
     [Fact]
