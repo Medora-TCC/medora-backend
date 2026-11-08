@@ -14,6 +14,8 @@ using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile.Response;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.PatchProfile;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ComplementaryUpdate;
 using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ContactUpdate;
@@ -51,7 +53,8 @@ public class DoctorController(
     UpdateAboutUseCase updateAboutUseCase,
     AddEducationUseCase addEducationUseCase,
     UpdateEducationUseCase updateEducationUseCase,
-    RemoveEducationUseCase removeEducationUseCase) : ControllerBase
+    RemoveEducationUseCase removeEducationUseCase,
+    GetDoctorPublicPageUseCase getDoctorPublicPageUseCase) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -279,5 +282,16 @@ public class DoctorController(
 
         await removeEducationUseCase.Execute(Guid.Parse(userId), id);
         return NoContent();
+    }
+
+    [HttpGet("me/public-page")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(DoctorPublicPageResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyPublicPage()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getDoctorPublicPageUseCase.ExecuteForOwner(Guid.Parse(userId)));
     }
 }

@@ -6,6 +6,7 @@ using System.Text;
 namespace Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile.Response;
 
 public record PublicEducationItem(
+    long Id,
     EducationType Type, 
     string Course, 
     string Institution,

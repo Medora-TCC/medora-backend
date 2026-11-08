@@ -16,11 +16,10 @@ public class GetDoctorPublicPageUseCase(
 {
     private const string NonSpecialistDisclaimer = "NÃO ESPECIALISTA";
 
-    public async Task<DoctorPublicPageResponse> Execute(Guid doctorId)
+    public async Task<DoctorPublicPageResponse> Execute(Guid doctorId, bool requireApproved = true)
     {
-        // 1. existe e está aprovado?
         var header = await doctorQueries.GetPublicDoctorHeader(doctorId);
-        if (header is null || header.Status != DoctorStatus.Approved)
+        if (header is null || (requireApproved && header.Status != DoctorStatus.Approved))
             throw new NotFoundException("Médico não encontrado.");
 
         var registrationsTask = doctorQueries.GetProfessionalRegistrations(doctorId);
@@ -52,13 +51,21 @@ public class GetDoctorPublicPageUseCase(
             Experiences: profile.Experiences.Select(ToPublic).ToList());
     }
 
+    public async Task<DoctorPublicPageResponse> ExecuteForOwner(Guid userId)
+    {
+        var doctor = await doctorQueries.GetContextDoctorByUserId(userId)
+            ?? throw new NotFoundException("Médico não encontrado.");
+
+        return await Execute(doctor.DoctorId, requireApproved: false);
+    }
+
     private static PublicEducationItem ToPublic(EducationItem e) => new(
-        e.Type, e.Course, e.Institution,
+        e.Id, e.Type, e.Course, e.Institution,
         ToMonth(e.StartDate), ToMonthOrNull(e.EndDate),
         e.Type == EducationType.LatoSensu ? NonSpecialistDisclaimer : null);
 
     private static PublicExperienceItem ToPublic(ExperienceItem x) => new(
-        x.Position, x.Organization, x.Location,
+        x.Id, x.Position, x.Organization, x.Location,
         ToMonth(x.StartDate), ToMonthOrNull(x.EndDate), x.Description);
 
     private static string ToMonth(DateOnly date) => date.ToString("yyyy-MM");
