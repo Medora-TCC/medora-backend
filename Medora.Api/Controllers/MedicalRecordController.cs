@@ -6,8 +6,10 @@ using Medora.Application.UseCases.MedicalRecords.GetByAppointment;
 using Medora.Application.UseCases.MedicalRecords.GetByPatient;
 using Medora.Application.UseCases.MedicalRecords.GetPdf;
 using Medora.Application.UseCases.MedicalRecords.SaveDraft;
+using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Medora.Api.Controllers;
 
@@ -44,9 +46,12 @@ public class MedicalRecordController(
     }
 
     [HttpPost("api/medical-records/{id:long}/finalize")]
-    public async Task<ActionResult<FinalizeMedicalRecordOutput>> Finalize(long id, CancellationToken cancellationToken)
+    public async Task<ActionResult<FinalizeMedicalRecordOutput>> Finalize(
+        long id,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] FinalizeMedicalRecordRequest? request,
+        CancellationToken cancellationToken)
     {
-        var output = await finalizeUseCase.Execute(new FinalizeMedicalRecordInput(id, CurrentUserId), cancellationToken);
+        var output = await finalizeUseCase.Execute(new FinalizeMedicalRecordInput(id, CurrentUserId, request?.Mode ?? SigningMode.Automatic), cancellationToken);
 
         return Ok(output);
     }

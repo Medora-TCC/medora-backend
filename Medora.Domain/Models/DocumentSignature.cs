@@ -46,6 +46,9 @@ public class DocumentSignature : IAuditable, ISoftDeletable
 
     public DateTimeOffset? FrozenAt { get; private set; }
 
+    /// <summary>Quando o documento entrou na fila de assinatura (na criação, no modo automático; na autorização, no manual).</summary>
+    public DateTimeOffset? QueuedAt { get; private set; }
+
     public DateTimeOffset? SubmittedAt { get; private set; }
 
     public DateTimeOffset? SignedAt { get; private set; }
@@ -66,31 +69,35 @@ public class DocumentSignature : IAuditable, ISoftDeletable
                 ? DocumentCategory.MedicalRecord
                 : throw new InvalidOperationException("A assinatura não está vinculada a nenhum documento clínico.");
 
+    public bool CanReplaceFrozenDocument =>
+        Status == SignatureStatus.AwaitingDoctor ||
+        (Status == SignatureStatus.Failed && ExternalEnvelopeId is null);
+
     private DocumentSignature() { }
 
-    public static DocumentSignature ForMedicalRecord(long medicalRecordId, string bucketName, string unsignedObjectKey, string unsignedHash)
+    public static DocumentSignature ForMedicalRecord(long medicalRecordId, string bucketName, string unsignedObjectKey, string unsignedHash, SigningMode mode = SigningMode.Automatic)
     {
-        var signature = Create(bucketName, unsignedObjectKey, unsignedHash, DocumentCategory.MedicalRecord);
+        var signature = Create(bucketName, unsignedObjectKey, unsignedHash, mode, DocumentCategory.MedicalRecord);
         signature.MedicalRecordId = medicalRecordId;
         return signature;
     }
 
-    public static DocumentSignature ForPrescription(long prescriptionId, string bucketName, string unsignedObjectKey, string unsignedHash)
+    public static DocumentSignature ForPrescription(long prescriptionId, string bucketName, string unsignedObjectKey, string unsignedHash, SigningMode mode = SigningMode.Automatic)
     {
-        var signature = Create(bucketName, unsignedObjectKey, unsignedHash, DocumentCategory.Prescription);
+        var signature = Create(bucketName, unsignedObjectKey, unsignedHash, mode, DocumentCategory.Prescription);
         signature.PrescriptionId = prescriptionId;
         return signature;
     }
 
-    public static DocumentSignature ForPrescription(Prescription prescription, string bucketName, string unsignedObjectKey, string unsignedHash)
+    public static DocumentSignature ForPrescription(Prescription prescription, string bucketName, string unsignedObjectKey, string unsignedHash, SigningMode mode = SigningMode.Automatic)
     {
-        var signature = Create(bucketName, unsignedObjectKey, unsignedHash, DocumentCategory.Prescription);
+        var signature = Create(bucketName, unsignedObjectKey, unsignedHash, mode, DocumentCategory.Prescription);
         signature.Prescription = prescription;
         return signature;
     }
 
     private static DocumentSignature Create(
-        string bucketName, string unsignedObjectKey, string unsignedHash, DocumentCategory category)
+        string bucketName, string unsignedObjectKey, string unsignedHash, SigningMode mode, DocumentCategory category)
     {
         if (string.IsNullOrWhiteSpace(bucketName))
             throw new ArgumentException("O nome do bucket não pode ser vazio.", nameof(bucketName));
@@ -100,13 +107,17 @@ public class DocumentSignature : IAuditable, ISoftDeletable
 
         EnsureIsSha256Hex(unsignedHash, nameof(unsignedHash));
 
+        var now = DateTimeOffset.UtcNow;
+        var manual = mode == SigningMode.Manual;
+
         return new DocumentSignature
         {
             BucketName = bucketName.Trim(),
             UnsignedObjectKey = unsignedObjectKey.Trim(),
             UnsignedHash = unsignedHash,
-            Status = SignatureStatus.Pending,
-            FrozenAt = DateTimeOffset.UtcNow,
+            Status = manual ? SignatureStatus.AwaitingDoctor : SignatureStatus.Pending,
+            FrozenAt = now,
+            QueuedAt = manual ? null : now,
             IdempotencyKey = $"{DocumentCategorySlug.For(category)}:{Guid.NewGuid():N}"
         };
     }
@@ -172,7 +183,7 @@ public class DocumentSignature : IAuditable, ISoftDeletable
 
     public void RegisterFailure(string error)
     {
-        if (Status is SignatureStatus.Signed or SignatureStatus.NotApplicable)
+        if (Status is SignatureStatus.Signed or SignatureStatus.NotApplicable or SignatureStatus.AwaitingDoctor)
             throw new InvalidOperationException($"Não é possível registrar falha no estado {Status}.");
 
         AttemptCount++;
@@ -181,6 +192,32 @@ public class DocumentSignature : IAuditable, ISoftDeletable
 
         Status = AttemptCount >= MaxAttempts ? SignatureStatus.Failed : SignatureStatus.Pending;
     }
+
+    public void Authorize()
+    {
+        if (Status != SignatureStatus.AwaitingDoctor)
+            throw new InvalidOperationException($"Só é possível autorizar no estado AwaitingDoctor, não em {Status}.");
+
+        Status = SignatureStatus.Pending;
+        QueuedAt = DateTimeOffset.UtcNow;
+    }
+
+    public void ReplaceFrozenDocument(string unsignedObjectKey, string unsignedHash)
+    {
+        if (!CanReplaceFrozenDocument)
+            throw new InvalidOperationException($"Não é possível trocar o documento congelado no estado {Status}.");
+
+        if (string.IsNullOrWhiteSpace(unsignedObjectKey))
+            throw new ArgumentException("A chave do objeto não pode ser vazia.", nameof(unsignedObjectKey));
+
+        EnsureIsSha256Hex(unsignedHash, nameof(unsignedHash));
+
+        UnsignedObjectKey = unsignedObjectKey.Trim();
+        UnsignedHash = unsignedHash;
+        FrozenAt = DateTimeOffset.UtcNow;
+    }
+
+    public void MarkQueued() => QueuedAt = DateTimeOffset.UtcNow;
 
     public void ClearUnsignedObject()
     {

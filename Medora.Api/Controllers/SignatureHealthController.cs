@@ -7,6 +7,7 @@ namespace Medora.Api.Controllers;
 [ApiController]
 [Authorize(Roles = "DOCTOR,ADMIN")]
 [Route("signatures/health")]
+[Route("api/signatures/health")]
 public class SignatureHealthController(ISignatureServiceHealth health) : ControllerBase
 {
     [HttpGet]

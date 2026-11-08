@@ -61,6 +61,9 @@ public class DocumentSignatureConfiguration : IEntityTypeConfiguration<DocumentS
         builder.Property(ds => ds.LastError)
             .HasColumnType("text");
 
+        builder.Property(ds => ds.QueuedAt)
+            .HasColumnType("timestamp with time zone");
+
         builder.Property(ds => ds.AssertedSignerAttributesJson)
             .HasColumnType("jsonb");
 

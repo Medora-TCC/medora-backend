@@ -14,6 +14,14 @@ public class DocumentSignatureRepository(AppDbContext context) : IDocumentSignat
     public Task<DocumentSignature?> GetByIdAsync(long id, CancellationToken cancellationToken) =>
         context.DocumentSignatures.FirstOrDefaultAsync(ds => ds.Id == id, cancellationToken);
 
+    public Task<DocumentSignature?> GetForDoctorAsync(long id, Guid doctorId, CancellationToken cancellationToken) =>
+        context.DocumentSignatures
+            .Include(ds => ds.MedicalRecord)
+            .Include(ds => ds.Prescription)
+            .FirstOrDefaultAsync(ds => ds.Id == id &&
+                ((ds.MedicalRecord != null && ds.MedicalRecord.DoctorId == doctorId) ||
+                 (ds.Prescription != null && ds.Prescription.DoctorId == doctorId)), cancellationToken);
+
     public Task<DocumentSignature?> GetByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken) =>
         context.DocumentSignatures.FirstOrDefaultAsync(ds => ds.IdempotencyKey == idempotencyKey, cancellationToken);
 
@@ -26,13 +34,15 @@ public class DocumentSignatureRepository(AppDbContext context) : IDocumentSignat
     public static Expression<Func<DocumentSignature, bool>> RequeueFilter(DateTimeOffset threshold) =>
         ds => ds.Status == SignatureStatus.Pending &&
               ds.ExternalEnvelopeId == null &&
-              (ds.LastAttemptAt ?? ds.FrozenAt) < threshold;
+              (ds.QueuedAt != null && (ds.LastAttemptAt == null || ds.QueuedAt > ds.LastAttemptAt)
+                  ? ds.QueuedAt
+                  : (ds.LastAttemptAt ?? ds.FrozenAt)) < threshold;
 
     public static Expression<Func<DocumentSignature, bool>> CollectFilter(
         DateTimeOffset threshold, DateTimeOffset abandonedBefore) =>
         ds => ds.ExternalEnvelopeId != null &&
               ds.Status != SignatureStatus.Signed &&
-              (ds.FrozenAt == null || ds.FrozenAt >= abandonedBefore) &&
+              ((ds.QueuedAt ?? ds.FrozenAt) == null || (ds.QueuedAt ?? ds.FrozenAt) >= abandonedBefore) &&
               (ds.Status == SignatureStatus.Submitted
                   ? ds.SubmittedAt < threshold
                   : (ds.LastAttemptAt ?? ds.FrozenAt) < threshold);
@@ -64,7 +74,9 @@ public class DocumentSignatureRepository(AppDbContext context) : IDocumentSignat
         var threshold = DateTimeOffset.UtcNow - olderThan;
 
         return await context.DocumentSignatures
-            .Where(ds => ds.Status != SignatureStatus.Signed && ds.FrozenAt < threshold)
+            .Where(ds => ds.Status != SignatureStatus.Signed &&
+                         ds.Status != SignatureStatus.AwaitingDoctor &&
+                         (ds.QueuedAt ?? ds.FrozenAt) < threshold)
             .OrderBy(ds => ds.FrozenAt)
             .Take(limit)
             .ToListAsync(cancellationToken);

@@ -33,13 +33,16 @@ public class Prescription : IAuditable, ISoftDeletable
 
     public bool IsDispensed { get; private set; }
 
+    /// <summary>Validade em dias, mantida para recalcular a expiração quando o médico autoriza a assinatura.</summary>
+    public int ValidForDays { get; private set; }
+
     public DateTimeOffset ExpirationDate { get; private set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public DateTime? DeletedAt { get; set; }
 
-    public void Freeze(string contentText, DateTimeOffset expirationDate, string secretCode)
+    public void Freeze(string contentText, int validForDays, string secretCode)
     {
         if (string.IsNullOrWhiteSpace(contentText))
             throw new ArgumentException("O conteúdo da receita não pode ser vazio.", nameof(contentText));
@@ -55,14 +58,18 @@ public class Prescription : IAuditable, ISoftDeletable
             throw new ArgumentException(
                 "O código secreto deve ser alfanumérico.", nameof(secretCode));
 
-        if (expirationDate <= DateTimeOffset.UtcNow)
+        if (validForDays <= 0)
             throw new ArgumentException(
-                "A data de validade deve estar no futuro.", nameof(expirationDate));
+                "A validade deve ser de pelo menos 1 dia.", nameof(validForDays));
 
         ContentText = contentText.Trim();
         SecretCode = secretCode;
-        ExpirationDate = expirationDate.ToUniversalTime();
+        ValidForDays = validForDays;
+        ExpirationDate = DateTimeOffset.UtcNow.AddDays(validForDays);
     }
+
+    /// <summary>Reinicia a validade a partir de agora (autorização manual da assinatura).</summary>
+    public void RenewExpiration() => ExpirationDate = DateTimeOffset.UtcNow.AddDays(ValidForDays);
 
     public void MarkAsDispensed() => IsDispensed = true;
 }
