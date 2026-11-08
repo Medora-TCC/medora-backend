@@ -11,4 +11,5 @@ public record DoctorListItemQuery(
     double? DistanceMeters,
     decimal? TeleconsultationPrice,
     decimal? RatingAverage,
-    long RatingCount);
+    long RatingCount,
+    bool HasPhoto);

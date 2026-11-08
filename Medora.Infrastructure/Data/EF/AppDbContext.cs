@@ -74,14 +74,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<UserBackupCodes> UserRecoveryCodes { get; set; }
 
+    public DbSet<FavoriteDoctor> FavoriteDoctors { get; set; }
+
+    public DbSet<ProfilePhoto> ProfilePhotos { get; set; }
+
+    public DbSet<PushDevice> PushDevices { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        await PatientNotifications.AddAsync(this, cancellationToken);
+
         var entries = ChangeTracker.Entries<IAuditable>();
 
         foreach (var entry in entries)
@@ -109,6 +117,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             }
         }
 
-        return base.SaveChangesAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
     }
 }

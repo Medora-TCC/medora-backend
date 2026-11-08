@@ -21,4 +21,6 @@ public record GetDoctorDetailOutput(
     decimal? TeleconsultationPrice,
     // média das avaliações (1 a 5, uma casa decimal); nula se o médico ainda não foi avaliado
     decimal? RatingAverage,
-    long RatingCount);
+    long RatingCount,
+    // se tem foto em GET /api/v1/Doctor/{id}/photo
+    bool HasPhoto);

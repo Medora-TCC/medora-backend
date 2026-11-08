@@ -23,7 +23,8 @@ public class GetDoctorDetailUseCase(IDoctorQueries doctorQueries, Teleconsultati
             row.TotalConsultations,
             row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null,
             row.RatingAverage,
-            row.RatingCount);
+            row.RatingCount,
+            row.HasPhoto);
     }
 
     private static DoctorAddressOutput? ToAddress(DoctorDetailQuery row) =>

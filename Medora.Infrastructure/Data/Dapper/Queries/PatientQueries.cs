@@ -37,7 +37,8 @@ public class PatientQueries(ISqlConnectionFactory connectionFactory) : IPatientQ
                                   pe."Phone",
                                   pe."Phone2",
                                   pa."CnsNumber",
-                                  pa."CreatedAt" AS "MemberSince"
+                                  pa."CreatedAt" AS "MemberSince",
+                                  EXISTS (SELECT 1 FROM "ProfilePhotos" ph WHERE ph."UserId" = pe."UserId") AS "HasPhoto"
                            FROM "Patients" pa
                            INNER JOIN "People" pe ON pe."Id" = pa."PersonId" AND pe."DeletedAt" IS NULL
                            INNER JOIN "Users" u ON u."Id" = pe."UserId"

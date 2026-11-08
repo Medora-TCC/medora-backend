@@ -150,7 +150,9 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                       ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography) AS "DistanceMeters",
                                   d."TeleconsultationPrice",
                                   ratings."RatingAverage",
-                                  ratings."RatingCount"
+                                  ratings."RatingCount",
+                                  EXISTS (SELECT 1 FROM "ProfilePhotos" ph
+                                          WHERE ph."UserId" = p."UserId") AS "HasPhoto"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
@@ -217,7 +219,9 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                      AND ap."DeletedAt" IS NULL) AS "TotalConsultations",
                                   d."TeleconsultationPrice",
                                   ratings."RatingAverage",
-                                  ratings."RatingCount"
+                                  ratings."RatingCount",
+                                  EXISTS (SELECT 1 FROM "ProfilePhotos" ph
+                                          WHERE ph."UserId" = p."UserId") AS "HasPhoto"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"

@@ -21,6 +21,22 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
 
         builder.HasIndex(x => new { x.Status, x.ScheduleFor });
 
+        // lista do sino: as do usuário, da mais recente para a mais antiga
+        builder.HasIndex(x => new { x.UserId, x.ScheduleFor });
+
+        builder.Property(x => x.CreatedAt)
+            .IsRequired()
+            .HasDefaultValueSql("now()");
+
+        builder.Property(x => x.ReadAt)
+            .IsRequired(false);
+
+        builder.HasOne<Appointment>()
+            .WithMany()
+            .HasForeignKey(x => x.AppointmentId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Cascade);
+
         builder.Property(x => x.UserId)
             .IsRequired();
 
