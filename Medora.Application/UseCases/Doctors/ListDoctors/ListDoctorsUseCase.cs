@@ -32,5 +32,7 @@ public class ListDoctorsUseCase(
             row.InPerson,
             row.Online,
             row.DistanceMeters is null ? null : Math.Round(row.DistanceMeters.Value),
-            row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null);
+            row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null,
+            row.RatingAverage,
+            row.RatingCount);
 }

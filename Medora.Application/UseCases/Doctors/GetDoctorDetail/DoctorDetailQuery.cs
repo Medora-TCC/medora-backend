@@ -14,4 +14,6 @@ public record DoctorDetailQuery(
     bool InPerson,
     bool Online,
     long TotalConsultations,
-    decimal? TeleconsultationPrice);
+    decimal? TeleconsultationPrice,
+    decimal? RatingAverage,
+    long RatingCount);

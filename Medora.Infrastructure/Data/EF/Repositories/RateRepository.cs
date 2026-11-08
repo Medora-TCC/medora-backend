@@ -1,10 +1,6 @@
 ﻿using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
-using Polly;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Infrastructure.Data.EF.Repositories;
 

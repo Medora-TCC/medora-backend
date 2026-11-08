@@ -1,4 +1,4 @@
-﻿using Medora.Application.UseCases.Rates.GetAvaregeRate;
+﻿using Medora.Application.UseCases.Rates.GetAverageRate;
 using Medora.Application.UseCases.Rates.RateUpdateOrRegister;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -16,8 +16,9 @@ public class RateController(
     GetAverageRateByUserIdUseCase rateByUserId) : ControllerBase
 {
     [HttpPut("me/ratings/{doctorId:guid}")]
-    [AllowAnonymous]
+    [Authorize(Policy = "Patient")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> RateDoctor(Guid doctorId, [FromBody] RateDoctorRequest request)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
@@ -29,8 +30,8 @@ public class RateController(
     }
 
     [HttpGet("doctorRate")]
-    [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [Authorize(Policy = "Doctor")]
+    [ProducesResponseType(typeof(RatesAverageAndTotalResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetRateDoctorByIds()
     {
 

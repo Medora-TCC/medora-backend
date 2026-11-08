@@ -9,4 +9,6 @@ public record DoctorListItemQuery(
     bool InPerson,
     bool Online,
     double? DistanceMeters,
-    decimal? TeleconsultationPrice);
+    decimal? TeleconsultationPrice,
+    decimal? RatingAverage,
+    long RatingCount);

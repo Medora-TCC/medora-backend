@@ -1,4 +1,4 @@
-﻿using Medora.Application.UseCases.Rates.GetAvaregeRate;
+﻿using Medora.Application.UseCases.Rates.GetAverageRate;
 using System;
 using System.Collections.Generic;
 using System.Text;

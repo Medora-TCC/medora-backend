@@ -21,7 +21,9 @@ public class GetDoctorDetailUseCase(IDoctorQueries doctorQueries, Teleconsultati
             row.InPerson,
             row.Online,
             row.TotalConsultations,
-            row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null);
+            row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null,
+            row.RatingAverage,
+            row.RatingCount);
     }
 
     private static DoctorAddressOutput? ToAddress(DoctorDetailQuery row) =>
