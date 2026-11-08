@@ -6,6 +6,7 @@ using Medora.Domain.Models;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Medora.Application.UseCases.MedicalRecords.GetByAppointment;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 
@@ -20,7 +21,7 @@ public class PersonQueries(ISqlConnectionFactory connectionFactory) : IPersonQue
         FROM ""People"" 
         WHERE ""{nameof(Person.CPF)}"" = @Cpf";
 
-        var result = await connection.QueryFirstOrDefaultAsync<int?>(sql, new { Cpf = cpf});
+        var result = await connection.QueryFirstOrDefaultAsync<int?>(sql, new { Cpf = cpf });
 
         return result.HasValue;
     }
@@ -68,5 +69,26 @@ public class PersonQueries(ISqlConnectionFactory connectionFactory) : IPersonQue
           AND p.""{nameof(Person.DeletedAt)}"" IS NULL";
 
         return await connection.QueryFirstOrDefaultAsync<PersonalDataRow>(sql, new { UserId = userId });
+    }
+
+    public async Task<MedicalRecordPersonalData?> GetMedicalRecordPersonalData(long appointmentId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = $@"
+        SELECT
+            pa.""{nameof(Patient.Id)}""      AS ""{nameof(MedicalRecordPersonalData.Id)}"",
+            pe.""{nameof(Person.FullName)}"" AS ""{nameof(MedicalRecordPersonalData.Name)}"",
+            pe.""{nameof(Person.CPF)}""      AS ""{nameof(MedicalRecordPersonalData.Cpf)}"",
+            pe.""{nameof(Person.BirthDate)}"" AS ""{nameof(MedicalRecordPersonalData.BirthDate)}"",
+            pe.""{nameof(Person.Sex)}""      AS ""{nameof(MedicalRecordPersonalData.Sex)}""
+        FROM ""Appointments"" ap
+        INNER JOIN ""Patients"" pa ON pa.""{nameof(Patient.Id)}"" = ap.""{nameof(Appointment.PatientId)}""
+        INNER JOIN ""People""  pe ON pe.""{nameof(Person.Id)}""  = pa.""{nameof(Patient.PersonId)}""
+        WHERE ap.""{nameof(Appointment.Id)}"" = @AppointmentId
+          AND pe.""{nameof(Person.DeletedAt)}"" IS NULL";
+
+        return await connection.QueryFirstOrDefaultAsync<MedicalRecordPersonalData>(
+            sql, new { AppointmentId = appointmentId });
     }
 }
