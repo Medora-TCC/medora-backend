@@ -117,8 +117,7 @@ public class AppointmentFlowTests : IntegrationTestBase
     private GetPatientAppointmentsUseCase Listing() =>
         new(new GetPatientAppointmentsInputValidator(),
             new CurrentPatientHelper(new PatientQueries(Sql)),
-            new AppointmentQueries(Sql),
-            Microsoft.Extensions.Logging.Abstractions.NullLogger<GetPatientAppointmentsUseCase>.Instance);
+            new AppointmentQueries(Sql));
 
     private ScheduleAppointmentInput Booking(TimeOnly slotTime, AvailabilityType type = AvailabilityType.InPerson) =>
         new(_patientUserId, _doctorId, NextTuesday, slotTime, type);
