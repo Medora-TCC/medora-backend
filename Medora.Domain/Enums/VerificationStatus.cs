@@ -1,10 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace Medora.Domain.Enums;
+﻿namespace Medora.Domain.Enums;
 
 public enum VerificationStatus
 {
-    none
+    Completed,
+    Pending,
+
+    // A última tentativa não teve resposta conclusiva; aguarda NextVerificationAttemptAt para tentar de novo.
+    Inconclusive
 }

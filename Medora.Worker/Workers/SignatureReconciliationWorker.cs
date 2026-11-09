@@ -1,6 +1,6 @@
 using Medora.Application.UseCases.Signatures.ReconcileSignatures;
 
-namespace Medora.Worker;
+namespace Medora.Worker.Workers;
 
 public class SignatureReconciliationWorker : BackgroundService
 {

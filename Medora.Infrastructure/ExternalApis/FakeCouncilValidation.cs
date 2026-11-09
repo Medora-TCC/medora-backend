@@ -8,9 +8,12 @@ using System.Text.Json;
 
 namespace Medora.Infrastructure.ExternalApis;
 
-public class FakeCouncilValidationService : ICouncilValidationService
+public class FakeCouncilValidation : ICouncilValidationService
 {
-    public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(string inscription, string name, string uf)
+    public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(string inscription,
+        string name,
+        string uf,
+        CancellationToken cancellationToken = default)
     {
         await Task.Delay(500);
 
@@ -61,6 +64,7 @@ public class FakeCouncilValidationService : ICouncilValidationService
 
             rqes.Add(spe);
         }
+
         var inscriptions = data.OthersInscriptions!.Split(";");
         List<string> crms = new List<string>();
         foreach (var inscription in inscriptions)
@@ -70,6 +74,7 @@ public class FakeCouncilValidationService : ICouncilValidationService
 
             crms.Add(inscription);
         }
+
         bool isValid = data.Situation == "Regular" ? true : false;
 
         return new CrmRqeResponse(crms.AsEnumerable(), rqes.AsEnumerable(), isValid);

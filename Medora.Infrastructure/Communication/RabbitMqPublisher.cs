@@ -1,51 +1,42 @@
-using System.Text;
 using System.Text.Json;
 using Medora.Application.Interfaces.Services.Communication;
+using Medora.Application.Messages;
 using RabbitMQ.Client;
 
-namespace Medora.Infrastructure.Communication ;
+namespace Medora.Infrastructure.Communication;
 
 public class RabbitMqPublisher(IConnection rabbitMqConnection) : IMessageBus
 {
-    public async Task PublishAsync<T>(string queueName, T message)
+    public Task PublishAsync<T>(string queueName, T message, CancellationToken ct = default)
+        => PublishBatchAsync(queueName, [message], ct);
+
+    public async Task PublishBatchAsync<T>(string queueName, IEnumerable<T> messages, CancellationToken ct = default)
     {
-        await using var channel = await rabbitMqConnection.CreateChannelAsync();
+        if (!messages.Any()) return;
         
-        await QueueConfig(channel);
+        await using var channel = await rabbitMqConnection.CreateChannelAsync(
+            new CreateChannelOptions(
+                publisherConfirmationsEnabled: true,
+                publisherConfirmationTrackingEnabled: true),
+            ct);
 
-        var json = JsonSerializer.Serialize(message);
-        var body = Encoding.UTF8.GetBytes(json);
-
-        await channel.BasicPublishAsync(
-            exchange: string.Empty, 
-            routingKey: queueName, 
-            body: body);
-    }
-    
-    private async Task QueueConfig(IChannel channel)
-    {
-        const string emailQueueName = "email_queue";
-        const string emailExchangeDlx = "email_dlx";
-        const string emailDlq = "email_dlq";
-
-        await channel.ExchangeDeclareAsync(exchange: emailExchangeDlx, type: ExchangeType.Direct, durable: true);
-
-        await channel.QueueDeclareAsync(queue: emailDlq, durable: true, exclusive: false, autoDelete: false,
-            arguments: null);
-        
-        await channel.QueueBindAsync(queue: emailDlq, exchange: emailExchangeDlx, routingKey: emailDlq);
-
-        var arguments = new Dictionary<string, object?>
+        var props = new BasicProperties
         {
-            { "x-dead-letter-exchange", emailExchangeDlx },
-            { "x-dead-letter-routing-key", emailDlq }
+            Persistent = true,
+            ContentType = "application/json"
         };
 
-        await channel.QueueDeclareAsync(
-            queue: emailQueueName,
-            durable: true,
-            exclusive: false,
-            autoDelete: false,
-            arguments: arguments);
+        foreach (var message in messages)
+        {
+            var body = JsonSerializer.SerializeToUtf8Bytes(message);
+
+            await channel.BasicPublishAsync(
+                exchange: string.Empty,
+                routingKey: queueName,
+                mandatory: true,
+                basicProperties: props,
+                body: body,
+                cancellationToken: ct);
+        }
     }
 }

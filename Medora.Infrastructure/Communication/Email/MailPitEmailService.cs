@@ -37,7 +37,7 @@ public class MailPitEmailService : IEmailService
         return true;
     }
 
-    private async Task<bool> SendAsync(MimeMessage message)
+    private async Task SendAsync(MimeMessage message)
     {
         using var smtp = new SmtpClient();
 
@@ -45,7 +45,5 @@ public class MailPitEmailService : IEmailService
 
         await smtp.SendAsync(message);
         await smtp.DisconnectAsync(true);
-
-        return true;
     }
 }

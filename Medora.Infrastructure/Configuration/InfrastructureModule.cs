@@ -5,6 +5,7 @@ using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.Interfaces.Services;
 using Medora.Application.Interfaces.Services.Documents;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Infrastructure.Data.Dapper;
@@ -21,6 +22,7 @@ using Medora.Infrastructure.Storage;
 using Medora.Application.Interfaces.Services.Signatures;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Infrastructure.Communication.Push;
+using Medora.Infrastructure.Logger;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +46,7 @@ public static class InfrastructureModule
         services.AddRabbitMQ(configuration);
         services.AddMapbox(configuration);
         services.AddDocumenso(configuration);
+        services.ConfigureVerificationApiHttpClient(configuration);
 
         services.AddHttpClient<IPushNotificationSender, ExpoPushClient>(client =>
             ExpoPushClient.ConfigureClient(client, configuration["Push:ExpoAccessToken"]));
@@ -61,7 +64,8 @@ public static class InfrastructureModule
                 type.Name.EndsWith("Queries")
                 || type.Name.EndsWith("Repository")
                 || type.Name.EndsWith("Service")
-                || type.Name.EndsWith("Publisher")))
+                || type.Name.EndsWith("Publisher")
+                && type != typeof(IMessageTopologyService)))
             .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
             .WithScopedLifetime());
 
@@ -70,6 +74,10 @@ public static class InfrastructureModule
         services.AddScoped<IPersonQueries, PersonQueries>();
         services.AddScoped<IPersonRepository, PersonRepository>();
         services.AddScoped<IRqesDoctorsQueries, RqesDoctorsQuery>();
+        
+        services.AddScoped<IWorkerEventLogger, WorkerEventLogger>();
+
+        services.AddSingleton<IMessageTopologyService, MessageTopologyService>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)
@@ -79,7 +87,7 @@ public static class InfrastructureModule
         if (type.Equals("MercadoPago", StringComparison.OrdinalIgnoreCase))
         {
             var options = configuration.GetSection(MercadoPagoOptions.SectionName).Get<MercadoPagoOptions>()
-                ?? new MercadoPagoOptions();
+                          ?? new MercadoPagoOptions();
 
             services.AddSingleton(options);
             services.AddHttpClient<IPaymentGateway, MercadoPagoGateway>(client =>
@@ -93,38 +101,39 @@ public static class InfrastructureModule
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
     {
-        var pgMasterConnectionString = configuration.GetConnectionString("PostgresMasterConnection") 
-            ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
+        var pgMasterConnectionString = configuration.GetConnectionString("PostgresMasterConnection")
+                                       ?? throw new InvalidOperationException(
+                                           "String de  principal PostgreSQL não encontrada.");
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(pgMasterConnectionString,
                 b => b
                     .UseNetTopologySuite()
                     .MigrationsAssembly("Medora.Infrastructure")));
-        
+
         services.AddScoped<IUnitOfWork, UnitOfWork>();
     }
 
     private static void AddDapper(this IServiceCollection services, IConfiguration configuration)
     {
-        var pgReadOnlyConnectionString = configuration.GetConnectionString("PostgresReadOnlyConnection") 
-            ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
+        var pgReadOnlyConnectionString = configuration.GetConnectionString("PostgresReadOnlyConnection")
+                                         ?? throw new InvalidOperationException(
+                                             "String de  principal PostgreSQL não encontrada.");
 
-        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));  
-
+        services.AddTransient<ISqlConnectionFactory>(_ => new PgSqlConnectionFactory(pgReadOnlyConnectionString));
     }
 
     private static void AddMinio(this IServiceCollection services, IConfiguration configuration)
     {
-        var minioUser = configuration["Minio:User"] 
-            ?? throw new InvalidOperationException("Usuário minio não encontrado.");
-        
-        var minioPassword = configuration["Minio:Password"] 
-                        ?? throw new InvalidOperationException("Senha minio não encontrado.");
-        
-        var minioUrl = configuration["Minio:Url"] 
-                        ?? throw new InvalidOperationException("Url minio não encontrado.");
-        
+        var minioUser = configuration["Minio:User"]
+                        ?? throw new InvalidOperationException("Usuário minio não encontrado.");
+
+        var minioPassword = configuration["Minio:Password"]
+                            ?? throw new InvalidOperationException("Senha minio não encontrado.");
+
+        var minioUrl = configuration["Minio:Url"]
+                       ?? throw new InvalidOperationException("Url minio não encontrado.");
+
         var credentials = new BasicAWSCredentials(minioUser, minioPassword);
 
         var config = new AmazonS3Config
@@ -132,7 +141,7 @@ public static class InfrastructureModule
             ServiceURL = minioUrl,
             ForcePathStyle = true,
         };
-        
+
         services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(credentials, config));
 
         services.AddHostedService<ClinicalBucketInitializer>();
@@ -140,22 +149,22 @@ public static class InfrastructureModule
 
     private static void AddRedis(this IServiceCollection services, IConfiguration configuration)
     {
-        var redisConnection = configuration.GetConnectionString("RedisConnection") 
-            ?? throw new InvalidOperationException("String de conexão Redis não encontrada.");
+        var redisConnection = configuration.GetConnectionString("RedisConnection")
+                              ?? throw new InvalidOperationException("String de conexão Redis não encontrada.");
 
         services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redisConnection));
     }
 
     private static void AddRabbitMQ(this IServiceCollection services, IConfiguration configuration)
     {
-        var rabbitHost = configuration["RabbitMQ:HostName"] 
-            ?? throw new InvalidOperationException("Hostname RabbitMQ não encontrado.");
-        var rabbitPort = configuration["RabbitMQ:Port"] 
-            ?? throw new InvalidOperationException("Porta RabbitMQ não encontrado.");
-        var rabbitUser = configuration["RabbitMQ:UserName"] 
-            ?? throw new InvalidOperationException("Usuário RabbitMQ não encontrado.");
-        var rabbitPassword = configuration["RabbitMQ:Password"] 
-            ?? throw new InvalidOperationException("Senha RabbitMQ não encontrada.");
+        var rabbitHost = configuration["RabbitMQ:HostName"]
+                         ?? throw new InvalidOperationException("Hostname RabbitMQ não encontrado.");
+        var rabbitPort = configuration["RabbitMQ:Port"]
+                         ?? throw new InvalidOperationException("Porta RabbitMQ não encontrado.");
+        var rabbitUser = configuration["RabbitMQ:UserName"]
+                         ?? throw new InvalidOperationException("Usuário RabbitMQ não encontrado.");
+        var rabbitPassword = configuration["RabbitMQ:Password"]
+                             ?? throw new InvalidOperationException("Senha RabbitMQ não encontrada.");
 
         services.AddSingleton<IConnection>(_ =>
         {
@@ -187,8 +196,8 @@ public static class InfrastructureModule
             client.Timeout = TimeSpan.FromSeconds(timeoutSeconds);
         });
     }
-  
-    internal static void AddDocumenso(this IServiceCollection services, IConfiguration configuration)
+
+    private static void AddDocumenso(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<DocumensoOptions>(configuration.GetSection(DocumensoOptions.SectionName));
 
@@ -196,55 +205,100 @@ public static class InfrastructureModule
         services.AddSingleton<ISignatureServiceHealth>(sp => sp.GetRequiredService<DocumensoCircuitState>());
 
         services.AddHttpClient<IDocumensoClient, DocumensoClient>((sp, http) =>
-        {
-            var options = sp.GetRequiredService<IOptions<DocumensoOptions>>().Value;
-            http.BaseAddress = new Uri(options.BaseUrl);
-            http.Timeout = TimeSpan.FromSeconds(30);
-        })
-        .SetHandlerLifetime(Timeout.InfiniteTimeSpan)
-        .AddResilienceHandler("documenso", (pipeline, context) =>
-        {
-            var circuit = context.ServiceProvider.GetRequiredService<DocumensoCircuitState>();
-
-            pipeline.AddRetry(new HttpRetryStrategyOptions
             {
-                ShouldHandle = args =>
-                {
-                    var isGet = args.Context.GetRequestMessage()?.Method == HttpMethod.Get;
-                    return new ValueTask<bool>(isGet && HttpClientResiliencePredicates.IsTransient(args.Outcome));
-                },
-                MaxRetryAttempts = 3,
-                BackoffType = DelayBackoffType.Exponential,
-                UseJitter = true,
-                Delay = TimeSpan.FromSeconds(2)
-            });
-
-            pipeline.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+                var options = sp.GetRequiredService<IOptions<DocumensoOptions>>().Value;
+                http.BaseAddress = new Uri(options.BaseUrl);
+                http.Timeout = TimeSpan.FromSeconds(30);
+            })
+            .SetHandlerLifetime(Timeout.InfiniteTimeSpan)
+            .AddResilienceHandler("documenso", (pipeline, context) =>
             {
-                FailureRatio = 0.5,
-                SamplingDuration = TimeSpan.FromSeconds(60),
-                MinimumThroughput = 4,
-                BreakDuration = TimeSpan.FromSeconds(30),
-                OnOpened = _ =>
-                {
-                    circuit.Set(SignatureServiceState.Unavailable);
-                    return default;
-                },
-                OnHalfOpened = _ =>
-                {
-                    circuit.Set(SignatureServiceState.Degraded);
-                    return default;
-                },
-                OnClosed = _ =>
-                {
-                    circuit.Set(SignatureServiceState.Healthy);
-                    return default;
-                }
-            });
+                var circuit = context.ServiceProvider.GetRequiredService<DocumensoCircuitState>();
 
-            pipeline.AddTimeout(TimeSpan.FromSeconds(20));
-        });
+                pipeline.AddRetry(new HttpRetryStrategyOptions
+                {
+                    ShouldHandle = args =>
+                    {
+                        var isGet = args.Context.GetRequestMessage()?.Method == HttpMethod.Get;
+                        return new ValueTask<bool>(isGet && HttpClientResiliencePredicates.IsTransient(args.Outcome));
+                    },
+                    MaxRetryAttempts = 3,
+                    BackoffType = DelayBackoffType.Exponential,
+                    UseJitter = true,
+                    Delay = TimeSpan.FromSeconds(2)
+                });
+
+                pipeline.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+                {
+                    FailureRatio = 0.5,
+                    SamplingDuration = TimeSpan.FromSeconds(60),
+                    MinimumThroughput = 4,
+                    BreakDuration = TimeSpan.FromSeconds(30),
+                    OnOpened = _ =>
+                    {
+                        circuit.Set(SignatureServiceState.Unavailable);
+                        return default;
+                    },
+                    OnHalfOpened = _ =>
+                    {
+                        circuit.Set(SignatureServiceState.Degraded);
+                        return default;
+                    },
+                    OnClosed = _ =>
+                    {
+                        circuit.Set(SignatureServiceState.Healthy);
+                        return default;
+                    }
+                });
+
+                pipeline.AddTimeout(TimeSpan.FromSeconds(20));
+            });
 
         services.AddScoped<ISignatureProvider, DocumensoSignatureProvider>();
+    }
+
+    private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(45);
+    private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(150);
+
+    private static void ConfigureVerificationApiHttpClient(this IServiceCollection services,
+        IConfiguration configuration)
+    {
+        services.AddHttpClient<ICouncilValidationService, CouncilValidationService>(client =>
+            {
+                client.Timeout = Timeout.InfiniteTimeSpan;
+            })
+            .AddResilienceHandler("infosimples", builder =>
+            {
+                builder.AddTimeout(new HttpTimeoutStrategyOptions
+                {
+                    Name = "infosimples-total-timeout",
+                    Timeout = TotalTimeout
+                });
+
+                builder.AddRetry(new HttpRetryStrategyOptions
+                {
+                    Name = "infosimples-retry",
+                    MaxRetryAttempts = 3,
+                    Delay = TimeSpan.FromSeconds(2),
+                    BackoffType = DelayBackoffType.Exponential,
+                    UseJitter = true,
+                    ShouldRetryAfterHeader = true
+                });
+
+                builder.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
+                {
+                    Name = "infosimples-circuit-breaker",
+                    FailureRatio = 0.5,
+                    MinimumThroughput = 3,
+                    SamplingDuration = TimeSpan.FromSeconds(30),
+                    BreakDuration = TimeSpan.FromSeconds(30)
+                });
+
+                builder.AddTimeout(new HttpTimeoutStrategyOptions
+                {
+                    Name = "infosimples-attempt-timeout",
+                    Timeout = AttemptTimeout
+                });
+            });
     }
 }
