@@ -11,4 +11,5 @@ public record ContextDoctor
     public string DoctorName { get; init; } = string.Empty;
     public string? TimeZoneId { get; init; }
     public DoctorStatus Status { get; init; }
+    public DateTime? VerificationDate { get; init; }
 }

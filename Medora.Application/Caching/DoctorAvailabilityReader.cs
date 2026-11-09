@@ -1,10 +1,14 @@
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.DoctorSchedule.Queries;
 using Medora.Domain.Enums;
+using Medora.Domain.Shared;
 
 namespace Medora.Application.Caching;
 
-public sealed class DoctorAvailabilityReader(IDoctorScheduleQueries queries, DoctorAvailabilityCache cache)
+public sealed class DoctorAvailabilityReader(
+    IDoctorScheduleQueries queries,
+    IDoctorQueries doctorQueries,
+    DoctorAvailabilityCache cache)
 {
     public static bool Matches(AvailableSlotQuery slot, AvailabilityType? type) => type is null || slot.Type == type || slot.Type == AvailabilityType.Any;
 
@@ -14,6 +18,11 @@ public sealed class DoctorAvailabilityReader(IDoctorScheduleQueries queries, Doc
             throw new ArgumentException("A data final não pode ser anterior à inicial.");
 
         var days = Days(from, to);
+
+        // Médico fora da busca (não aprovado ou nunca verificado) não oferece horários,
+        // e por isso também não pode ser agendado.
+        if (!await IsBookable(doctorId))
+            return days.ToDictionary(day => day, _ => new List<AvailableSlotQuery>());
 
         var cacheable = days.Where(cache.IsInWindow).ToList();
 
@@ -38,6 +47,13 @@ public sealed class DoctorAvailabilityReader(IDoctorScheduleQueries queries, Doc
             result[day] = daySlots;
 
         return result;
+    }
+
+    private async Task<bool> IsBookable(Guid doctorId)
+    {
+        var state = await doctorQueries.GetVerificationState(doctorId);
+
+        return state is not null && CredentialVerification.IsPubliclyVisible(state.Status, state.VerificationDate);
     }
 
     private static IEnumerable<(DateOnly First, DateOnly Last)> ContiguousRuns(IReadOnlyList<DateOnly> days)

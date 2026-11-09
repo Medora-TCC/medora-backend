@@ -1,4 +1,5 @@
 using Medora.Application.UseCases.Doctors.Dashboard.Dtos;
+using Medora.Application.UseCases.Doctors.Verification;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
@@ -30,4 +31,6 @@ public interface IDoctorQueries
     Task<List<AvailabilityType>> GetAvailableModalities(Guid doctorId);
 
     Task<PublicAddressItem?> GetDoctorAddress(Guid doctorId);
+
+    Task<DoctorVerificationState?> GetVerificationState(Guid doctorId);
 }
