@@ -1,0 +1,8 @@
+<Project>
+  <!-- Análise estática: analisadores Roslyn do SDK .NET, executados em todo build (inclusive na CI). -->
+  <PropertyGroup>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+</Project>
