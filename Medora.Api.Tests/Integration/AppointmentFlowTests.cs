@@ -94,7 +94,7 @@ public class AppointmentFlowTests : IntegrationTestBase
     private ScheduleAppointmentUseCase Scheduling(AppDbContext context) =>
         new(new ScheduleAppointmentInputValidator(),
             new CurrentPatientHelper(new PatientQueries(Sql)),
-            new DoctorAvailabilityReader(new DoctorScheduleQueries(Sql), Cache),
+            new DoctorAvailabilityReader(new DoctorScheduleQueries(Sql), new DoctorQueries(Sql), Cache),
             new AppointmentQueries(Sql),
             new AppointmentRepository(context),
             new TeleAppointmentRepository(context),

@@ -10,11 +10,15 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Medora.Api.Tests.Controllers;
 
 public class DoctorPriceControllerTests : IntegrationTestBase
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
     private Guid _pricedDoctorId;
     private Guid _unpricedDoctorId;
     private Guid _inPersonDoctorId;
@@ -58,7 +62,7 @@ public class DoctorPriceControllerTests : IntegrationTestBase
 
     private async Task<Dictionary<Guid, DoctorListItemOutput>> ListById()
     {
-        var items = await Client.GetFromJsonAsync<List<DoctorListItemOutput>>("api/v1/Doctor");
+        var items = await Client.GetFromJsonAsync<List<DoctorListItemOutput>>("api/v1/Doctor", Json);
         Assert.NotNull(items);
         return items.ToDictionary(i => i.Id);
     }
@@ -91,7 +95,7 @@ public class DoctorPriceControllerTests : IntegrationTestBase
     [Fact]
     public async Task Detail_ShowsTheSamePriceAsTheList()
     {
-        var detail = await Client.GetFromJsonAsync<GetDoctorDetailOutput>($"api/v1/Doctor/{_pricedDoctorId}");
+        var detail = await Client.GetFromJsonAsync<GetDoctorDetailOutput>($"api/v1/Doctor/{_pricedDoctorId}", Json);
 
         Assert.NotNull(detail);
         Assert.Equal(180m, detail.TeleconsultationPrice);

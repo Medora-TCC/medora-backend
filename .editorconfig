@@ -1,0 +1,14 @@
+root = true
+
+[*.cs]
+# Ruído calibrado para o projeto; demais regras do nível latest-recommended permanecem ativas.
+# CA1848/CA1873: otimizações de desempenho de log (LoggerMessage), não defeitos.
+dotnet_diagnostic.CA1848.severity = suggestion
+dotnet_diagnostic.CA1873.severity = suggestion
+
+[Medora.Api.Tests/**.cs]
+# Convenção Metodo_Cenario_Resultado nos nomes de testes.
+dotnet_diagnostic.CA1707.severity = none
+
+[**/Migrations/**.cs]
+generated_code = true

@@ -1,3 +1,5 @@
+using Medora.Domain.Enums;
+
 namespace Medora.Application.UseCases.Doctors.ListDoctors;
 
 public record DoctorListItemOutput(
@@ -15,4 +17,8 @@ public record DoctorListItemOutput(
     decimal? RatingAverage,
     long RatingCount,
     // se tem foto em GET /api/v1/Doctor/{id}/photo
-    bool HasPhoto);
+    bool HasPhoto,
+    // data da última confirmação do CRM/RQE no conselho (UTC); nula se nunca houve
+    DateTime? VerificationDate,
+    // selo calculado a partir da data acima; nulo se nunca houve verificação
+    VerificationBadge? VerificationBadge);

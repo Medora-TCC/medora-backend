@@ -1,6 +1,6 @@
 using Medora.Application.UseCases.Notifications;
 
-namespace Medora.Worker;
+namespace Medora.Worker.Workers;
 
 /// <summary>
 /// De tempos em tempos manda como push os avisos cuja hora chegou (confirmação, cancelamento, reembolso e

@@ -17,4 +17,5 @@ public record DoctorDetailQuery(
     decimal? TeleconsultationPrice,
     decimal? RatingAverage,
     long RatingCount,
-    bool HasPhoto);
+    bool HasPhoto,
+    DateTime? VerificationDate);

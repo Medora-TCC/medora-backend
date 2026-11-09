@@ -3,6 +3,7 @@ using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile.Response;
 using Medora.Domain.Enums;
+using Medora.Domain.Shared;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,14 +13,15 @@ namespace Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPub
 public class GetDoctorPublicPageUseCase(
     IDoctorQueries doctorQueries, 
     IRateQueries rateQueries,
-    ISpecialtyQueries specialtyQueries)
+    ISpecialtyQueries specialtyQueries,
+    TimeProvider timeProvider)
 {
     private const string NonSpecialistDisclaimer = "NÃO ESPECIALISTA";
 
     public async Task<DoctorPublicPageResponse> Execute(Guid doctorId, bool requireApproved = true)
     {
         var header = await doctorQueries.GetPublicDoctorHeader(doctorId);
-        if (header is null || (requireApproved && header.Status != DoctorStatus.Approved))
+        if (header is null || (requireApproved && !CredentialVerification.IsPubliclyVisible(header.Status, header.VerificationDate)))
             throw new NotFoundException("Médico não encontrado.");
 
         var registrationsTask = doctorQueries.GetProfessionalRegistrations(doctorId);
@@ -48,7 +50,9 @@ public class GetDoctorPublicPageUseCase(
             TeleconsultationPrice: header.TeleconsultationPrice,
             Address: addressTask.Result,
             Educations: profile.Educations.Select(ToPublic).ToList(),
-            Experiences: profile.Experiences.Select(ToPublic).ToList());
+            Experiences: profile.Experiences.Select(ToPublic).ToList(),
+            VerificationDate: header.VerificationDate,
+            VerificationBadge: CredentialVerification.BadgeAt(header.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
     }
 
     public async Task<DoctorPublicPageResponse> ExecuteForOwner(Guid userId)
