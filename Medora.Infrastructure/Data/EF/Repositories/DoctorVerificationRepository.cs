@@ -1,6 +1,7 @@
 ﻿using Medora.Application.Dtos.Verification;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Enums;
+using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Medora.Infrastructure.Data.EF.Repositories;
@@ -20,16 +21,22 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
 
         await unitOfWork.BeginTransactionAsync(ct);
 
+        // Entra no lote quem tem verificação vencida (30 dias) e não está em reagendamento, ou quem está em
+        // reagendamento após um inconclusivo e já passou da hora da próxima tentativa.
         var ids = await context.Database
             .SqlQuery<Guid>($"""
                              SELECT "Id" AS "Value"
                              FROM "Doctors"
-                             WHERE ("VerificationDate" IS NULL OR "VerificationDate" < {cutoffDate})
+                             WHERE (
+                                     ("NextVerificationAttemptAt" IS NULL
+                                         AND ("VerificationDate" IS NULL OR "VerificationDate" < {cutoffDate}))
+                                     OR "NextVerificationAttemptAt" <= {now}
+                                 )
                                  AND (
                                      "VerificationStatus" <> {pendingStatus}
                                      OR ("VerificationStatus" = {pendingStatus} AND "LastQueuedVerificationAt" < {staleCutoff})
                                  )
-                             ORDER BY "VerificationDate" NULLS FIRST
+                             ORDER BY COALESCE("NextVerificationAttemptAt", "VerificationDate") NULLS FIRST
                              LIMIT {batchSize}
                              FOR UPDATE SKIP LOCKED
                              """)
@@ -68,13 +75,38 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task SaveVerificationResultAsync(Guid doctorId, DoctorStatus newStatus, DateTime timestamp,
+    public async Task SaveConclusiveResultAsync(Guid doctorId, DoctorStatus newStatus, DateTime now,
         CancellationToken ct)
     {
-        var rows = await context.Doctors
-            .Where(d => d.Id == doctorId && d.VerificationStatus == VerificationStatus.Pending)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(d => d.Status, newStatus)
-                .SetProperty(d => d.VerificationDate, timestamp), ct);
+        var doctor = await FindPendingAsync(doctorId, ct);
+
+        if (doctor is null)
+            return;
+
+        doctor.RegisterConclusiveVerification(newStatus, now);
+        await context.SaveChangesAsync(ct);
     }
+
+    public async Task<InconclusiveVerificationResult?> SaveInconclusiveResultAsync(Guid doctorId, DateTime now,
+        CancellationToken ct)
+    {
+        var doctor = await FindPendingAsync(doctorId, ct);
+
+        if (doctor is null)
+            return null;
+
+        doctor.RegisterInconclusiveVerification(now);
+        await context.SaveChangesAsync(ct);
+
+        return new InconclusiveVerificationResult(
+            doctor.InconclusiveVerificationAttempts,
+            doctor.FirstInconclusiveVerificationAt!.Value,
+            doctor.NextVerificationAttemptAt!.Value);
+    }
+
+    // Só grava o resultado se a verificação ainda estiver em andamento, para que uma mensagem duplicada
+    // não sobrescreva um resultado já registrado.
+    private Task<Doctor?> FindPendingAsync(Guid doctorId, CancellationToken ct) =>
+        context.Doctors.FirstOrDefaultAsync(
+            d => d.Id == doctorId && d.VerificationStatus == VerificationStatus.Pending, ct);
 }

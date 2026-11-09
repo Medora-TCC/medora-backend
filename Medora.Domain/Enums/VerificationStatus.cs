@@ -3,5 +3,8 @@
 public enum VerificationStatus
 {
     Completed,
-    Pending
+    Pending,
+
+    // A última tentativa não teve resposta conclusiva; aguarda NextVerificationAttemptAt para tentar de novo.
+    Inconclusive
 }

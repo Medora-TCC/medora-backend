@@ -4,8 +4,22 @@ namespace Medora.Worker.Jobs.Configuration;
 
 public static class JobsConfig
 {
-    public static void ConfigureJobs(this IServiceCollection services)
+    private const string DefaultVerificationCron = "0 0 * * * ?";
+
+    public static void ConfigureJobs(this IServiceCollection services, IConfiguration configuration)
     {
+        var cron = configuration["Jobs:EnqueueExpiredVerifications:Cron"] ?? DefaultVerificationCron;
+
+        try
+        {
+            _ = new CronExpression(cron);
+        }
+        catch (FormatException ex)
+        {
+            throw new InvalidOperationException(
+                $"Jobs:EnqueueExpiredVerifications:Cron inválido: '{cron}'.", ex);
+        }
+
         services.AddQuartz(q =>
         {
             var key = new JobKey(nameof(EnqueueExpiredVerificationsJob));
@@ -13,8 +27,16 @@ public static class JobsConfig
 
             q.AddTrigger(t => t
                 .ForJob(key)
-                .WithIdentity($"{key.Name}-trigger")
+                .WithIdentity($"{key.Name}-startup-trigger")
                 .StartNow()
+            );
+
+            q.AddTrigger(t => t
+                .ForJob(key)
+                .WithIdentity($"{key.Name}-cron-trigger")
+                .WithCronSchedule(cron, c => c
+                    .InTimeZone(TimeZoneInfo.Utc)
+                    .WithMisfireInstruction(CronTriggerMisfireInstruction.DoNothing))
             );
         });
 

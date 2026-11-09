@@ -14,5 +14,8 @@ public interface IDoctorVerificationRepository
 
     Task<DoctorVerificationData?> GetVerificationDataAsync(Guid id, CancellationToken ct);
 
-    Task SaveVerificationResultAsync(Guid doctorId, DoctorStatus newStatus, DateTime timestamp, CancellationToken ct);
+    Task SaveConclusiveResultAsync(Guid doctorId, DoctorStatus newStatus, DateTime now, CancellationToken ct);
+
+    /// <summary>Agenda a próxima tentativa. Devolve null se o médico não estava com verificação em andamento.</summary>
+    Task<InconclusiveVerificationResult?> SaveInconclusiveResultAsync(Guid doctorId, DateTime now, CancellationToken ct);
 }

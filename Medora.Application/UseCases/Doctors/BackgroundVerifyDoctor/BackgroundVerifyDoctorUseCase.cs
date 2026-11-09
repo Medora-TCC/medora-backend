@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using System.Text;
+using Medora.Application.Dtos.Verification;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Domain.Enums;
@@ -8,7 +9,8 @@ namespace Medora.Application.UseCases.Doctors.BackgroundVerifyDoctor;
 
 public class BackgroundVerifyDoctorUseCase(
     IDoctorVerificationRepository repository,
-    ICouncilValidationService validationService
+    ICouncilValidationService validationService,
+    TimeProvider clock
 )
 {
     public async Task Verify(Guid doctorId, CancellationToken cancellationToken)
@@ -67,8 +69,15 @@ public class BackgroundVerifyDoctorUseCase(
         await SaveAsync(doctorId, status, cancellationToken);
     }
 
+    /// <summary>
+    /// Chamado quando a consulta ao conselho não teve resposta conclusiva (timeout, 5xx, 429, falha de rede
+    /// ou circuito aberto). Mantém o status do médico e a data da última verificação e agenda nova tentativa.
+    /// </summary>
+    public Task<InconclusiveVerificationResult?> RegisterInconclusive(Guid doctorId, CancellationToken cancellationToken) =>
+        repository.SaveInconclusiveResultAsync(doctorId, clock.GetUtcNow().UtcDateTime, cancellationToken);
+
     private Task SaveAsync(Guid doctorId, DoctorStatus status, CancellationToken ct) =>
-        repository.SaveVerificationResultAsync(doctorId, status, DateTime.UtcNow, ct);
+        repository.SaveConclusiveResultAsync(doctorId, status, clock.GetUtcNow().UtcDateTime, ct);
     
     private static bool TryParseRqe(string entry, out (string Specialty, string Code) rqe)
     {

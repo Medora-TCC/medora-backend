@@ -25,12 +25,6 @@ public class DoctorVerificationWorker(
     private const string WorkerKey = "[Worker][DoctorVerification]";
     private const string SourceName = nameof(DoctorVerificationWorker);
 
-    private const string RetryCountHeader = "x-retry-count";
-    private const int MaxRetries = 5;
-    private const int RetryDelayMs = 60_000;
-
-    private static readonly string RetryQueue = $"{QueueNames.VerificationExpired}.retry";
-
     protected override async Task ExecuteAsync(CancellationToken cancellationToken)
     {
         logger.LogInformation("{WorkerKey} Iniciado", WorkerKey);
@@ -124,10 +118,10 @@ public class DoctorVerificationWorker(
             await AuditAsync(WorkerEventType.VerificationCancelled, "Warning", doctorId, correlationId, ea.DeliveryTag, retryCount, sw);
             await channel.SafeNackAsync(logger, WorkerKey, ea.DeliveryTag, true);
         }
-        catch (Exception ex) when (IsTransient(ex))
+        catch (Exception ex) when (IsInconclusive(ex) && doctorId is not null)
         {
             metrics.Failed(ex.GetType().Name);
-            await RetryOrDeadLetterAsync(channel, ea, ex, doctorId, correlationId, sw);
+            await ScheduleNextAttemptAsync(channel, ea, ex, doctorId.Value, correlationId, sw);
         }
         catch (Exception ex)
         {
@@ -140,73 +134,64 @@ public class DoctorVerificationWorker(
         }
     }
 
-    private async Task RetryOrDeadLetterAsync(IChannel channel, BasicDeliverEventArgs ea, Exception ex,
-        Guid? doctorId, string correlationId, Stopwatch sw)
+    // Inconclusivo: a API não respondeu de forma confiável mesmo após as tentativas do HttpClient.
+    // O médico continua com o status e a data de verificação que tinha; a próxima tentativa fica gravada no
+    // banco e o job periódico a reenfileira quando vencer. A mensagem atual é confirmada (ack).
+    private async Task ScheduleNextAttemptAsync(IChannel channel, BasicDeliverEventArgs ea, Exception ex,
+        Guid doctorId, string correlationId, Stopwatch sw)
     {
-        var retryCount = ea.BasicProperties.GetRetryCount();
-
-        if (retryCount >= MaxRetries)
-        {
-            logger.LogError(ex,
-                "{WorkerKey} Médico {DoctorId} excedeu {MaxRetries} tentativas. Enviando para DLQ",
-                WorkerKey, doctorId, MaxRetries);
-            metrics.DeadLettered("max_retries");
-            await AuditAsync(WorkerEventType.VerificationDeadLettered, "Error", doctorId, correlationId, ea.DeliveryTag, retryCount, sw, ex);
-            await channel.SafeNackAsync(logger, WorkerKey, ea.DeliveryTag, false);
-            return;
-        }
-
-        var nextAttempt = retryCount + 1;
-        logger.LogWarning(ex,
-            "{WorkerKey} API externa indisponível. Médico {DoctorId}, tentativa {Attempt}/{MaxRetries} em {DelaySeconds}s",
-            WorkerKey, doctorId, nextAttempt, MaxRetries, RetryDelayMs / 1000);
-
         try
         {
-            var headers = ea.BasicProperties.Headers is null
-                ? new Dictionary<string, object?>()
-                : new Dictionary<string, object?>(ea.BasicProperties.Headers);
+            await using var scope = serviceProvider.CreateAsyncScope();
+            var useCase = scope.ServiceProvider.GetRequiredService<BackgroundVerifyDoctorUseCase>();
+            var schedule = await useCase.RegisterInconclusive(doctorId, CancellationToken.None);
 
-            headers[RetryCountHeader] = nextAttempt;
-
-            var properties = new BasicProperties
+            if (schedule is null)
             {
-                Persistent = true,
-                ContentType = ea.BasicProperties.ContentType,
-                Headers = headers
-            };
+                logger.LogWarning(ex,
+                    "{WorkerKey} Resultado inconclusivo para o médico {DoctorId}, mas a verificação não está mais em andamento. Descartando",
+                    WorkerKey, doctorId);
+                await channel.SafeAckAsync(logger, WorkerKey, ea.DeliveryTag);
+                return;
+            }
 
-            await channel.BasicPublishAsync(
-                exchange: string.Empty,
-                routingKey: RetryQueue,
-                mandatory: true,
-                basicProperties: properties,
-                body: ea.Body,
-                cancellationToken: CancellationToken.None);
+            logger.LogWarning(ex,
+                "{WorkerKey} Resultado inconclusivo para o médico {DoctorId} ({Attempts}ª vez desde {FirstInconclusiveAt:o}). Próxima tentativa em {NextAttemptAt:o}",
+                WorkerKey, doctorId, schedule.Attempts, schedule.FirstInconclusiveAt, schedule.NextAttemptAt);
 
             metrics.Retried();
-            await AuditAsync(WorkerEventType.VerificationRetryScheduled, "Warning", doctorId, correlationId, ea.DeliveryTag, nextAttempt, sw, ex);
+            await AuditAsync(WorkerEventType.VerificationRetryScheduled, "Warning", doctorId, correlationId,
+                ea.DeliveryTag, schedule.Attempts, sw, ex,
+                JsonSerializer.Serialize(new
+                {
+                    schedule.FirstInconclusiveAt,
+                    schedule.NextAttemptAt
+                }));
             await channel.SafeAckAsync(logger, WorkerKey, ea.DeliveryTag);
         }
-        catch (Exception publishEx)
+        catch (Exception saveEx)
         {
-            logger.LogError(publishEx,
-                "{WorkerKey} Falha ao publicar na fila de retry. Devolvendo mensagem {DeliveryTag} à fila",
-                WorkerKey, ea.DeliveryTag);
-            await AuditAsync(WorkerEventType.VerificationFailed, "Error", doctorId, correlationId, ea.DeliveryTag, retryCount, sw, publishEx);
-            await channel.SafeNackAsync(logger, WorkerKey, ea.DeliveryTag, true);
+            // Sem o reagendamento gravado, o médico fica como "em andamento" e o job o retoma
+            // quando esse estado for considerado travado (7 dias).
+            logger.LogError(saveEx,
+                "{WorkerKey} Falha ao gravar o reagendamento do médico {DoctorId}. Enviando para DLQ",
+                WorkerKey, doctorId);
+            metrics.DeadLettered("schedule_save_failed");
+            await AuditAsync(WorkerEventType.VerificationFailed, "Error", doctorId, correlationId, ea.DeliveryTag,
+                0, sw, saveEx);
+            await channel.SafeNackAsync(logger, WorkerKey, ea.DeliveryTag, false);
         }
     }
-   
+
     private async Task AuditAsync(WorkerEventType type, string level, Guid? doctorId, string correlationId,
-        ulong deliveryTag, int retryCount, Stopwatch sw, Exception? ex = null)
+        ulong deliveryTag, int retryCount, Stopwatch sw, Exception? ex = null, string? properties = null)
     {
         await using var scope = serviceProvider.CreateAsyncScope();
         var audit = scope.ServiceProvider.GetRequiredService<IWorkerEventLogger>();
 
         await audit.WriteAsync(
             WorkerEventLog.Create(SourceName, type, level, doctorId, correlationId, deliveryTag,
-                retryCount, sw.ElapsedMilliseconds, ex),
+                retryCount, sw.ElapsedMilliseconds, ex, properties),
             CancellationToken.None);
     }
 
@@ -215,7 +200,8 @@ public class DoctorVerificationWorker(
         return JsonSerializer.Deserialize<VerificationExpiredMessage>(ea.Body.Span);
     }
 
-    private static bool IsTransient(Exception ex) => ex switch
+    // Desfechos inconclusivos: timeout, circuito aberto, erro 5xx, 429 ou falha de rede/DNS (sem status HTTP).
+    private static bool IsInconclusive(Exception ex) => ex switch
     {
         BrokenCircuitException => true,
         TimeoutRejectedException => true,
