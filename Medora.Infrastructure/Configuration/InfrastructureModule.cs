@@ -5,20 +5,22 @@ using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.Interfaces.Services.Audit;
 using Medora.Application.Interfaces.Services.Documents;
 using Medora.Application.Interfaces.Services.Security;
+using Medora.Application.Interfaces.Services.Signatures;
+using Medora.Infrastructure.Audit;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
 using Medora.Infrastructure.Data.EF.Repositories;
-using Medora.Infrastructure.ExternalApis;
-using Medora.Infrastructure.ExternalApis.Payments;
 using Medora.Infrastructure.Documents;
+using Medora.Infrastructure.ExternalApis;
 using Medora.Infrastructure.ExternalApis.Documenso;
+using Medora.Infrastructure.ExternalApis.Payments;
 using Medora.Infrastructure.Security;
 using Medora.Infrastructure.Signatures;
 using Medora.Infrastructure.Storage;
-using Medora.Application.Interfaces.Services.Signatures;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -65,6 +67,9 @@ public static class InfrastructureModule
         services.AddScoped<IPersonQueries, PersonQueries>();
         services.AddScoped<IPersonRepository, PersonRepository>();
         services.AddScoped<IRqesDoctorsQueries, RqesDoctorsQuery>();
+        services.AddSingleton<AuditQueue>();
+        services.AddScoped<IAuditService, AuditService>();
+        services.AddHostedService<AuditBackgroundWorker>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)
