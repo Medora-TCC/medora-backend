@@ -94,7 +94,13 @@ public class Doctor : IAuditable, ISoftDeletable
 
     public ICollection<RqeDoctor> RqeDoctors { get; set; } = new List<RqeDoctor>();
 
+    /// <summary>
+    /// Data da última confirmação bem-sucedida do CRM/RQE no conselho. Nula enquanto o médico nunca foi verificado.
+    /// </summary>
     public DateTime? VerificationDate { get; private set; }
+
+    public void MarkCredentialsVerified(DateTime verifiedAtUtc) => VerificationDate = verifiedAtUtc;
+
     public VerificationStatus VerificationStatus { get; set; }
 
     public DateTime? LastQueuedVerificationAt { get; set; }

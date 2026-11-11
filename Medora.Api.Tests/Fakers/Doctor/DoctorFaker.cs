@@ -22,6 +22,7 @@ public class DoctorFaker : Faker<Medora.Domain.Models.Doctor>
             var registration = new ProfessionalRegistrationFaker(d).Generate();
             d.ProfessionalRegistration.Add(registration);
             d.Person.Doctor = d; // fecha mais uma relação bidirecional (Person.Doctor)
+            d.MarkCredentialsVerified(DateTime.UtcNow); // como no cadastro real, que já confirma o CRM
         });
     }
     

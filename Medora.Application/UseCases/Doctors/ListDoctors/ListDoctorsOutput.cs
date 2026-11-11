@@ -1,3 +1,5 @@
+using Medora.Domain.Enums;
+
 namespace Medora.Application.UseCases.Doctors.ListDoctors;
 
 public record DoctorListItemOutput(
@@ -13,4 +15,8 @@ public record DoctorListItemOutput(
     decimal? TeleconsultationPrice,
     // média das avaliações (1 a 5, uma casa decimal); nula se o médico ainda não foi avaliado
     decimal? RatingAverage,
-    long RatingCount);
+    long RatingCount,
+    // data da última confirmação do CRM/RQE no conselho (UTC); nula se nunca houve
+    DateTime? VerificationDate,
+    // selo calculado a partir da data acima; nulo se nunca houve verificação
+    VerificationBadge? VerificationBadge);

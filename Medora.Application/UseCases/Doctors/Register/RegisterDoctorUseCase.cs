@@ -31,7 +31,8 @@ public class RegisterDoctorUseCase(
     IProfessionalRegistrationQueries professionalRegistrationQueries,
     IPersonQueries personQueries,
     IEmailDispatcherService SendEmail,
-    IGeocodingService geocodingService)
+    IGeocodingService geocodingService,
+    TimeProvider timeProvider)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -214,6 +215,9 @@ public class RegisterDoctorUseCase(
 
             doctor.Address = address;
         }
+
+        // O CRM acabou de ser confirmado no conselho: essa é a primeira verificação do médico.
+        doctor.MarkCredentialsVerified(timeProvider.GetUtcNow().UtcDateTime);
 
         await doctorRepository.Register(doctor);
 
