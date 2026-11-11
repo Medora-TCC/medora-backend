@@ -54,7 +54,8 @@ public class DoctorController(
     AddEducationUseCase addEducationUseCase,
     UpdateEducationUseCase updateEducationUseCase,
     RemoveEducationUseCase removeEducationUseCase,
-    GetDoctorPublicPageUseCase getDoctorPublicPageUseCase) : ControllerBase
+    GetDoctorPublicPageUseCase getDoctorPublicPageUseCase,
+    TimeProvider timeProvider) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -95,10 +96,10 @@ public class DoctorController(
         });
     }
 
-    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IReadOnlyList<DoctorNearbyOutput>), StatusCodes.Status200OK)]
     [AllowAnonymous]
     [HttpGet("nearby")]
-    public async Task<ActionResult<IReadOnlyList<DoctorProximityQuery>>> GetNearby(
+    public async Task<ActionResult<IReadOnlyList<DoctorNearbyOutput>>> GetNearby(
         [FromQuery] double? latitude,
         [FromQuery] double? longitude,
         [FromQuery] double? radiusMeters)
@@ -118,8 +119,9 @@ public class DoctorController(
             throw new ArgumentOutOfRangeException(nameof(radiusMeters), "O raio deve ser maior que zero e no máximo 50000 metros.");
 
         var doctors = await doctorQueries.GetDoctorsNearby(latitude.Value, longitude.Value, radiusMeters.Value);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        return Ok(doctors);
+        return Ok(doctors.Select(doctor => DoctorNearbyOutput.From(doctor, now)).ToList());
     }
 
     [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]

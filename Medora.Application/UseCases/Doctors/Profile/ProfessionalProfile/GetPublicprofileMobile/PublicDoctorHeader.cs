@@ -12,4 +12,5 @@ public record PublicDoctorHeader
     public string FullName { get; init; } = string.Empty;
     public DoctorStatus Status { get; init; }
     public decimal? TeleconsultationPrice { get; init; }
+    public DateTime? VerificationDate { get; init; }
 }

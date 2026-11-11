@@ -8,6 +8,7 @@ using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Application.UseCases.Doctors.Verification;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 
@@ -38,7 +39,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                            SELECT d."Id"         AS "DoctorId",
                            p."FullName"   AS "DoctorName",
                            p."TimeZoneId" AS "TimeZoneId",
-                           d."Status" AS "Status"
+                           d."Status" AS "Status",
+                           d."VerificationDate" AS "VerificationDate"
                            FROM "Doctors" d
                            INNER JOIN "People" p ON p."Id" = d."PersonId" AND p."DeletedAt" IS NULL
                            WHERE p."UserId" = @UserId
@@ -55,7 +57,7 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
     {
         using var connection = connectionFactory.CreateConnection();
 
-        const string sql = """
+        const string sql = $"""
                            WITH search_point AS (
                                SELECT ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography AS location
                            )
@@ -66,13 +68,14 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                   CONCAT_WS(', ',
                                       CONCAT_WS(' ', a."Street", a."Number"),
                                       a."Neighborhood",
-                                      CONCAT_WS(' - ', a."City", a."State")) AS "AddressSummary"
+                                      CONCAT_WS(' - ', a."City", a."State")) AS "AddressSummary",
+                                  d."VerificationDate"
                            FROM "Addresses" a
                            CROSS JOIN search_point sp
                            INNER JOIN "Doctors" d
                                ON d."Id" = a."DoctorId"
                               AND d."DeletedAt" IS NULL
-                              AND d."Status" = @ApprovedStatus
+                              AND {PubliclyVisibleDoctor}
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
                               AND p."DeletedAt" IS NULL
@@ -93,7 +96,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                     a."Number",
                                     a."Neighborhood",
                                     a."City",
-                                    a."State"
+                                    a."State",
+                                    d."VerificationDate"
                            ORDER BY "DistanceMeters"
                            LIMIT @MaxResults;
                            """;
@@ -108,6 +112,26 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
         });
 
         return results.AsList();
+    }
+
+    // Mesma regra de CredentialVerification.IsPubliclyVisible: aprovado e verificado ao menos uma vez.
+    // O selo suspenso não entra aqui, porque o médico continua na busca.
+    private const string PubliclyVisibleDoctor = """
+                                                 d."Status" = @ApprovedStatus AND d."VerificationDate" IS NOT NULL
+                                                 """;
+
+    public async Task<DoctorVerificationState?> GetVerificationState(Guid doctorId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = """
+                           SELECT d."Status", d."VerificationDate"
+                           FROM "Doctors" d
+                           WHERE d."Id" = @DoctorId
+                             AND d."DeletedAt" IS NULL
+                           """;
+
+        return await connection.QueryFirstOrDefaultAsync<DoctorVerificationState>(sql, new { DoctorId = doctorId });
     }
 
     // Regras de disponibilidade ainda vigentes; base do presencial/online da listagem e do detalhe
@@ -150,7 +174,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                       ST_SetSRID(ST_MakePoint(@Longitude, @Latitude), 4326)::geography) AS "DistanceMeters",
                                   d."TeleconsultationPrice",
                                   ratings."RatingAverage",
-                                  ratings."RatingCount"
+                                  ratings."RatingCount",
+                                  d."VerificationDate"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
@@ -166,7 +191,7 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                  AND rt."DeletedAt" IS NULL
                            ) ratings ON TRUE
                            WHERE d."DeletedAt" IS NULL
-                             AND d."Status" = @ApprovedStatus
+                             AND {PubliclyVisibleDoctor}
                            ORDER BY "DistanceMeters" NULLS LAST, p."FullName"
                            LIMIT @MaxResults;
                            """;
@@ -217,7 +242,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                      AND ap."DeletedAt" IS NULL) AS "TotalConsultations",
                                   d."TeleconsultationPrice",
                                   ratings."RatingAverage",
-                                  ratings."RatingCount"
+                                  ratings."RatingCount",
+                                  d."VerificationDate"
                            FROM "Doctors" d
                            INNER JOIN "People" p
                                ON p."Id" = d."PersonId"
@@ -234,7 +260,7 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                            ) ratings ON TRUE
                            WHERE d."Id" = @DoctorId
                              AND d."DeletedAt" IS NULL
-                             AND d."Status" = @ApprovedStatus;
+                             AND {PubliclyVisibleDoctor};
                            """;
 
         return await connection.QueryFirstOrDefaultAsync<DoctorDetailQuery>(sql, new
@@ -315,7 +341,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                p.""{nameof(Person.UserId)}""                AS ""{nameof(PublicDoctorHeader.UserId)}"",
                p.""{nameof(Person.FullName)}""              AS ""{nameof(PublicDoctorHeader.FullName)}"",
                d.""{nameof(Doctor.Status)}""                AS ""{nameof(PublicDoctorHeader.Status)}"",
-               d.""{nameof(Doctor.TeleconsultationPrice)}"" AS ""{nameof(PublicDoctorHeader.TeleconsultationPrice)}""
+               d.""{nameof(Doctor.TeleconsultationPrice)}"" AS ""{nameof(PublicDoctorHeader.TeleconsultationPrice)}"",
+               d.""{nameof(Doctor.VerificationDate)}""      AS ""{nameof(PublicDoctorHeader.VerificationDate)}""
         FROM ""Doctors"" d
         INNER JOIN ""People"" p ON p.""{nameof(Person.Id)}"" = d.""{nameof(Doctor.PersonId)}""
         WHERE d.""{nameof(Doctor.Id)}"" = @DoctorId

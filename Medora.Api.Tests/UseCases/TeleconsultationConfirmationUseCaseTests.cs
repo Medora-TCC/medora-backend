@@ -8,6 +8,7 @@ using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Application.UseCases.Doctors.Verification;
 using Medora.Application.Caching;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.UseCases.Payments;
@@ -211,6 +212,8 @@ public class TeleconsultationConfirmationUseCaseTests
         {
             throw new NotImplementedException();
         }
+
+        public Task<DoctorVerificationState?> GetVerificationState(Guid doctorId) => throw new NotSupportedException();
     }
 
     private sealed class StubRepository(Appointment appointment, Payment payment) : IAppointmentRepository

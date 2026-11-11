@@ -2,13 +2,14 @@
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Domain.Enums;
+using Medora.Domain.Shared;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
 namespace Medora.Application.UseCases.Doctors.Profile.GetCrm;
 
-public class GetProfessionalDataUseCase(IDoctorQueries doctorQueries)
+public class GetProfessionalDataUseCase(IDoctorQueries doctorQueries, TimeProvider timeProvider)
 {
     public async Task<ProfessionalDataResponse> Execute(Guid userId)
     {
@@ -19,6 +20,8 @@ public class GetProfessionalDataUseCase(IDoctorQueries doctorQueries)
 
         return new ProfessionalDataResponse(
             doctor.Status,
-            registrations);
+            registrations,
+            doctor.VerificationDate,
+            CredentialVerification.BadgeAt(doctor.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
     }
 }
