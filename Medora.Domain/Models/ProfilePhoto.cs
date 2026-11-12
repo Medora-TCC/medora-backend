@@ -6,7 +6,10 @@ namespace Medora.Domain.Models;
 /// </summary>
 public class ProfilePhoto
 {
-    public const long MaxSizeBytes = 5 * 1024 * 1024;
+    // fotos de celular passam fácil de 5 MB; o app já reduz antes de enviar, o limite é para quem manda o original
+    public const long MaxSizeBytes = 15 * 1024 * 1024;
+
+    public const string SizeMessage = "A foto precisa ter até 15 MB.";
 
     public static readonly IReadOnlyList<string> AllowedContentTypes = ["image/jpeg", "image/png"];
 
@@ -63,6 +66,6 @@ public class ProfilePhoto
             throw new ArgumentException("A foto precisa ser JPG ou PNG.");
 
         if (sizeBytes <= 0 || sizeBytes > MaxSizeBytes)
-            throw new ArgumentException("A foto precisa ter até 5 MB.");
+            throw new ArgumentException(SizeMessage);
     }
 }
