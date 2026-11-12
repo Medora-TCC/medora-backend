@@ -16,11 +16,15 @@ public class AuditController(SearchAuditEntriesUseCase searchUseCase) : Controll
     [Audit(AuditProcesses.ViewAuditLog)]
     [ProducesResponseType(typeof(AuditPage), StatusCodes.Status200OK)]
     public async Task<ActionResult<AuditPage>> Search(
-        [FromQuery] DateTime? from, [FromQuery] DateTime? to,
-        [FromQuery] Guid? userId, [FromQuery] string? process,
-        [FromQuery] string? resourceType, [FromQuery] string? resourceId,
+        [FromQuery] DateTime? from, 
+        [FromQuery] DateTime? to,
+        [FromQuery] Guid? userId, 
+        [FromQuery] string? process,
+        [FromQuery] string? resourceType, 
+        [FromQuery] string? resourceId,
         [FromQuery] AuditResult? result,
-        [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
+        [FromQuery] int page = 1, 
+        [FromQuery] int pageSize = 50)
     {
         return Ok(await searchUseCase.Execute(new AuditFilter(
             from, to, userId, process, resourceType, resourceId, result, page, pageSize)));
