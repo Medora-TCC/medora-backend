@@ -1,7 +1,4 @@
-﻿using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using Medora.Api.Tests.Fakers;
+﻿using Medora.Api.Tests.Fakers;
 using Medora.Api.Tests.Fakers.Doctor;
 using Medora.Api.Tests.Seeding;
 using Medora.Application.Interfaces.Services.Security;
@@ -14,6 +11,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Medora.Api.Tests.Integration;
 
@@ -185,7 +186,16 @@ public class AuditTrailTests : IntegrationTestBase
             a.Process == AuditProcesses.DataChange && a.ResourceType == "Person" && a.UserId == _doctorUserId));
 
         Assert.NotNull(entry.MetadataJson);
-        Assert.Contains("\"field\":\"Phone\"", entry.MetadataJson);
+
+        using var json = JsonDocument.Parse(entry.MetadataJson);
+        var phoneChange = json.RootElement
+            .GetProperty("changes")
+            .EnumerateArray()
+            .Single(change => change.GetProperty("field").GetString() == "Phone");
+
+        Assert.False(phoneChange.TryGetProperty("old", out _));
+        Assert.False(phoneChange.TryGetProperty("new", out _));
+
         Assert.DoesNotContain(newPhone, entry.MetadataJson);
     }
 

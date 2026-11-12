@@ -94,15 +94,19 @@ public static class InfrastructureModule
 
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
     {
-        var pgMasterConnectionString = configuration.GetConnectionString("PostgresMasterConnection") 
+        var pgMasterConnectionString = configuration.GetConnectionString("PostgresMasterConnection")
             ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddHttpContextAccessor();
+        services.AddScoped<AuditTrailInterceptor>();
+
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             options.UseNpgsql(pgMasterConnectionString,
-                b => b
-                    .UseNetTopologySuite()
-                    .MigrationsAssembly("Medora.Infrastructure")));
-        
+                    b => b
+                        .UseNetTopologySuite()
+                        .MigrationsAssembly("Medora.Infrastructure"))
+                .AddInterceptors(serviceProvider.GetRequiredService<AuditTrailInterceptor>()));
+
         services.AddScoped<IUnitOfWork, UnitOfWork>();
     }
 

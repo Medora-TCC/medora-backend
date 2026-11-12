@@ -110,6 +110,7 @@ public class GlobalExceptionHandler(
             problemDetails.Status = StatusCodes.Status500InternalServerError;
             problemDetails.Type = "internal_server_error";
             problemDetails.Detail = "Ocorreu um erro inesperado. Tente novamente mais tarde.";
+            logger.LogError(exception, "Erro interno do servidor");
         }
 
         httpContext.Items[AuditItemKeys.ErrorCode] = problemDetails.Type;
