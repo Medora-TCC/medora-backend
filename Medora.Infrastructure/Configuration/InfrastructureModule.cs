@@ -70,6 +70,7 @@ public static class InfrastructureModule
         services.AddSingleton<AuditQueue>();
         services.AddScoped<IAuditService, AuditService>();
         services.AddHostedService<AuditBackgroundWorker>();
+        services.AddHostedService<AuditRetentionWorker>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)
