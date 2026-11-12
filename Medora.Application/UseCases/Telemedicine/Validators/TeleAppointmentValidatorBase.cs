@@ -7,6 +7,8 @@ namespace Medora.Application.UseCases.Telemedicine.Validators;
 public abstract class TeleAppointmentValidatorBase
 {
     private static readonly TimeSpan EarlyEntryWindow = TimeSpan.FromMinutes(5);
+    // tolerância depois do fim, a mesma da sala no Redis: dá para voltar se a conexão cair no final
+    private static readonly TimeSpan LateEntryGrace = TimeSpan.FromMinutes(15);
     
     public async Task<AppointmentRoomQuery> ValidateAndGetAppointment(
         AppointmentRoomQuery? appointment,
@@ -44,7 +46,7 @@ public abstract class TeleAppointmentValidatorBase
         if (now < opensAt)
             throw new InvalidOperationException("Appointment is not available yet.");
 
-        if (now > appointment.EndDateTime)
+        if (now > appointment.EndDateTime + LateEntryGrace)
             throw new InvalidOperationException("Appointment has already ended.");
     }
 }
