@@ -1,4 +1,5 @@
-﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+﻿using Medora.Api.Filters;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose;
 using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked;
 using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
@@ -25,6 +26,7 @@ using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
 using Medora.Application.UseCases.Doctors.WeekFlow;
 using Medora.Application.UseCases.Doctors.WeekFlow.dtos;
+using Medora.Domain.Constants;
 using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -181,6 +183,7 @@ public class DoctorController(
     }
 
     [HttpGet("me/personal-data")]
+    [Audit(AuditProcesses.ViewPersonalData)]
     [Authorize(Roles = "DOCTOR")]
     [ProducesResponseType(typeof(PersonalDataResponse), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPersonalData()
@@ -192,6 +195,7 @@ public class DoctorController(
     }
 
     [HttpPatch("me/personal-data/contact")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateContact([FromBody] UpdateContactRequest request)
@@ -204,6 +208,7 @@ public class DoctorController(
     }
 
     [HttpPatch("me/personal-data/complementary")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateComplementary([FromBody] UpdateComplementaryRequest request)
@@ -216,6 +221,7 @@ public class DoctorController(
     }
 
     [HttpPatch("me/personal-data/passport")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
     [Authorize(Roles = "DOCTOR")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdatePassport([FromBody] UpdatePassportRequest request)

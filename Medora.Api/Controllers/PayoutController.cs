@@ -1,9 +1,11 @@
-using System.Security.Claims;
 using Medora.Api.Contracts;
+using Medora.Api.Filters;
 using Medora.Application.UseCases.Payouts;
 using Medora.Application.UseCases.Payouts.Dtos;
+using Medora.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -46,6 +48,7 @@ public class PayoutController(GetPayoutsUseCase getPayoutsUseCase, DoctorPixKeyU
     /// Registers or replaces the logged doctor's Pix key.
     /// </summary>
     [HttpPut("me/pix-key")]
+    [Audit(AuditProcesses.UpdatePixKey, Critical = true)]
     public async Task<ActionResult<DoctorPixKey>> SaveMyPixKey([FromBody] SavePixKeyRequest request) =>
         Ok(await pixKeyUseCase.Save(CurrentUserId, request.Type, request.Key));
 }

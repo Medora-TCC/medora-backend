@@ -1,10 +1,12 @@
 ﻿using Medora.Api.Contracts;
+using Medora.Api.Filters;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Application.UseCases.Patients.GetPayments;
 using Medora.Application.UseCases.Patients.GetProfile;
 using Medora.Application.UseCases.Patients.Register;
 using Medora.Application.UseCases.Patients.Register.Dtos;
 using Medora.Application.UseCases.Patients.UpdateProfile;
+using Medora.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -26,6 +28,7 @@ public class PatientController(
             : throw new UnauthorizedAccessException();
 
     [HttpPost]
+    [Audit(AuditProcesses.RegisterPatient)]
     [AllowAnonymous]
     [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
     public async Task<IActionResult> RegisterPatient(RegisterPatient patient)
@@ -40,6 +43,7 @@ public class PatientController(
     }
 
     [HttpGet("me")]
+    [Audit(AuditProcesses.ViewPersonalData)]
     [Authorize(Policy = "Patient")]
     [ProducesResponseType(typeof(PatientProfileOutput), StatusCodes.Status200OK)]
     public async Task<ActionResult<PatientProfileOutput>> GetMyProfile()
@@ -48,6 +52,7 @@ public class PatientController(
     }
 
     [HttpPut("me")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
     [Authorize(Policy = "Patient")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateMyProfile([FromBody] UpdatePatientProfileRequest request)
