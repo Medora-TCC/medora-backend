@@ -49,6 +49,6 @@ public static class AuditProcesses
 
     public const string RegisterPatient = "RegisterPatient";
 
-
+    public const string DataChange = "DataChange";
     public const string ViewAuditLog = "ViewAuditLog";
 }
