@@ -51,4 +51,5 @@ public static class AuditProcesses
 
     public const string DataChange = "DataChange";
     public const string ViewAuditLog = "ViewAuditLog";
+    public const string AuditRetentionPurge = "AuditRetentionPurge";
 }
