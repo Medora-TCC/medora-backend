@@ -2,6 +2,8 @@
 
 public enum DoctorAppointmentsFilter
 {
+    All,
+    Recent,
     Today,
     Tomorrow,
     Week

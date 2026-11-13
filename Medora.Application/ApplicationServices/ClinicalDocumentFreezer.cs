@@ -8,6 +8,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Medora.Application.ApplicationServices;
 
+public record FrozenPdf(string BucketName, string ObjectKey, string Hash);
+
 public class ClinicalDocumentFreezer(
     IFileStorageService storage,
     IMessageBus bus,
@@ -19,6 +21,13 @@ public class ClinicalDocumentFreezer(
         string fileName,
         Func<string, string, string, DocumentSignature> factory,
         CancellationToken cancellationToken)
+    {
+        var frozen = await UploadAsync(pdf, fileName, cancellationToken);
+
+        return factory(frozen.BucketName, frozen.ObjectKey, frozen.Hash);
+    }
+
+    public async Task<FrozenPdf> UploadAsync(byte[] pdf, string fileName, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -35,8 +44,11 @@ public class ClinicalDocumentFreezer(
         logger.LogInformation(
             "Documento congelado em {Bucket}/{Key} com resumo {Hash}.", bucketName, objectKey, hash);
 
-        return factory(bucketName, objectKey, hash);
+        return new FrozenPdf(bucketName, objectKey, hash);
     }
+
+    public Task DeleteAsync(string bucketName, string objectKey) =>
+        storage.DeleteFileAsync(bucketName, objectKey);
 
     public Task EnqueueAsync(long documentSignatureId) =>
         bus.PublishAsync(SignatureQueues.Sign, new SignDocumentMessage(documentSignatureId));

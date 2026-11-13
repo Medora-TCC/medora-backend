@@ -112,5 +112,8 @@ public class SettlePaymentOnCancellationUseCaseTests
         public Task AddPaymentAsync(Payment payment) => throw new NotSupportedException();
 
         public Task<decimal?> GetDoctorTeleconsultationPriceAsync(Guid doctorId) => throw new NotSupportedException();
+
+        public Task<List<Appointment>> GetAwaitingConfirmationPastDeadlineAsync(DateTimeOffset authorizedBefore, DateTimeOffset now) =>
+            throw new NotSupportedException();
     }
 }

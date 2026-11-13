@@ -1,13 +1,8 @@
 ﻿using Dapper;
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
-using Medora.Application.UseCases.Rates.GetAvaregeRate;
-using Medora.Application.UseCases.Specialties.ListSpecialties;
+using Medora.Application.UseCases.Rates.GetAverageRate;
 using Medora.Domain.Models;
-using RabbitMQ.Client;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
 

@@ -54,5 +54,8 @@ public class TeleconsultationPriceHelperTests
         public Task<Payment?> GetPaymentByAppointmentIdAsync(long appointmentId) => throw new NotSupportedException();
 
         public Task AddPaymentAsync(Payment payment) => throw new NotSupportedException();
+
+        public Task<List<Appointment>> GetAwaitingConfirmationPastDeadlineAsync(DateTimeOffset authorizedBefore, DateTimeOffset now) =>
+            throw new NotSupportedException();
     }
 }

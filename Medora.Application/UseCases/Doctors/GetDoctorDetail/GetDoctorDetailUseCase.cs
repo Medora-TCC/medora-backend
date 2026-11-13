@@ -1,9 +1,14 @@
 using Medora.Application.Exceptions;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Domain.Shared;
 
 namespace Medora.Application.UseCases.Doctors.GetDoctorDetail;
 
-public class GetDoctorDetailUseCase(IDoctorQueries doctorQueries)
+public class GetDoctorDetailUseCase(
+    IDoctorQueries doctorQueries,
+    TeleconsultationPriceHelper priceHelper,
+    TimeProvider timeProvider)
 {
     public async Task<GetDoctorDetailOutput> GetDoctorDetail(GetDoctorDetailInput input)
     {
@@ -19,7 +24,13 @@ public class GetDoctorDetailUseCase(IDoctorQueries doctorQueries)
             ToAddress(row),
             row.InPerson,
             row.Online,
-            row.TotalConsultations);
+            row.TotalConsultations,
+            row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null,
+            row.RatingAverage,
+            row.RatingCount,
+            row.HasPhoto,
+            row.VerificationDate,
+            CredentialVerification.BadgeAt(row.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
     }
 
     private static DoctorAddressOutput? ToAddress(DoctorDetailQuery row) =>

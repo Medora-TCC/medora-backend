@@ -100,6 +100,75 @@ public class Person : ISoftDeletable, IAuditable
         }
     }
 
+    public void UpdateContact(string phone, string? phone2, string? socialName, string? gender, Race race, string? timeZoneId)
+    {
+        if (string.IsNullOrWhiteSpace(phone))
+            throw new ArgumentException("O telefone é obrigatório.");
+
+        if (!string.IsNullOrWhiteSpace(timeZoneId) && !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _))
+            throw new ArgumentException("Fuso horário desconhecido.");
+
+        Phone = OnlyDigits(phone);
+        Phone2 = string.IsNullOrWhiteSpace(phone2) ? null : OnlyDigits(phone2);
+        SocialName = string.IsNullOrWhiteSpace(socialName) ? null : socialName.Trim();
+        Gender = string.IsNullOrWhiteSpace(gender) ? null : gender.Trim();
+        Race = race;
+
+        TimeZoneId = string.IsNullOrWhiteSpace(timeZoneId)
+            ? DoctorSchedule.DefaultTimeZoneId
+            : timeZoneId;
+    }
+
+    public void UpdateComplementary(
+    bool isMotherUnknown, string? mothersName,
+    string? birthCity, string? birthState,
+    string? rg, string? rgIssuer, string? rgIssuerState, DateOnly? rgIssueDate,
+    DateOnly today)
+    {
+        IsMotherUnknown = isMotherUnknown;
+        MothersName = isMotherUnknown ? null : NullIfEmpty(mothersName);
+
+        var city = NullIfEmpty(birthCity);
+        var state = NullIfEmpty(birthState)?.ToUpper();
+
+        if (city is null && state is not null)
+            throw new ArgumentException("Informe a cidade de nascimento junto com o estado.");
+
+        if (city is not null && Nationality == "BR" && state is null)
+            throw new ArgumentException("O estado de nascimento é obrigatório para brasileiros.");
+
+        BirthCity = city;
+        BirthState = state;
+
+        var rgNumber = NullIfEmpty(rg);
+        var issuer = NullIfEmpty(rgIssuer)?.ToUpper();
+        var issuerState = NullIfEmpty(rgIssuerState)?.ToUpper();
+
+        if (rgNumber is null && issuer is null && issuerState is null && rgIssueDate is null)
+        {
+            RG = null;
+            RGIssuer = null;
+            RGIssuerState = null;
+            RGIssueDate = null;
+            return;
+        }
+
+        if (rgNumber is null || issuer is null || issuerState is null || rgIssueDate is null)
+            throw new ArgumentException("Preencha todos os dados do RG ou deixe todos vazios.");
+
+        if (rgIssueDate > today)
+            throw new ArgumentException("A data de emissão do RG não pode ser no futuro.");
+
+        RG = rgNumber;
+        RGIssuer = issuer;
+        RGIssuerState = issuerState;
+        RGIssueDate = rgIssueDate;
+    }
+    private static string? NullIfEmpty(string? value) =>
+    string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string OnlyDigits(string value) => new(value.Where(char.IsDigit).ToArray());
+
     public required Sex Sex { get; set; }
 
     public string? Gender { get; set; }
@@ -114,7 +183,7 @@ public class Person : ISoftDeletable, IAuditable
 
     public string? Phone2 { get; set; }
 
-    public string? TimeZoneId { get; private set; }
+    public string TimeZoneId { get; private set; } = DoctorSchedule.DefaultTimeZoneId;
 
     public void SetTimeZone(string timeZoneId)
     {

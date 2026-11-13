@@ -1,9 +1,11 @@
-using System.Security.Claims;
 using Medora.Api.Contracts;
+using Medora.Api.Filters;
 using Medora.Application.UseCases.Payments;
 using Medora.Application.UseCases.Payments.PayAppointment;
+using Medora.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -23,6 +25,7 @@ public class PaymentController(
     /// Authorizes the card payment of a teleconsultation. The card token comes from the mobile app.
     /// </summary>
     [HttpPost("{id:long}/payment")]
+    [Audit(AuditProcesses.AuthorizePayment, ResourceType = "Appointment", ResourceIdRouteKey = "id", Critical = true)]
     public async Task<IActionResult> Pay(long id, [FromBody] PayAppointmentRequest request)
     {
         await payAppointmentUseCase.PayAppointment(new PayAppointmentInput(
@@ -39,6 +42,7 @@ public class PaymentController(
     /// Confirms a paid teleconsultation as the doctor and captures the reserved amount.
     /// </summary>
     [HttpPost("{id:long}/confirm")]
+    [Audit(AuditProcesses.ConfirmTeleconsultation, ResourceType = "Appointment", ResourceIdRouteKey = "id", Critical = true)]
     [Authorize(Policy = "Doctor")]
     public async Task<IActionResult> Confirm(long id)
     {
@@ -51,6 +55,7 @@ public class PaymentController(
     /// Rejects a paid teleconsultation as the doctor and releases the reservation without charging.
     /// </summary>
     [HttpPost("{id:long}/reject")]
+    [Audit(AuditProcesses.RejectTeleconsultation, ResourceType = "Appointment", ResourceIdRouteKey = "id", Critical = true)]
     [Authorize(Policy = "Doctor")]
     public async Task<IActionResult> Reject(long id)
     {

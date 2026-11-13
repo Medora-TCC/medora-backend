@@ -1,9 +1,6 @@
 ﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace Medora.Application.UseCases.Rates.GetAvaregeRate;
+namespace Medora.Application.UseCases.Rates.GetAverageRate;
 
 public class GetAverageRateByUserIdUseCase(IRateQueries rateQueries)
 {

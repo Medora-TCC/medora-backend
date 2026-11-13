@@ -16,6 +16,9 @@ public class IssuePrescriptionInputValidator : AbstractValidator<IssuePrescripti
             .InclusiveBetween(1, MaxValidityDays)
             .WithMessage($"O prazo de validade deve estar entre 1 e {MaxValidityDays} dias.");
 
+        RuleFor(input => input.Mode)
+            .IsInEnum().WithMessage("O modo de assinatura é inválido.");
+
         RuleFor(input => input.MedicalRecordId)
             .GreaterThan(0);
     }

@@ -11,4 +11,7 @@ public class PrescriptionRepository(AppDbContext context) : IPrescriptionReposit
 
     public Task<Prescription?> GetByPublicIdAsync(Guid publicId, CancellationToken cancellationToken) =>
         context.Prescriptions.FirstOrDefaultAsync(p => p.PublicId == publicId, cancellationToken);
+
+    public Task<Prescription?> GetByIdAsync(long id, CancellationToken cancellationToken) =>
+        context.Prescriptions.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 }

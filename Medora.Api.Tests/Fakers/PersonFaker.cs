@@ -15,7 +15,10 @@ public class PersonFaker : Faker<Person>
 
         RuleFor(p => p.User, f => user);
         RuleFor(p => p.UserId, (f, p) => p.User.Id);
-        RuleFor(p => p.FullName, f => f.Name.FullName());
+        RuleFor(p => p.FullName, f =>
+            UserFaker.GeneratedNames.TryGetValue(user, out var name) && !string.IsNullOrWhiteSpace(name)
+                ? name
+                : f.Name.FullName());
         RuleFor(p => p.BirthDate, f => DateOnly.FromDateTime(f.Date.Past(60, DateTime.Today.AddYears(-18))));
         RuleFor(p => p.Sex, f => f.PickRandom<Sex>());
         RuleFor(p => p.Race, f => f.PickRandom<Race>());

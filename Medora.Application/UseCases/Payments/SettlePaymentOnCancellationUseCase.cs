@@ -33,7 +33,7 @@ public sealed class SettlePaymentOnCancellationUseCase(
                 var result = await gateway.CancelAuthorizationAsync(payment.GatewayPaymentId);
 
                 if (!result.Success)
-                    throw new PaymentFailedException(result.ErrorMessage ?? "Payment authorization cancellation failed.");
+                    throw new PaymentFailedException(PaymentFailedException.ReleaseFailed, result.ErrorMessage);
 
                 payment.Cancel();
                 break;
@@ -44,7 +44,7 @@ public sealed class SettlePaymentOnCancellationUseCase(
                 var result = await gateway.RefundAsync(payment.GatewayPaymentId, refundReason.ToString());
 
                 if (!result.Success)
-                    throw new PaymentFailedException(result.ErrorMessage ?? "Payment refund failed.");
+                    throw new PaymentFailedException(PaymentFailedException.RefundFailed, result.ErrorMessage);
 
                 payment.Refund(refundReason);
                 break;

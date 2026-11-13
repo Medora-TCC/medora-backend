@@ -6,7 +6,6 @@
     <File Path="compose/docker-compose.yaml" />
     <File Path="compose/haproxy.cfg" />
     <File Path="compose/postgres-init/01-create-extensions.sql" />
-    <File Path="compose/seed-dev.sql" />
     <File Path="README.md" />
   </Folder>
   <Project Path="Medora.Api.Tests/Medora.Api.Tests.csproj" />

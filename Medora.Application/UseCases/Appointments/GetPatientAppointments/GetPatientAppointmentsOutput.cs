@@ -4,6 +4,7 @@ namespace Medora.Application.UseCases.Appointments.GetPatientAppointments;
 
 public record PatientAppointmentOutput(
     long AppointmentId,
+    string MeetingCode,
     DateTimeOffset StartDateTime,
     DateTimeOffset EndDateTime,
     string LocalStartDateTime,

@@ -28,7 +28,7 @@ public class LoginUseCase(
         var role = await userQueries.GetUserRole(credentials.Id);
         
         if (role == null) 
-            throw new Exception(); // TODO: Criar Exception personalizada 
+            throw new UnauthorizedAccessException();
 
         var accessToken = jwtService.GenerateAccessToken(credentials.Id, role.RoleName);
         var refreshToken = await refreshTokenService.CreateAsync(credentials.Id);

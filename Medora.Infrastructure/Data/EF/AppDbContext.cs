@@ -15,6 +15,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Appointment> Appointments { get; set; }
 
+    public DbSet<AppointmentIssue> AppointmentIssues { get; set; }
+
+    public DbSet<AuditEntry> AuditEntries { get; set; }
+
     public DbSet<AuditLog> AuditLogs { get; set; }
 
     public DbSet<ConsentTerm> ConsentTerms { get; set; }
@@ -24,6 +28,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DoctorHealthInsurance> DoctorHealthInsurances { get; set; }
 
     public DbSet<DoctorSchedule> DoctorSchedules { get; set; }
+
+    public DbSet<DoctorEducation> DoctorEducations { get; set; }
+    public DbSet<DoctorExperience> DoctorExperiences { get; set; }
 
     public DbSet<DocumentMetadata> DocumentMetadata { get; set; }
 
@@ -42,6 +49,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Patient> Patients { get; set; }
 
     public DbSet<Payment> Payments { get; set; }
+
+    public DbSet<PayoutClosing> PayoutClosings { get; set; }
+
+    public DbSet<PayoutClosingItem> PayoutClosingItems { get; set; }
 
     public DbSet<Person> People { get; set; }
 
@@ -67,14 +78,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     
     public DbSet<WorkerEventLog> WorkerEventLogs => Set<WorkerEventLog>();
 
+    public DbSet<FavoriteDoctor> FavoriteDoctors { get; set; }
+
+    public DbSet<ProfilePhoto> ProfilePhotos { get; set; }
+
+    public DbSet<PushDevice> PushDevices { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
     }
 
-    public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
+        await PatientNotifications.AddAsync(this, cancellationToken);
+
         var entries = ChangeTracker.Entries<IAuditable>();
 
         foreach (var entry in entries)
@@ -102,6 +121,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             }
         }
 
-        return base.SaveChangesAsync(cancellationToken);
+        return await base.SaveChangesAsync(cancellationToken);
     }
 }

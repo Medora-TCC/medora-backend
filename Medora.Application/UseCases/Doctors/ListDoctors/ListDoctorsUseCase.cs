@@ -1,11 +1,15 @@
 using FluentValidation;
+using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Domain.Shared;
 
 namespace Medora.Application.UseCases.Doctors.ListDoctors;
 
 public class ListDoctorsUseCase(
     IValidator<ListDoctorsInput> validator,
-    IDoctorQueries doctorQueries)
+    IDoctorQueries doctorQueries,
+    TeleconsultationPriceHelper priceHelper,
+    TimeProvider timeProvider)
 {
     public const int MaxResults = 100;
 
@@ -15,10 +19,12 @@ public class ListDoctorsUseCase(
 
         var rows = await doctorQueries.ListDoctors(input.Latitude, input.Longitude, MaxResults);
 
-        return rows.Select(ToOutput).ToList();
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        return rows.Select(row => ToOutput(row, now)).ToList();
     }
 
-    private static DoctorListItemOutput ToOutput(DoctorListItemQuery row) =>
+    private DoctorListItemOutput ToOutput(DoctorListItemQuery row, DateTime now) =>
         new(
             row.DoctorId,
             row.DoctorName,
@@ -29,5 +35,11 @@ public class ListDoctorsUseCase(
             row.State,
             row.InPerson,
             row.Online,
-            row.DistanceMeters is null ? null : Math.Round(row.DistanceMeters.Value));
+            row.DistanceMeters is null ? null : Math.Round(row.DistanceMeters.Value),
+            row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null,
+            row.RatingAverage,
+            row.RatingCount,
+            row.HasPhoto,
+            row.VerificationDate,
+            CredentialVerification.BadgeAt(row.VerificationDate, now));
 }

@@ -37,9 +37,10 @@ public class CustomWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetim
 
     public new async Task DisposeAsync()
     {
-        await _postgres.StopAsync();
-        await _redis.StopAsync();
-        await _rabbitmq.StopAsync();
+        // Dispose remove o container; só Stop deixava um container parado por classe de teste
+        await _postgres.DisposeAsync();
+        await _redis.DisposeAsync();
+        await _rabbitmq.DisposeAsync();
         await base.DisposeAsync();
     }
 

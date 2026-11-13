@@ -6,20 +6,26 @@ using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Services;
+using Medora.Application.Interfaces.Services.Audit;
 using Medora.Application.Interfaces.Services.Documents;
 using Medora.Application.Interfaces.Services.Security;
+using Medora.Application.Interfaces.Services.Signatures;
+using Medora.Infrastructure.Audit;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
 using Medora.Infrastructure.Data.EF.Repositories;
-using Medora.Infrastructure.ExternalApis;
-using Medora.Infrastructure.ExternalApis.Payments;
 using Medora.Infrastructure.Documents;
+using Medora.Infrastructure.ExternalApis;
 using Medora.Infrastructure.ExternalApis.Documenso;
+using Medora.Infrastructure.ExternalApis.Payments;
 using Medora.Infrastructure.Security;
 using Medora.Infrastructure.Signatures;
+using Medora.Infrastructure.Storage;
 using Medora.Application.Interfaces.Services.Signatures;
 using Medora.Infrastructure.Logger;
+using Medora.Application.Interfaces.Services.Communication;
+using Medora.Infrastructure.Communication.Push;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +50,9 @@ public static class InfrastructureModule
         services.AddMapbox(configuration);
         services.AddDocumenso(configuration);
         services.ConfigureVerificationApiHttpClient(configuration);
+
+        services.AddHttpClient<IPushNotificationSender, ExpoPushClient>(client =>
+            ExpoPushClient.ConfigureClient(client, configuration["Push:ExpoAccessToken"]));
 
         services.AddSingleton<ISignedPdfInspector, SignedPdfInspector>();
         services.AddSingleton<IClinicalPdfGenerator, ClinicalPdfGenerator>();
@@ -72,6 +81,10 @@ public static class InfrastructureModule
         services.AddScoped<IWorkerEventLogger, WorkerEventLogger>();
 
         services.AddSingleton<IMessageTopologyService, MessageTopologyService>();
+        services.AddSingleton<AuditQueue>();
+        services.AddScoped<IAuditService, AuditService>();
+        services.AddHostedService<AuditBackgroundWorker>();
+        services.AddHostedService<AuditRetentionWorker>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)
@@ -96,14 +109,17 @@ public static class InfrastructureModule
     private static void AddContext(this IServiceCollection services, IConfiguration configuration)
     {
         var pgMasterConnectionString = configuration.GetConnectionString("PostgresMasterConnection")
-                                       ?? throw new InvalidOperationException(
-                                           "String de  principal PostgreSQL não encontrada.");
+            ?? throw new InvalidOperationException("String de  principal PostgreSQL não encontrada.");
 
-        services.AddDbContext<AppDbContext>(options =>
+        services.AddHttpContextAccessor();
+        services.AddScoped<AuditTrailInterceptor>();
+
+        services.AddDbContext<AppDbContext>((serviceProvider, options) =>
             options.UseNpgsql(pgMasterConnectionString,
-                b => b
-                    .UseNetTopologySuite()
-                    .MigrationsAssembly("Medora.Infrastructure")));
+                    b => b
+                        .UseNetTopologySuite()
+                        .MigrationsAssembly("Medora.Infrastructure"))
+                .AddInterceptors(serviceProvider.GetRequiredService<AuditTrailInterceptor>()));
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
     }
@@ -137,6 +153,8 @@ public static class InfrastructureModule
         };
 
         services.AddSingleton<IAmazonS3>(_ => new AmazonS3Client(credentials, config));
+
+        services.AddHostedService<ClinicalBucketInitializer>();
     }
 
     private static void AddRedis(this IServiceCollection services, IConfiguration configuration)

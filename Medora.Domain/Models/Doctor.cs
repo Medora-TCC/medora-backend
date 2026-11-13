@@ -35,11 +35,72 @@ public class Doctor : IAuditable, ISoftDeletable
         TeleconsultationPrice = price;
     }
 
+    /// <summary>
+    /// Gets the type of the Pix key where the doctor receives the payouts. Null when not registered yet.
+    /// </summary>
+    public PixKeyType? PixKeyType { get; private set; }
+
+    /// <summary>
+    /// Gets the Pix key where the doctor receives the payouts. Null when not registered yet.
+    /// </summary>
+    public string? PixKey { get; private set; }
+
+    /// <summary>
+    /// Registers the Pix key that receives the payouts.
+    /// </summary>
+    /// <param name="type">The key type.</param>
+    /// <param name="key">The key, already validated and normalized.</param>
+    public void SetPixKey(PixKeyType type, string key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            throw new ArgumentException("Pix key is required.", nameof(key));
+
+        PixKeyType = type;
+        PixKey = key;
+    }
+
+    public string? Bio { get; private set; }
+    public List<string> Languages { get; private set; } = [];
+
+    public ICollection<DoctorEducation> Educations { get; private set; } = [];
+    public ICollection<DoctorExperience> Experiences { get; private set; } = [];
+
+    private const int MaxBioLength = 2000;
+    private const int MaxLanguages = 10;
+
+    public void UpdateAbout(string? bio, IEnumerable<string> languages)
+    {
+        var normalizedBio = string.IsNullOrWhiteSpace(bio) ? null : bio.Trim();
+        if (normalizedBio?.Length > MaxBioLength)
+            throw new ArgumentException($"A apresentação pode ter no máximo {MaxBioLength} caracteres.");
+
+        var normalizedLanguages = languages
+            .Where(l => !string.IsNullOrWhiteSpace(l))
+            .Select(l => l.Trim().ToLower())
+            .Distinct()
+            .ToList();
+
+        if (normalizedLanguages.Count > MaxLanguages)
+            throw new ArgumentException($"Informe no máximo {MaxLanguages} idiomas.");
+
+        if (normalizedLanguages.Any(l => l.Length != 2))
+            throw new ArgumentException("Idioma inválido.");
+
+        Bio = normalizedBio;
+        Languages = normalizedLanguages;
+    }
+
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; set; } = new List<ProfessionalRegistration>();
 
     public ICollection<RqeDoctor> RqeDoctors { get; set; } = new List<RqeDoctor>();
 
+    /// <summary>
+    /// Data da última confirmação bem-sucedida do CRM/RQE no conselho. Nula enquanto o médico nunca foi verificado.
+    /// </summary>
     public DateTime? VerificationDate { get; private set; }
+
+    public void MarkCredentialsVerified(DateTime verifiedAtUtc) => VerificationDate = verifiedAtUtc;
+
     public VerificationStatus VerificationStatus { get; set; }
 
     public DateTime? LastQueuedVerificationAt { get; set; }

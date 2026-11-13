@@ -7,6 +7,7 @@
 
   <ItemGroup>
     <Compile Remove="Class1.cs" />
+    <Compile Remove="Telemedicine\TeleAppointmentFinderService.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -53,10 +54,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Communication\Email\Templates\**\*.html">
       <Link>Templates\%(RecursiveDir)%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Documents\Fonts\*.ttf" />
   </ItemGroup>
 
 </Project>

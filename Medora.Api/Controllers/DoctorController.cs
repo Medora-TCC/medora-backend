@@ -1,12 +1,33 @@
-﻿using Medora.Application.Interfaces.Data.Dapper.Queries;
+﻿using Medora.Api.Filters;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Doctors.ChooseRqe.GetRqesToChose;
 using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked;
 using Medora.Application.UseCases.Doctors.ChooseRqe.UpdateRqesRanked.dtos;
+using Medora.Application.UseCases.Doctors.Dashboard;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.Formation;
+using Medora.Application.UseCases.Doctors.Profile.Formation.AddEducationUseCase;
+using Medora.Application.UseCases.Doctors.Profile.Formation.RemoveEducationUseCase;
+using Medora.Application.UseCases.Doctors.Profile.Formation.UpdateEducationUseCase;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.PersonalData;
+using Medora.Application.UseCases.Doctors.Profile.PersonalData.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile.Response;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.PatchProfile;
+using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ComplementaryUpdate;
+using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.ContactUpdate;
+using Medora.Application.UseCases.Doctors.Profile.UpdateProfile.Foreigner;
 using Medora.Application.UseCases.Doctors.Register;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Application.UseCases.Doctors.WeekFlow;
+using Medora.Application.UseCases.Doctors.WeekFlow.dtos;
+using Medora.Domain.Constants;
+using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -22,7 +43,21 @@ public class DoctorController(
     GetDoctorDetailUseCase getDoctorDetail,
     IDoctorQueries doctorQueries,
     GetRqesUseCase getRqesUseCase,
-    UpdateRqesRankedUseCase updateRqesRanked) : ControllerBase
+    UpdateRqesRankedUseCase updateRqesRanked,
+    GetDoctorDashboardUseCase getDoctorDashboardUseCase,
+    GetWeekFlowUseCase getWeekFlowUseCase,
+    GetProfessionalDataUseCase getProfessionalDataUseCase,
+    GetPersonalDataUseCase getPersonalDataUseCase,
+    UpdateContactUseCase updateContactUseCase,
+    UpdateComplementaryUseCase updateComplementaryUseCase,
+    UpdatePassportUseCase updatePassportUseCase,
+    GetPublicProfileUseCase getPublicProfileUseCases,
+    UpdateAboutUseCase updateAboutUseCase,
+    AddEducationUseCase addEducationUseCase,
+    UpdateEducationUseCase updateEducationUseCase,
+    RemoveEducationUseCase removeEducationUseCase,
+    GetDoctorPublicPageUseCase getDoctorPublicPageUseCase,
+    TimeProvider timeProvider) : ControllerBase
 {
 
     [ProducesResponseType(typeof(GetDoctorDetailOutput), StatusCodes.Status200OK)]
@@ -35,6 +70,14 @@ public class DoctorController(
 
         return Ok(output);
     }
+
+    /// <summary>Página pública do médico para o app do paciente: registro, especialidades com RQE, avaliação e currículo.</summary>
+    [ProducesResponseType(typeof(DoctorPublicPageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/public-page")]
+    public async Task<ActionResult<DoctorPublicPageResponse>> GetPublicPage(Guid id) =>
+        Ok(await getDoctorPublicPageUseCase.Execute(id));
 
     [ProducesResponseType(typeof(List<DoctorListItemOutput>), StatusCodes.Status200OK)]
     [AllowAnonymous]
@@ -63,10 +106,10 @@ public class DoctorController(
         });
     }
 
-    [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IReadOnlyList<DoctorNearbyOutput>), StatusCodes.Status200OK)]
     [AllowAnonymous]
     [HttpGet("nearby")]
-    public async Task<ActionResult<IReadOnlyList<DoctorProximityQuery>>> GetNearby(
+    public async Task<ActionResult<IReadOnlyList<DoctorNearbyOutput>>> GetNearby(
         [FromQuery] double? latitude,
         [FromQuery] double? longitude,
         [FromQuery] double? radiusMeters)
@@ -86,13 +129,13 @@ public class DoctorController(
             throw new ArgumentOutOfRangeException(nameof(radiusMeters), "O raio deve ser maior que zero e no máximo 50000 metros.");
 
         var doctors = await doctorQueries.GetDoctorsNearby(latitude.Value, longitude.Value, radiusMeters.Value);
+        var now = timeProvider.GetUtcNow().UtcDateTime;
 
-        return Ok(doctors);
+        return Ok(doctors.Select(doctor => DoctorNearbyOutput.From(doctor, now)).ToList());
     }
 
-    // TODO: trocar por [Authorize] + userId do token, rota vira "me/rqes"
     [ProducesResponseType(typeof(IReadOnlyList<DoctorProximityQuery>), StatusCodes.Status200OK)]
-    [AllowAnonymous]
+    [Authorize(Policy = "Doctor")]
     [HttpGet("me/rqes")]
     public async Task<IActionResult> GetDoctorRqesToChoose()
     {
@@ -101,7 +144,7 @@ public class DoctorController(
     }
 
     [HttpPatch("me/rqes/priorities")]
-    [AllowAnonymous]
+    [Authorize(Policy = "Doctor")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> UpdateRankedRqes([FromBody] UpdateRqePrioritiesRequest request)
     {
@@ -111,5 +154,160 @@ public class DoctorController(
         await updateRqesRanked.Execute(Guid.Parse(userId), request.SpecialtyIds);
 
         return NoContent();
+    }
+
+    [HttpGet("me/dashboard")]
+    [Authorize(Policy = "Doctor")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> GetInfoDashboard()
+    {
+        var doctorId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        var dashboard = await getDoctorDashboardUseCase.Execute(Guid.Parse(doctorId));
+        return Ok(dashboard);
+    }
+
+    [HttpGet("me/dashboard/weekly-flow")]
+    [Authorize(Policy = "Doctor")]
+    [ProducesResponseType(typeof(WeekFlowResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWeekFlow([FromQuery] WeekFlowPeriod period = WeekFlowPeriod.Last7Days)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getWeekFlowUseCase.Execute(Guid.Parse(userId), period));
+    }
+
+    [HttpGet("me/professional-data")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(ProfessionalDataResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetProfessionalData()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getProfessionalDataUseCase.Execute(Guid.Parse(userId)));
+    }
+
+    [HttpGet("me/personal-data")]
+    [Audit(AuditProcesses.ViewPersonalData)]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(PersonalDataResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPersonalData()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getPersonalDataUseCase.Execute(Guid.Parse(userId)));
+    }
+
+    [HttpPatch("me/personal-data/contact")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateContact([FromBody] UpdateContactRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateContactUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpPatch("me/personal-data/complementary")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateComplementary([FromBody] UpdateComplementaryRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateComplementaryUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpPatch("me/personal-data/passport")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdatePassport([FromBody] UpdatePassportRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updatePassportUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpGet("me/public-profile")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(PublicProfileResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetPublicProfile()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getPublicProfileUseCases.Execute(Guid.Parse(userId)));
+    }
+
+    [HttpPatch("me/public-profile/about")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateAbout([FromBody] UpdateAboutRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateAboutUseCase.Execute(Guid.Parse(userId), request);
+        return NoContent();
+    }
+
+    [HttpPost("me/educations")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    public async Task<IActionResult> AddEducation([FromBody] EducationRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        var id = await addEducationUseCase.Execute(Guid.Parse(userId), request);
+        return StatusCode(StatusCodes.Status201Created, new { id });
+    }
+
+    [HttpPut("me/educations/{id:long}")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> UpdateEducation(long id, [FromBody] EducationRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await updateEducationUseCase.Execute(Guid.Parse(userId), id, request);
+        return NoContent();
+    }
+
+    [HttpDelete("me/educations/{id:long}")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveEducation(long id)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        await removeEducationUseCase.Execute(Guid.Parse(userId), id);
+        return NoContent();
+    }
+
+    [HttpGet("me/public-page")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(DoctorPublicPageResponse), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyPublicPage()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getDoctorPublicPageUseCase.ExecuteForOwner(Guid.Parse(userId)));
     }
 }

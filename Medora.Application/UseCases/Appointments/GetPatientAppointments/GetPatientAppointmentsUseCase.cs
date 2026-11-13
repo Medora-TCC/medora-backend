@@ -1,6 +1,7 @@
 using FluentValidation;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Microsoft.Extensions.Logging;
 
 namespace Medora.Application.UseCases.Appointments.GetPatientAppointments;
 
@@ -28,6 +29,7 @@ public class GetPatientAppointmentsUseCase(
 
         return new PatientAppointmentOutput(
             row.AppointmentId,
+            row.MeetingCode,
             new DateTimeOffset(row.StartDateTime, TimeSpan.Zero),
             new DateTimeOffset(row.EndDateTime, TimeSpan.Zero),
             ScheduleTime.FormatLocal(row.StartDateTime, timeZone),

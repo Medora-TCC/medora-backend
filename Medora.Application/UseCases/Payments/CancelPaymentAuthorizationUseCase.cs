@@ -32,7 +32,7 @@ public sealed class CancelPaymentAuthorizationUseCase(
         var result = await gateway.CancelAuthorizationAsync(payment.GatewayPaymentId);
 
         if (!result.Success)
-            throw new PaymentFailedException(result.ErrorMessage ?? "Payment authorization cancellation failed.");
+            throw new PaymentFailedException(PaymentFailedException.ReleaseFailed, result.ErrorMessage);
 
         payment.Cancel();
         stateService.Reject(appointment);

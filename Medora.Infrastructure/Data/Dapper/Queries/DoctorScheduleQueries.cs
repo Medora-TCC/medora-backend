@@ -36,7 +36,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                          )
                                     ),
                                     blocks AS (
-                                        SELECT d.day, ds."StartTime", ds."EndTime"
+                                        SELECT ds."Id", d.day, ds."StartTime", ds."EndTime"
                                         FROM days d
                                         JOIN "DoctorSchedules" ds
                                           ON ds."DoctorId" = @DoctorId
@@ -83,7 +83,7 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
                                     )
                                     """;
 
-    public async Task<List<AppointmentScheduleQuery>> GetDoctorDailySchedule(Guid doctorId, DateOnly date)
+    public async Task<List<DailyScheduleSlotQuery>> GetDoctorDailySchedule(Guid doctorId, DateOnly date)
     {
         using var connection = connectionFactory.CreateConnection();
 
@@ -92,30 +92,30 @@ public class DoctorScheduleQueries(ISqlConnectionFactory connectionFactory) : ID
 
                            SELECT DISTINCT ON (s.slot_local)
                                s.schedule_id AS "ScheduleId",
-                               s.slot_local::time AS "SlotTime",
-                               s.slot_local AT TIME ZONE s.time_zone_id AS "StartDateTime",
-                               s.slot_local_end AT TIME ZONE s.time_zone_id AS "EndDateTime",
-                               COALESCE(a."Status", 'Available') AS "Status",
+                               NOT s.is_specific AS "IsRecurring",
+                               s.slot_local::time AS "StartTime",
+                               s.slot_local_end::time AS "EndTime",
+                               CASE
+                                   WHEN a."Id" IS NOT NULL THEN 'Booked'
+                                   WHEN b."Id" IS NOT NULL THEN 'Blocked'
+                                   ELSE 'Available'
+                               END AS "Status",
                                s.availability_type AS "Type",
-                               a."PatientId" AS "PatientId",
-                               pe."FullName" AS "PatientName",
-                               a."Id" AS "AppointmentId"
+                               b."Id" AS "BlockId"
                            FROM slots s
+                           LEFT JOIN blocks b
+                               ON b.day = s.day
+                               AND s.slot_local::time     <  b."EndTime"
+                               AND s.slot_local_end::time >  b."StartTime"
                            LEFT JOIN "Appointments" a
                                ON a."DoctorId" = @DoctorId
                                AND a."StartDateTime" = s.slot_local AT TIME ZONE s.time_zone_id
                                AND a."DeletedAt" IS NULL
                                AND a."Status" <> 'Canceled'
-                           LEFT JOIN "Patients" p ON p."Id" = a."PatientId" AND p."DeletedAt" IS NULL
-                           LEFT JOIN "People" pe ON pe."Id" = p."PersonId" AND pe."DeletedAt" IS NULL
-                           WHERE
-                           """ + "\n" + NotBlocked + "\n" +
-                           """
-
                            ORDER BY s.slot_local, s.is_specific DESC
                            """;
 
-        var result = await connection.QueryAsync<AppointmentScheduleQuery>(
+        var result = await connection.QueryAsync<DailyScheduleSlotQuery>(
             sql,
             new { DoctorId = doctorId, From = date, To = date });
 

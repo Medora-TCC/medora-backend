@@ -18,12 +18,24 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
         builder.Property(x => x.TeleconsultationPrice)
             .HasPrecision(10, 2);
 
+        builder.Property(x => x.PixKeyType)
+            .HasMaxLength(20)
+            .HasConversion<string>();
+
+        builder.Property(x => x.PixKey)
+            .HasMaxLength(77);
+
         builder.Property(d => d.VerificationDate);
 
         builder.Property(d => d.VerificationStatus)
             .HasMaxLength(50)
             .HasConversion<string>()
             .IsRequired();
+
+        builder.Property(d => d.Bio)
+            .HasMaxLength(2000);
+        builder.Property(d => d.Languages)
+            .HasColumnType("text[]");
 
         builder.Property(d => d.LastQueuedVerificationAt);
 

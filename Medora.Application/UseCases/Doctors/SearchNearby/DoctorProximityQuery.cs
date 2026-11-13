@@ -5,4 +5,5 @@ public sealed record DoctorProximityQuery(
     string DoctorName,
     string? Specialty,
     double DistanceMeters,
-    string AddressSummary);
+    string AddressSummary,
+    DateTime? VerificationDate);

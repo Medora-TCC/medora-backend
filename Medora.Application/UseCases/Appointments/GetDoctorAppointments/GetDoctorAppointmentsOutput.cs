@@ -1,4 +1,5 @@
 ﻿using Medora.Domain.Enums;
+using Medora.Domain.Models;
 
 namespace Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 
@@ -14,7 +15,8 @@ public record DoctorAppointmentsOutput(
     string TimeZoneId,
     string? MeetingUrl,
     string? Platform,
-    string? MeetingCode
+    string? MeetingCode,
+    AddressOutput? Address
     );
     
 public record GetDoctorAppointmentsOutput(

@@ -18,15 +18,13 @@ public class GetDoctorDailyScheduleUseCase(
         return [.. slots.Select(ToOutput)];
     }
 
-    private static DailyScheduleSlotOutput ToOutput(AppointmentScheduleQuery slot) =>
+    private static DailyScheduleSlotOutput ToOutput(DailyScheduleSlotQuery slot) =>
         new(
             slot.ScheduleId,
-            slot.SlotTime.ToString("HH:mm", CultureInfo.InvariantCulture),
-            slot.StartDateTime,
-            slot.EndDateTime,
+            slot.IsRecurring,
+            slot.StartTime.ToString("HH:mm", CultureInfo.InvariantCulture),
+            slot.EndTime.ToString("HH:mm", CultureInfo.InvariantCulture),
             slot.Status,
             slot.Type,
-            slot.PatientId,
-            slot.PatientName,
-            slot.AppointmentId);
+            slot.BlockId);
 }

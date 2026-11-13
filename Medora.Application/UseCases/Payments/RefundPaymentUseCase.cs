@@ -32,7 +32,7 @@ public sealed class RefundPaymentUseCase(
         var result = await gateway.RefundAsync(payment.GatewayPaymentId, reason.ToString());
 
         if (!result.Success)
-            throw new PaymentFailedException(result.ErrorMessage ?? "Payment refund failed.");
+            throw new PaymentFailedException(PaymentFailedException.RefundFailed, result.ErrorMessage);
 
         payment.Refund(reason);
         stateService.MarkAsRescheduleNeeded(appointment);

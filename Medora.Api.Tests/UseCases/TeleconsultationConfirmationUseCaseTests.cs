@@ -3,13 +3,21 @@ using Medora.Application.Exceptions;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
+using Medora.Application.UseCases.Doctors.Dashboard.Dtos;
 using Medora.Application.UseCases.Doctors.GetDoctorDetail;
 using Medora.Application.UseCases.Doctors.ListDoctors;
+using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
 using Medora.Application.UseCases.Doctors.SearchNearby;
+using Medora.Application.UseCases.Doctors.Verification;
+using Medora.Application.Caching;
+using Medora.Application.Interfaces.Data;
 using Medora.Application.UseCases.Payments;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.ExternalApis.Payments;
+using Microsoft.Extensions.Logging.Abstractions;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
+using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetPublicprofileMobile;
 
 namespace Medora.Api.Tests.UseCases;
 
@@ -40,6 +48,29 @@ public class TeleconsultationConfirmationUseCaseTests
         Assert.Equal(PaymentStatus.Cancelled, world.Payment.Status);
         Assert.Equal(AppointmentStatus.Canceled, world.Appointment.Status);
         Assert.Equal(1, world.UnitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Confirm_AfterDeadline_ReleasesReservation_AndExplainsWhy()
+    {
+        var world = await World.CreateAsync(now: DateTimeOffset.UtcNow.AddDays(4));
+
+        var conflict = await Assert.ThrowsAsync<ConflictException>(() => world.UseCase.Confirm(UserId, 1));
+
+        Assert.Equal(ExpireUnconfirmedTeleconsultationsUseCase.ExpiredMessage, conflict.Message);
+        Assert.Equal(PaymentStatus.Cancelled, world.Payment.Status);
+        Assert.Equal(AppointmentStatus.Canceled, world.Appointment.Status);
+        Assert.Equal(1, world.UnitOfWork.Commits);
+    }
+
+    [Fact]
+    public async Task Confirm_WhenGatewayFails_ExplainsTheCaptureFailed()
+    {
+        var world = await World.CreateAsync(gatewayPaymentId: "unknown");
+
+        var failure = await Assert.ThrowsAsync<PaymentFailedException>(() => world.UseCase.Confirm(UserId, 1));
+
+        Assert.Equal(PaymentFailedException.CaptureFailed, failure.Message);
     }
 
     [Fact]
@@ -82,7 +113,8 @@ public class TeleconsultationConfirmationUseCaseTests
         public static async Task<World> CreateAsync(
             Guid? loggedDoctorId = null,
             bool awaitingConfirmation = true,
-            string? gatewayPaymentId = null)
+            string? gatewayPaymentId = null,
+            DateTimeOffset? now = null)
         {
             var gateway = new FakePaymentGateway("success");
             var states = new AppointmentStateService();
@@ -102,11 +134,19 @@ public class TeleconsultationConfirmationUseCaseTests
 
             var unitOfWork = new CountingUnitOfWork();
             var repository = new StubRepository(appointment, payment);
+            var expire = new ExpireUnconfirmedTeleconsultationsUseCase(
+                repository,
+                new SettlePaymentOnCancellationUseCase(gateway, repository),
+                unitOfWork,
+                new DoctorAvailabilityCache(new NoCacheRedis(), TimeProvider.System, new DoctorAvailabilityCacheOptions()),
+                NullLogger<ExpireUnconfirmedTeleconsultationsUseCase>.Instance);
             var useCase = new TeleconsultationConfirmationUseCase(
                 new CurrentDoctorHelper(new StubDoctorQueries(loggedDoctorId ?? DoctorId)),
                 repository,
                 new CapturePaymentUseCase(gateway, unitOfWork, states, repository),
-                new CancelPaymentAuthorizationUseCase(gateway, unitOfWork, states, repository));
+                new CancelPaymentAuthorizationUseCase(gateway, unitOfWork, states, repository),
+                expire,
+                new FixedTime(now ?? DateTimeOffset.UtcNow));
 
             return new World { UseCase = useCase, Appointment = appointment, Payment = payment, UnitOfWork = unitOfWork };
         }
@@ -142,6 +182,38 @@ public class TeleconsultationConfirmationUseCaseTests
             throw new NotSupportedException();
 
         public Task<DoctorDetailQuery?> GetDoctorDetail(Guid doctorId) => throw new NotSupportedException();
+
+        public Task<ContextDoctor?> GetContextDoctorByUserId(Guid userId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<ProfessionalRegistrationItem>> GetProfessionalRegistrations(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PublicProfileResponse> GetPublicProfile(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PublicDoctorHeader?> GetPublicDoctorHeader(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<List<AvailabilityType>> GetAvailableModalities(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<PublicAddressItem?> GetDoctorAddress(Guid doctorId)
+        {
+            throw new NotImplementedException();
+        }
+
+        public Task<DoctorVerificationState?> GetVerificationState(Guid doctorId) => throw new NotSupportedException();
     }
 
     private sealed class StubRepository(Appointment appointment, Payment payment) : IAppointmentRepository
@@ -158,5 +230,25 @@ public class TeleconsultationConfirmationUseCaseTests
         public Task AddPaymentAsync(Payment payment) => throw new NotSupportedException();
 
         public Task<decimal?> GetDoctorTeleconsultationPriceAsync(Guid doctorId) => throw new NotSupportedException();
+
+        public Task<List<Appointment>> GetAwaitingConfirmationPastDeadlineAsync(DateTimeOffset authorizedBefore, DateTimeOffset now) =>
+            throw new NotSupportedException();
     }
+}
+
+internal sealed class FixedTime(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}
+
+internal sealed class NoCacheRedis : IRedisService
+{
+    public Task<bool> SetAsync(string key, string value, TimeSpan? expiry = null, CacheCondition? condition = CacheCondition.NotExists) => Task.FromResult(true);
+    public Task<string?> GetAsync(string key) => Task.FromResult<string?>(null);
+    public Task<bool> KeyExpireAsync(string key, TimeSpan expiry) => Task.FromResult(true);
+    public Task<bool> KeyDeleteAsync(string key) => Task.FromResult(true);
+    public Task RevokeAllAsync(string pattern) => Task.CompletedTask;
+    public Task<string?[]> GetManyAsync(IReadOnlyList<string> keys) => Task.FromResult(new string?[keys.Count]);
+    public Task SetManyAsync(IReadOnlyDictionary<string, string> values, TimeSpan? expiry = null) => Task.CompletedTask;
+    public Task<long> KeyDeleteAsync(IReadOnlyList<string> keys) => Task.FromResult((long)keys.Count);
 }

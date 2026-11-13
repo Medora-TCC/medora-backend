@@ -2,6 +2,7 @@ using Medora.Application.Exceptions;
 using Medora.Application.Helpers;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Domain.Enums;
+using Medora.Domain.Models;
 
 namespace Medora.Application.UseCases.Payments;
 
@@ -13,16 +14,29 @@ public class TeleconsultationConfirmationUseCase(
     CurrentDoctorHelper currentDoctor,
     IAppointmentRepository appointmentRepository,
     CapturePaymentUseCase capturePayment,
-    CancelPaymentAuthorizationUseCase cancelAuthorization)
+    CancelPaymentAuthorizationUseCase cancelAuthorization,
+    ExpireUnconfirmedTeleconsultationsUseCase expireUnconfirmed,
+    TimeProvider timeProvider)
 {
     /// <summary>
-    /// Confirms the teleconsultation and captures the payment.
+    /// Confirms the teleconsultation and captures the payment. Past the confirmation deadline, the
+    /// teleconsultation is cancelled and the reservation released instead.
     /// </summary>
     /// <param name="userId">The logged doctor's user identifier.</param>
     /// <param name="appointmentId">The appointment identifier.</param>
+    /// <exception cref="ConflictException">The confirmation deadline has passed.</exception>
     public async Task Confirm(Guid userId, long appointmentId)
     {
-        await EnsureAwaitingConfirmation(userId, appointmentId);
+        var (appointment, payment) = await EnsureAwaitingConfirmation(userId, appointmentId);
+
+        var authorizedAt = payment.AuthorizedAt ?? new DateTimeOffset(DateTime.SpecifyKind(payment.CreatedAt, DateTimeKind.Utc));
+
+        if (ConfirmationDeadline.HasPassed(authorizedAt, appointment.StartDateTime, timeProvider.GetUtcNow()))
+        {
+            await expireUnconfirmed.Expire(appointment);
+            throw new ConflictException(ExpireUnconfirmedTeleconsultationsUseCase.ExpiredMessage);
+        }
+
         await capturePayment.ExecuteAsync(appointmentId);
     }
 
@@ -37,7 +51,7 @@ public class TeleconsultationConfirmationUseCase(
         await cancelAuthorization.ExecuteAsync(appointmentId);
     }
 
-    private async Task EnsureAwaitingConfirmation(Guid userId, long appointmentId)
+    private async Task<(Appointment Appointment, Payment Payment)> EnsureAwaitingConfirmation(Guid userId, long appointmentId)
     {
         var doctorId = await currentDoctor.ResolveDoctorId(userId);
         var appointment = await appointmentRepository.GetByIdAsync(appointmentId);
@@ -52,5 +66,7 @@ public class TeleconsultationConfirmationUseCase(
 
         if (payment is null || payment.Status != PaymentStatus.Authorized)
             throw new ConflictException("Esta consulta não tem um pagamento reservado.");
+
+        return (appointment, payment);
     }
 }

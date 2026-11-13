@@ -1,36 +1,35 @@
+using FluentValidation;
 using Medora.Application.ApplicationServices;
-using Medora.Application.Dtos.Documents;
 using Medora.Application.Exceptions;
 using Medora.Application.Interfaces.Data.EF;
-using Medora.Application.Interfaces.Services.Documents;
 using Medora.Application.Interfaces.Services.Security;
+using Medora.Domain.Enums;
 using Medora.Domain.Models;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
 namespace Medora.Application.UseCases.Prescriptions.Issue;
 
 public class IssuePrescriptionUseCase(
+    IValidator<IssuePrescriptionInput> validator,
     IMedicalRecordRepository records,
     IPrescriptionRepository prescriptions,
     IDocumentSignatureRepository signatures,
-    IClinicalPdfGenerator pdfGenerator,
+    ClinicalPdfRenderService pdfRenderer,
     ISecretCodeGenerator secretCodes,
     ClinicalDocumentFreezer freezer,
     IUnitOfWork unitOfWork,
-    IConfiguration configuration,
     ILogger<IssuePrescriptionUseCase> logger)
 {
     public async Task<IssuePrescriptionOutput> Execute(
         IssuePrescriptionInput input, CancellationToken cancellationToken = default)
     {
+        await validator.ValidateAndThrowAsync(input, cancellationToken);
+
         var record = await records.GetForFinalizationAsync(input.MedicalRecordId, cancellationToken)
             ?? throw new NotFoundException("Prontuário não encontrado.");
 
-        var registration = record.Doctor.ProfessionalRegistration.OrderBy(pr => pr.Id).FirstOrDefault()
-            ?? throw new ConflictException("O médico não possui registro profissional cadastrado; a receita não pode ser emitida.");
-
-        var rqe = record.Doctor.RqeDoctors.OrderBy(r => r.Id).FirstOrDefault()?.RqeCode;
+        if (record.Doctor.Person.UserId != input.ActingUserId)
+            throw new NotFoundException("Prontuário não encontrado.");
 
         var prescription = new Prescription
         {
@@ -40,28 +39,11 @@ public class IssuePrescriptionUseCase(
         };
 
         var secretCode = secretCodes.Generate();
-        var expiresAt = DateTimeOffset.UtcNow.AddDays(input.ValidForDays);
 
-        prescription.Freeze(input.ContentText, expiresAt, secretCode);
+        prescription.Freeze(input.ContentText, input.ValidForDays, secretCode);
 
-        var baseUrl = configuration["Signatures:PublicBaseUrl"]
-            ?? throw new InvalidOperationException("Signatures:PublicBaseUrl não está configurado.");
-
-        var verificationUrl = $"{baseUrl.TrimEnd('/')}/prescriptions/{prescription.PublicId}";
-
-        var pdf = pdfGenerator.GeneratePrescription(new PrescriptionPdfInput(
-            PatientName: record.Patient.Person.FullName,
-            PatientCpf: record.Patient.Person.CPF ?? string.Empty,
-            PatientBirthDate: record.Patient.Person.BirthDate,
-            DoctorName: record.Doctor.Person.FullName,
-            CouncilNumber: registration.CouncilNumber,
-            CouncilState: registration.CouncilState,
-            Rqe: rqe,
-            IssuedAt: DateTimeOffset.UtcNow,
-            ExpiresAt: expiresAt,
-            ContentText: input.ContentText,
-            DocumentPublicId: prescription.PublicId,
-            QrTargetUrl: verificationUrl));
+        var pdf = pdfRenderer.RenderPrescription(prescription, record, DateTimeOffset.UtcNow);
+        var verificationUrl = pdfRenderer.VerificationUrl(prescription);
 
         await unitOfWork.BeginTransactionAsync(cancellationToken);
 
@@ -74,7 +56,7 @@ public class IssuePrescriptionUseCase(
             signature = await freezer.FreezeAsync(
                 pdf,
                 $"receita-{prescription.PublicId}.pdf",
-                (bucket, key, hash) => DocumentSignature.ForPrescription(prescription, bucket, key, hash),
+                (bucket, key, hash) => DocumentSignature.ForPrescription(prescription, bucket, key, hash, input.Mode),
                 cancellationToken);
 
             await signatures.AddAsync(signature, cancellationToken);
@@ -107,12 +89,14 @@ public class IssuePrescriptionUseCase(
             throw;
         }
 
-        await freezer.EnqueueAsync(signature.Id);
+        // Manual fica em AwaitingDoctor: só entra na fila quando o médico autorizar.
+        if (input.Mode == SigningMode.Automatic)
+            await freezer.EnqueueAsync(signature.Id);
 
         logger.LogInformation(
-            "Receita {PublicId} emitida pelo usuário {UserId}; assinatura {SignatureId} pendente. " +
+            "Receita {PublicId} emitida pelo usuário {UserId} (modo {Mode}); assinatura {SignatureId} em {Status}. " +
             "A receita não será entregue ao paciente antes da selagem.",
-            prescription.PublicId, input.ActingUserId, signature.Id);
+            prescription.PublicId, input.ActingUserId, input.Mode, signature.Id, signature.Status);
 
         return new IssuePrescriptionOutput(
             prescription.PublicId, secretCode, signature.Id, verificationUrl);

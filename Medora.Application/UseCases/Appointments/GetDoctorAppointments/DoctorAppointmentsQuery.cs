@@ -1,4 +1,5 @@
 ﻿using Medora.Domain.Enums;
+using Medora.Domain.Models;
 
 namespace Medora.Application.UseCases.Appointments.GetDoctorAppointments;
 
@@ -16,4 +17,5 @@ public record DoctorAppointmentsQuery
     public string? MeetingUrl { get; init; }
     public string? Platform { get; init; }
     public string? MeetingCode { get; init; }
+    public AddressOutput? Address { get; init; }
 }

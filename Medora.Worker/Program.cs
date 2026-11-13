@@ -19,6 +19,7 @@ builder.Services.AddHostedService<DoctorVerificationWorker>();
 builder.Services.AddSingleton<WorkerMetrics>();
 
 builder.Services.ConfigureJobs(builder.Configuration);
+builder.Services.AddHostedService<PushNotificationWorker>();
 
 var host = builder.Build();
 await host.Services.GetRequiredService<IMessageTopologyService>().DeclareQueuesAsync(CancellationToken.None);
