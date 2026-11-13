@@ -39,6 +39,7 @@ public class ListDoctorsUseCase(
             row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null,
             row.RatingAverage,
             row.RatingCount,
+            row.HasPhoto,
             row.VerificationDate,
             CredentialVerification.BadgeAt(row.VerificationDate, now));
 }

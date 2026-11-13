@@ -175,6 +175,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                   d."TeleconsultationPrice",
                                   ratings."RatingAverage",
                                   ratings."RatingCount",
+                                  EXISTS (SELECT 1 FROM "ProfilePhotos" ph
+                                          WHERE ph."UserId" = p."UserId") AS "HasPhoto",
                                   d."VerificationDate"
                            FROM "Doctors" d
                            INNER JOIN "People" p
@@ -243,6 +245,8 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                   d."TeleconsultationPrice",
                                   ratings."RatingAverage",
                                   ratings."RatingCount",
+                                  EXISTS (SELECT 1 FROM "ProfilePhotos" ph
+                                          WHERE ph."UserId" = p."UserId") AS "HasPhoto",
                                   d."VerificationDate"
                            FROM "Doctors" d
                            INNER JOIN "People" p

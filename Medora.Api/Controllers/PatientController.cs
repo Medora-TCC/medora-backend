@@ -1,5 +1,6 @@
 ﻿using Medora.Api.Contracts;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
+using Medora.Application.UseCases.Favorites;
 using Medora.Application.UseCases.Patients.GetPayments;
 using Medora.Application.UseCases.Patients.GetProfile;
 using Medora.Application.UseCases.Patients.Register;
@@ -18,7 +19,8 @@ public class PatientController(
     PatientRegisterUseCase patientRegister,
     GetPatientProfileUseCase getPatientProfileUseCase,
     UpdatePatientProfileUseCase updatePatientProfileUseCase,
-    GetPatientPaymentsUseCase getPatientPaymentsUseCase) : ControllerBase
+    GetPatientPaymentsUseCase getPatientPaymentsUseCase,
+    FavoriteDoctorsUseCase favoriteDoctors) : ControllerBase
 {
     private Guid CurrentUserId =>
         Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
@@ -70,5 +72,31 @@ public class PatientController(
         [FromQuery] int pageSize = 20)
     {
         return Ok(await getPatientPaymentsUseCase.Execute(new GetPatientPaymentsInput(CurrentUserId, page, pageSize)));
+    }
+
+    /// <summary>Ids dos médicos favoritos do paciente logado, do último marcado para o primeiro.</summary>
+    [HttpGet("me/favorites")]
+    [Authorize(Policy = "Patient")]
+    [ProducesResponseType(typeof(FavoriteDoctorsOutput), StatusCodes.Status200OK)]
+    public async Task<ActionResult<FavoriteDoctorsOutput>> GetMyFavorites() =>
+        Ok(await favoriteDoctors.List(CurrentUserId));
+
+    [HttpPut("me/favorites/{doctorId:guid}")]
+    [Authorize(Policy = "Patient")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> AddFavorite(Guid doctorId)
+    {
+        await favoriteDoctors.Add(CurrentUserId, doctorId);
+        return NoContent();
+    }
+
+    [HttpDelete("me/favorites/{doctorId:guid}")]
+    [Authorize(Policy = "Patient")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveFavorite(Guid doctorId)
+    {
+        await favoriteDoctors.Remove(CurrentUserId, doctorId);
+        return NoContent();
     }
 }

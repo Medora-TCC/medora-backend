@@ -24,7 +24,8 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                 name: "Languages",
                 table: "Doctors",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'");
 
             migrationBuilder.CreateTable(
                 name: "DoctorEducations",

@@ -10,4 +10,5 @@ public record PatientProfileOutput(
     string Phone,
     string? Phone2,
     string? CnsNumber,
-    DateTime MemberSince);
+    DateTime MemberSince,
+    bool HasPhoto);
