@@ -16,14 +16,16 @@ public class AuditQueries(ISqlConnectionFactory connectionFactory) : IAuditQueri
     {
         using var connection = connectionFactory.CreateConnection();
         const string where = @$"
-        WHERE (@From IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" >= @From)
-          AND (@To IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" < @To)
-          AND (@UserId IS NULL OR a.""{nameof(AuditEntry.UserId)}"" = @UserId)
-          AND (@Process IS NULL OR a.""{nameof(AuditEntry.Process)}"" = @Process)
-          AND (@ResourceType IS NULL OR a.""{nameof(AuditEntry.ResourceType)}"" = @ResourceType)
-          AND (@ResourceId IS NULL OR a.""{nameof(AuditEntry.ResourceId)}"" = @ResourceId)
-          AND (@Result IS NULL OR a.""{nameof(AuditEntry.Result)}"" = @Result)
-          AND (@TraceId IS NULL OR a.""{nameof(AuditEntry.TraceId)}"" = @TraceId)";
+    WHERE (@From::timestamptz IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" >= @From)
+      AND (@To::timestamptz IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" < @To)
+      AND (@UserId::uuid IS NULL OR a.""{nameof(AuditEntry.UserId)}"" = @UserId)
+      AND (@Process::text IS NULL OR a.""{nameof(AuditEntry.Process)}"" = @Process)
+      AND (@ResourceType::text IS NULL OR a.""{nameof(AuditEntry.ResourceType)}"" = @ResourceType)
+      AND (@ResourceId::text IS NULL OR a.""{nameof(AuditEntry.ResourceId)}"" = @ResourceId)
+      AND (@Result::text IS NULL OR a.""{nameof(AuditEntry.Result)}"" = @Result)
+      AND (@TraceId::text IS NULL OR a.""{nameof(AuditEntry.TraceId)}"" = @TraceId)
+      AND (@Endpoint::text IS NULL OR a.""{nameof(AuditEntry.Endpoint)}"" ILIKE '%' || @Endpoint || '%')
+      AND (@HttpMethod::text IS NULL OR a.""{nameof(AuditEntry.HttpMethod)}"" = @HttpMethod)";
 
         var sql = @$"
         SELECT COUNT(*) FROM ""AuditEntries"" a {where};
@@ -43,6 +45,9 @@ public class AuditQueries(ISqlConnectionFactory connectionFactory) : IAuditQueri
             filter.ResourceType,
             filter.ResourceId,
             Result = filter.Result?.ToString(),
+            filter.TraceId,
+            filter.Endpoint,
+            filter.HttpMethod,
             filter.PageSize,
             Offset = (filter.Page - 1) * filter.PageSize,
         });

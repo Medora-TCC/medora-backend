@@ -24,10 +24,16 @@ public class AuditController(SearchAuditEntriesUseCase searchUseCase) : Controll
         [FromQuery] string? resourceId,
         [FromQuery] AuditResult? result,
         [FromQuery] string? traceId,
+        [FromQuery] string? Endpoint, 
+        [FromQuery] string? HttpMethod,
         [FromQuery] int page = 1, 
         [FromQuery] int pageSize = 50)
     {
         return Ok(await searchUseCase.Execute(new AuditFilter(
-            from, to, userId, process, resourceType, resourceId, result, traceId, page, pageSize)));
+            from, to, userId, process, resourceType, resourceId, result, traceId, Endpoint, HttpMethod, page, pageSize)));
     }
+
+    [HttpGet("processes")]
+    [ProducesResponseType(typeof(IReadOnlyList<AuditProcessInfo>), StatusCodes.Status200OK)]
+    public IActionResult GetProcesses() => Ok(AuditProcessCatalog.All);
 }
