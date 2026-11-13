@@ -8,5 +8,10 @@ public enum CategoryNotification
 {
     AppointmentRemminder,
     SystemAlert,
-    TermUpdated
+    TermUpdated,
+    AppointmentConfirmed,
+    AppointmentCanceled,
+    AppointmentRescheduleNeeded,
+    PaymentApproved,
+    PaymentRefunded
 }

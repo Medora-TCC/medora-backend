@@ -852,6 +852,24 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Medora.Domain.Models.FavoriteDoctor", b =>
+                {
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("PatientId", "DoctorId");
+
+                    b.HasIndex("DoctorId");
+
+                    b.ToTable("FavoriteDoctors", (string)null);
+                });
+
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
                 {
                     b.Property<Guid>("PersonId")
@@ -1043,6 +1061,9 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<long?>("AppointmentId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -1052,9 +1073,17 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasDefaultValueSql("now()");
+
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTimeOffset>("ScheduleFor")
                         .HasColumnType("timestamp with time zone");
@@ -1082,9 +1111,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("AppointmentId");
 
                     b.HasIndex("Status", "ScheduleFor");
+
+                    b.HasIndex("UserId", "ScheduleFor");
 
                     b.ToTable("Notifications", (string)null);
                 });
@@ -1515,6 +1546,77 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsUnique();
 
                     b.ToTable("ProfessionalRegistrations", (string)null);
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.ProfilePhoto", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("BucketName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("SizeBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("ProfilePhotos", (string)null);
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.PushDevice", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushDevices", (string)null);
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Rate", b =>
@@ -1988,6 +2090,25 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Navigation("Prescription");
                 });
 
+            modelBuilder.Entity("Medora.Domain.Models.FavoriteDoctor", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.Doctor", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Medora.Domain.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Doctor");
+
+                    b.Navigation("Patient");
+                });
+
             modelBuilder.Entity("Medora.Domain.Models.Foreigner", b =>
                 {
                     b.HasOne("Medora.Domain.Models.Person", "Person")
@@ -2039,6 +2160,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
             modelBuilder.Entity("Medora.Domain.Models.Notification", b =>
                 {
+                    b.HasOne("Medora.Domain.Models.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
                     b.HasOne("Medora.Domain.Models.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -2147,6 +2273,28 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.ProfilePhoto", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.User", "User")
+                        .WithOne()
+                        .HasForeignKey("Medora.Domain.Models.ProfilePhoto", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.PushDevice", b =>
+                {
+                    b.HasOne("Medora.Domain.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Rate", b =>

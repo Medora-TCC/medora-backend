@@ -71,6 +71,14 @@ public class DoctorController(
         return Ok(output);
     }
 
+    /// <summary>Página pública do médico para o app do paciente: registro, especialidades com RQE, avaliação e currículo.</summary>
+    [ProducesResponseType(typeof(DoctorPublicPageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/public-page")]
+    public async Task<ActionResult<DoctorPublicPageResponse>> GetPublicPage(Guid id) =>
+        Ok(await getDoctorPublicPageUseCase.Execute(id));
+
     [ProducesResponseType(typeof(List<DoctorListItemOutput>), StatusCodes.Status200OK)]
     [AllowAnonymous]
     [HttpGet]

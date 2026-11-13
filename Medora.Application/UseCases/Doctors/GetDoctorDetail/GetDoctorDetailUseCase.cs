@@ -28,6 +28,7 @@ public class GetDoctorDetailUseCase(
             row.Online ? priceHelper.WithDefault(row.TeleconsultationPrice) : null,
             row.RatingAverage,
             row.RatingCount,
+            row.HasPhoto,
             row.VerificationDate,
             CredentialVerification.BadgeAt(row.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
     }

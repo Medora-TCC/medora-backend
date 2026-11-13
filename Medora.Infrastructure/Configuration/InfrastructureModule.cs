@@ -21,6 +21,9 @@ using Medora.Infrastructure.ExternalApis.Payments;
 using Medora.Infrastructure.Security;
 using Medora.Infrastructure.Signatures;
 using Medora.Infrastructure.Storage;
+using Medora.Application.Interfaces.Services.Signatures;
+using Medora.Application.Interfaces.Services.Communication;
+using Medora.Infrastructure.Communication.Push;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -44,6 +47,9 @@ public static class InfrastructureModule
         services.AddRabbitMQ(configuration);
         services.AddMapbox(configuration);
         services.AddDocumenso(configuration);
+
+        services.AddHttpClient<IPushNotificationSender, ExpoPushClient>(client =>
+            ExpoPushClient.ConfigureClient(client, configuration["Push:ExpoAccessToken"]));
 
         services.AddSingleton<ISignedPdfInspector, SignedPdfInspector>();
         services.AddSingleton<IClinicalPdfGenerator, ClinicalPdfGenerator>();
