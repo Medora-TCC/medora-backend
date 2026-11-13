@@ -23,10 +23,11 @@ public class AuditController(SearchAuditEntriesUseCase searchUseCase) : Controll
         [FromQuery] string? resourceType, 
         [FromQuery] string? resourceId,
         [FromQuery] AuditResult? result,
+        [FromQuery] string? traceId,
         [FromQuery] int page = 1, 
         [FromQuery] int pageSize = 50)
     {
         return Ok(await searchUseCase.Execute(new AuditFilter(
-            from, to, userId, process, resourceType, resourceId, result, page, pageSize)));
+            from, to, userId, process, resourceType, resourceId, result, traceId, page, pageSize)));
     }
 }

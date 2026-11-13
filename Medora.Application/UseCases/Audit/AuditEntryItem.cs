@@ -8,6 +8,10 @@ namespace Medora.Application.UseCases.Audit;
 public record AuditEntryItem
 {
     public long Id { get; init; }
+    public string? UserEmail { get; init; }
+    public string? ExceptionType { get; init; }
+    public long? DurationMs { get; init; }
+    public string? TraceId { get; init; }
     public DateTime OccurredAtUtc { get; init; }
     public Guid? UserId { get; init; }
     public string? Role { get; init; }

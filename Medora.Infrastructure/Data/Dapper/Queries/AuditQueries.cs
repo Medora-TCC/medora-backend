@@ -15,7 +15,6 @@ public class AuditQueries(ISqlConnectionFactory connectionFactory) : IAuditQueri
     public async Task<AuditPage> Search(AuditFilter filter)
     {
         using var connection = connectionFactory.CreateConnection();
-
         const string where = @$"
         WHERE (@From IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" >= @From)
           AND (@To IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" < @To)
@@ -23,12 +22,15 @@ public class AuditQueries(ISqlConnectionFactory connectionFactory) : IAuditQueri
           AND (@Process IS NULL OR a.""{nameof(AuditEntry.Process)}"" = @Process)
           AND (@ResourceType IS NULL OR a.""{nameof(AuditEntry.ResourceType)}"" = @ResourceType)
           AND (@ResourceId IS NULL OR a.""{nameof(AuditEntry.ResourceId)}"" = @ResourceId)
-          AND (@Result IS NULL OR a.""{nameof(AuditEntry.Result)}"" = @Result)";
+          AND (@Result IS NULL OR a.""{nameof(AuditEntry.Result)}"" = @Result)
+          AND (@TraceId IS NULL OR a.""{nameof(AuditEntry.TraceId)}"" = @TraceId)";
 
         var sql = @$"
         SELECT COUNT(*) FROM ""AuditEntries"" a {where};
 
-        SELECT a.* FROM ""AuditEntries"" a {where}
+        SELECT a.*, u.""Email"" AS ""UserEmail""
+        FROM ""AuditEntries"" a
+        LEFT JOIN ""Users"" u ON u.""Id"" = a.""UserId""{where}
         ORDER BY a.""{nameof(AuditEntry.OccurredAtUtc)}"" DESC, a.""{nameof(AuditEntry.Id)}"" DESC
         LIMIT @PageSize OFFSET @Offset;";
 
