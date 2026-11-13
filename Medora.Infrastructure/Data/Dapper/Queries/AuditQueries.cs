@@ -1,0 +1,53 @@
+﻿using Dapper;
+using Medora.Application.Interfaces.Data.Dapper;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Audit;
+using Medora.Domain.Models;
+using RabbitMQ.Client;
+using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Medora.Infrastructure.Data.Dapper.Queries;
+
+public class AuditQueries(ISqlConnectionFactory connectionFactory) : IAuditQueries
+{
+    public async Task<AuditPage> Search(AuditFilter filter)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string where = @$"
+        WHERE (@From IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" >= @From)
+          AND (@To IS NULL OR a.""{nameof(AuditEntry.OccurredAtUtc)}"" < @To)
+          AND (@UserId IS NULL OR a.""{nameof(AuditEntry.UserId)}"" = @UserId)
+          AND (@Process IS NULL OR a.""{nameof(AuditEntry.Process)}"" = @Process)
+          AND (@ResourceType IS NULL OR a.""{nameof(AuditEntry.ResourceType)}"" = @ResourceType)
+          AND (@ResourceId IS NULL OR a.""{nameof(AuditEntry.ResourceId)}"" = @ResourceId)
+          AND (@Result IS NULL OR a.""{nameof(AuditEntry.Result)}"" = @Result)";
+
+        var sql = @$"
+        SELECT COUNT(*) FROM ""AuditEntries"" a {where};
+
+        SELECT a.* FROM ""AuditEntries"" a {where}
+        ORDER BY a.""{nameof(AuditEntry.OccurredAtUtc)}"" DESC, a.""{nameof(AuditEntry.Id)}"" DESC
+        LIMIT @PageSize OFFSET @Offset;";
+
+        using var multi = await connection.QueryMultipleAsync(sql, new
+        {
+            filter.From,
+            filter.To,
+            filter.UserId,
+            filter.Process,
+            filter.ResourceType,
+            filter.ResourceId,
+            Result = filter.Result?.ToString(),
+            filter.PageSize,
+            Offset = (filter.Page - 1) * filter.PageSize,
+        });
+
+        var total = await multi.ReadFirstAsync<long>();
+        var items = (await multi.ReadAsync<AuditEntryItem>()).ToList();
+
+        return new AuditPage(items, total);
+    }
+}

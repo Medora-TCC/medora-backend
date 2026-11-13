@@ -1,4 +1,5 @@
 using Medora.Api.Extensions;
+using Medora.Api.Filters;
 using Medora.Application.Exceptions;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics;
@@ -14,6 +15,7 @@ public class GlobalExceptionHandler(
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception,
         CancellationToken cancellationToken)
     {
+        httpContext.Items[AuditItemKeys.Exception] = exception;
         var corsPolicy = await corsPolicyProvider.GetPolicyAsync(httpContext, "Politica");
         if (corsPolicy is not null)
         {
@@ -108,8 +110,10 @@ public class GlobalExceptionHandler(
             problemDetails.Status = StatusCodes.Status500InternalServerError;
             problemDetails.Type = "internal_server_error";
             problemDetails.Detail = "Ocorreu um erro inesperado. Tente novamente mais tarde.";
+            logger.LogError(exception, "Erro interno do servidor");
         }
 
+        httpContext.Items[AuditItemKeys.ErrorCode] = problemDetails.Type;
 
         httpContext.Response.StatusCode = problemDetails.Status.Value;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);

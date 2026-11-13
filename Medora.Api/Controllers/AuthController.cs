@@ -1,14 +1,16 @@
-﻿using System.Security.Claims;
-using Medora.Api.Extensions;
+﻿using Medora.Api.Extensions;
+using Medora.Api.Filters;
 using Medora.Application.UseCases.Auth.ForgotPassword;
 using Medora.Application.UseCases.Auth.Login;
 using Medora.Application.UseCases.Auth.Logout;
 using Medora.Application.UseCases.Auth.RefreshToken;
 using Medora.Application.UseCases.Auth.ResetPassword;
+using Medora.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 using LoginRequest = Medora.Api.Contracts.Auth.LoginRequest;
 using RefreshRequest = Medora.Api.Contracts.Auth.RefreshRequest;
 
@@ -27,6 +29,7 @@ public class AuthController(
 {
     [AllowAnonymous]
     [HttpPost("login")]
+    [Audit(AuditProcesses.Login)]
     public async Task<ActionResult<LoginOutput>> Login([FromBody] LoginRequest loginRequest)
     {
         Request.Cookies.TryGetValue("trusted-device-id", out var deviceId);
@@ -59,6 +62,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [HttpPost("forgot-password")]
+    [Audit(AuditProcesses.ForgotPassword)]
     [EnableRateLimiting("ForgotPassword")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
@@ -69,6 +73,7 @@ public class AuthController(
 
     [AllowAnonymous]
     [HttpPost("reset-password")]
+    [Audit(AuditProcesses.ResetPassword)]
     [EnableRateLimiting("ForgotPassword")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request)
     {
@@ -79,6 +84,7 @@ public class AuthController(
 
     [Authorize]
     [HttpPost("logout")]
+    [Audit(AuditProcesses.Logout)]
     public async Task<IActionResult> Logout()
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;

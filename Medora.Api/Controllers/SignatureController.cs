@@ -1,11 +1,13 @@
-using System.Security.Claims;
+using Medora.Api.Filters;
 using Medora.Application.UseCases.Signatures;
 using Medora.Application.UseCases.Signatures.AuthorizeSignature;
 using Medora.Application.UseCases.Signatures.ListDoctorSignatures;
 using Medora.Application.UseCases.Signatures.RetrySignature;
+using Medora.Domain.Constants;
 using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -37,6 +39,7 @@ public class SignatureController(
     }
 
     [HttpPost("api/signatures/{id:long}/authorize")]
+    [Audit(AuditProcesses.SignDocument, ResourceType = "Signature", ResourceIdRouteKey = "id", Critical = true)]
     public async Task<ActionResult<SignatureActionOutput>> Authorize(long id, CancellationToken cancellationToken)
     {
         var output = await authorizeUseCase.Execute(new AuthorizeSignatureInput(CurrentUserId, id), cancellationToken);

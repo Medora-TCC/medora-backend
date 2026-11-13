@@ -105,7 +105,7 @@ public class Person : ISoftDeletable, IAuditable
         if (string.IsNullOrWhiteSpace(phone))
             throw new ArgumentException("O telefone é obrigatório.");
 
-        if (timeZoneId is not null && !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _))
+        if (!string.IsNullOrWhiteSpace(timeZoneId) && !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out _))
             throw new ArgumentException("Fuso horário desconhecido.");
 
         Phone = OnlyDigits(phone);
@@ -113,7 +113,10 @@ public class Person : ISoftDeletable, IAuditable
         SocialName = string.IsNullOrWhiteSpace(socialName) ? null : socialName.Trim();
         Gender = string.IsNullOrWhiteSpace(gender) ? null : gender.Trim();
         Race = race;
-        TimeZoneId = timeZoneId;
+
+        TimeZoneId = string.IsNullOrWhiteSpace(timeZoneId)
+            ? DoctorSchedule.DefaultTimeZoneId
+            : timeZoneId;
     }
 
     public void UpdateComplementary(

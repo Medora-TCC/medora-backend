@@ -1,9 +1,11 @@
-using System.Security.Claims;
 using Medora.Api.Contracts;
+using Medora.Api.Filters;
 using Medora.Application.UseCases.Prescriptions.GetPdf;
 using Medora.Application.UseCases.Prescriptions.Issue;
+using Medora.Domain.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Medora.Api.Controllers;
 
@@ -21,6 +23,7 @@ public class PrescriptionController(
             : throw new UnauthorizedAccessException();
 
     [HttpPost("api/medical-records/{medicalRecordId:long}/prescriptions")]
+    [Audit(AuditProcesses.IssuePrescription, ResourceType = "MedicalRecord", ResourceIdRouteKey = "medicalRecordId", Critical = true)]
     public async Task<ActionResult<IssuePrescriptionOutput>> Issue(long medicalRecordId, [FromBody] IssuePrescriptionRequest request, CancellationToken cancellationToken)
     {
         var output = await issueUseCase.Execute(
@@ -31,6 +34,7 @@ public class PrescriptionController(
     }
 
     [HttpGet("api/prescriptions/{publicId:guid}/pdf")]
+    [Audit(AuditProcesses.ViewPrescription, ResourceType = "Prescription", ResourceIdRouteKey = "publicId")]
     public async Task<ActionResult<GetPrescriptionPdfOutput>> GetPdf(Guid publicId, CancellationToken cancellationToken)
     {
         var output = await getPdfUseCase.Execute(new GetPrescriptionPdfInput(CurrentUserId, publicId), cancellationToken);
