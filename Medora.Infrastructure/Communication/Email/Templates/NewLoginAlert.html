@@ -101,29 +101,29 @@
                 </div>
 
                 <div class="body-content">
-                    <h2>Olá, </h2>
+                    <h2>Olá, {{ user_name | escape }}</h2>
 
-                    <p>Identificamos um novo login na sua conta {{ usermail }} do <strong>Medora</strong> através de um dispositivo ou local que ainda não havíamos registrado:</p>
+                    <p>Identificamos um novo login na sua conta <strong>{{ usermail | escape }}</strong> do <strong>Medora</strong> através de um dispositivo ou local que ainda não havíamos registrado:</p>
 
                     <div class="info-card">
                         <table cellpadding="0" cellspacing="0">
                             <tr>
                                 <td class="label">Dispositivo/Navegador:</td>
-                                <td>{{ device_info }}</td>
+                                <td>{{ device_info | escape }}</td>
                             </tr>
                             <tr>
                                 <td class="label">Data e Horário:</td>
-                                <td>{{ login_time }}</td>
+                                <td>{{ login_time | escape }}</td>
                             </tr>
                             <!-- 
                              <tr>
                                  <td class="label">Local aproximado:</td>
-                                 <td>{{ location }}</td>
+                                 <td>{{ location | escape }}</td>
                              </tr>
                             -->
                             <tr>
                                 <td class="label">Endereço IP:</td>
-                                <td>{{ ip_address }}</td>
+                                <td>{{ ip_address | escape }}</td>
                             </tr>
 
                         </table>
@@ -137,7 +137,7 @@
 
                 <div class="footer">
                     <p>Precisa de ajuda? Entre em contato com o nosso suporte através do email <a href="mailto:contatomedora@gmail.com">contatomedora@gmail.com</a>.</p>
-                    <p>&copy; {{ date.now.year }} {{ app_name }}. Todos os direitos reservados.</p>
+                    <p>&copy; {{ date.now.year }} {{ app_name | escape }}. Todos os direitos reservados.</p>
                 </div>
             </div>
         </td>

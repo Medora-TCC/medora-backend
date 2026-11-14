@@ -422,11 +422,19 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime?>("FirstInconclusiveVerificationAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("InconclusiveVerificationAttempts")
+                        .HasColumnType("integer");
                     b.PrimitiveCollection<List<string>>("Languages")
                         .IsRequired()
                         .HasColumnType("text[]");
 
                     b.Property<DateTime?>("LastQueuedVerificationAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("NextVerificationAttemptAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("PersonId")
@@ -671,7 +679,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DoctorSchedules", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\r\nOR\r\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\nOR\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
                         });
                 });
 
@@ -848,7 +856,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DocumentSignatures", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\r\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
                         });
                 });
 
@@ -1931,6 +1939,76 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                     b.HasIndex("UserId", "TermId");
 
                     b.ToTable("UserConsents", (string)null);
+                });
+
+            modelBuilder.Entity("Medora.Domain.Models.WorkerEventLog", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<decimal?>("DeliveryTag")
+                        .HasColumnType("numeric(20,0)");
+
+                    b.Property<Guid?>("DoctorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("DurationMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ErrorType")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Level")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Properties")
+                        .HasColumnType("jsonb");
+
+                    b.Property<int?>("RetryCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("StackTrace")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CorrelationId");
+
+                    b.HasIndex("CreatedAt")
+                        .IsDescending();
+
+                    b.HasIndex("DoctorId");
+
+                    b.HasIndex("EventType", "CreatedAt");
+
+                    b.ToTable("WorkerEventLogs");
                 });
 
             modelBuilder.Entity("Medora.Domain.Models.Address", b =>

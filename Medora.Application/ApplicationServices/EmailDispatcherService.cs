@@ -12,9 +12,9 @@ public class EmailDispatcherService(IRedisService redisService, IMessageBus mess
 {
     public async Task SendVerificationEmailAsync(string userId, string email, MfaAction action)
     {
-        var secureNumber = RandomNumberGenerator.GetInt32(0, 999999);
+        var secureNumber = RandomNumberGenerator.GetInt32(0, 1_000_000);
         
-        var code = secureNumber.ToString().PadLeft(6, '0');
+        var code = secureNumber.ToString("D6");
         
         await redisService.SetAsync($"{action.ToValue()}:{userId}", code, TimeSpan.FromMinutes(15), CacheCondition.Always);
 

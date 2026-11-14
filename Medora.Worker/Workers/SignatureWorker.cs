@@ -5,7 +5,7 @@ using Medora.Application.UseCases.Signatures.SubmitSignature;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 
-namespace Medora.Worker;
+namespace Medora.Worker.Workers;
 
 public class SignatureWorker(ILogger<SignatureWorker> logger,IServiceProvider serviceProvider,IConnection connection) : BackgroundService
 {
