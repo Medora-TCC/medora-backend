@@ -38,7 +38,13 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .HasColumnType("text[]");
 
         builder.Property(d => d.LastQueuedVerificationAt);
-            
+
+        builder.Property(d => d.InconclusiveVerificationAttempts);
+
+        builder.Property(d => d.FirstInconclusiveVerificationAt);
+
+        builder.Property(d => d.NextVerificationAttemptAt);
+
 
         builder.HasOne(x => x.Person)
                .WithOne(x => x.Doctor)
