@@ -34,6 +34,8 @@ public static class SeedData
         await ScenarioSeed.SeedScenarioDoctorsAsync(db);
         await ScenarioSeed.SeedForeignDoctorAsync(db);
         await ScenarioSeed.SeedPublicProfilesAsync(db);
+        //await ScenarioSeed.SeedAdminAsync(db);
+        await WorkerLogSeed.SeedWorkerLogsAsync(db);
 
         if (await db.Appointments.AnyAsync())
         {
