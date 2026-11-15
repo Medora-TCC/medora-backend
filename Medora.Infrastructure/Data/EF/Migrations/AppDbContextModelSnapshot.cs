@@ -427,6 +427,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.Property<int>("InconclusiveVerificationAttempts")
                         .HasColumnType("integer");
+
                     b.PrimitiveCollection<List<string>>("Languages")
                         .IsRequired()
                         .HasColumnType("text[]");
@@ -679,7 +680,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DoctorSchedules", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\nOR\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DoctorSchedules_PontualOrRecurring", "(\"SpecificDate\" IS NOT NULL AND \"WeekDay\" IS NULL AND \"RecurrenceStartDate\" IS NULL)\r\nOR\r\n(\"SpecificDate\" IS NULL AND \"WeekDay\" IS NOT NULL AND \"RecurrenceStartDate\" IS NOT NULL)");
                         });
                 });
 
@@ -856,7 +857,7 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.ToTable("DocumentSignatures", null, t =>
                         {
-                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_DocumentSignatures_ExactlyOneDocument", "(\"MedicalRecordId\" IS NOT NULL AND \"PrescriptionId\" IS NULL)\r\n                  OR (\"MedicalRecordId\" IS NULL AND \"PrescriptionId\" IS NOT NULL)");
                         });
                 });
 
