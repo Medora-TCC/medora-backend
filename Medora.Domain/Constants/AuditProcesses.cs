@@ -117,4 +117,10 @@ public static class AuditProcesses
 
     [Description("AuditRetentionPurge")]
     public const string AuditRetentionPurge = "AuditRetentionPurge";
+
+    [Description("Alterou o status de um usuário")]
+    public const string ChangeUserStatus = "ChangeUserStatus";
+
+    [Description("Encerrou as sessões de um usuário")]
+    public const string RevokeUserSessions = "RevokeUserSessions";
 }
