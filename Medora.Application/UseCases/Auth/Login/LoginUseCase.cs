@@ -17,6 +17,9 @@ public class LoginUseCase(
 
         if (!hashService.VerifyPassword(credentials.HashedPassword, input.Password))
             throw new UnauthorizedAccessException();
+        
+        if (!credentials.IsActive)
+            throw new UnauthorizedAccessException();
 
         if (!await trustedDeviceService.VerifyTrustedDeviceAsync(credentials.Id, input.DeviceId))
         {

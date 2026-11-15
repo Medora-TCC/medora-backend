@@ -85,6 +85,7 @@ public static class InfrastructureModule
         services.AddScoped<IAuditService, AuditService>();
         services.AddHostedService<AuditBackgroundWorker>();
         services.AddHostedService<AuditRetentionWorker>();
+        services.AddScoped<ISessionRevocationStore, RedisSessionRevocationStore>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)

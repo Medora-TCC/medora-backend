@@ -15,7 +15,8 @@ public class UserQueries(ISqlConnectionFactory connectionFactory) : IUserQueries
         const string sql = """
                            SELECT u."Id"::text as "Id", 
                            u."Email", 
-                           u."HashedPassword"
+                           u."HashedPassword",
+                           u."IsActive" AS "IsActive"
                            FROM "Users" u
                            WHERE u."Email" = @Email
                            AND u."IsActive" = TRUE
