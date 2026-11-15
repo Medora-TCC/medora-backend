@@ -7,6 +7,9 @@ namespace Medora.Domain.Constants;
 
 public static class AuditProcesses
 {
+    [Description("Consultou os logs do worker")]
+    public const string ViewWorkerLogs = "ViewWorkerLogs";
+
     [Description("Login")]
     public const string Login = "Login";
 
