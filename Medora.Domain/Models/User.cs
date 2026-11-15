@@ -35,4 +35,18 @@ public class User : IAuditable, ISoftDeletable
         RoleId = role.Id;
     }
 
+    public void Deactivate()
+    {
+        if (!IsActive)
+            throw new InvalidOperationException("O usuário já está inativo.");
+        IsActive = false;
+    }
+
+    public void Reactivate()
+    {
+        if (IsActive)
+            throw new InvalidOperationException("O usuário já está ativo.");
+        IsActive = true;
+    }
+
 }

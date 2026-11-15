@@ -46,7 +46,7 @@ public static class ApiModule
                             context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
                         {
                             context.Token = accessToken;
-                            return Task.CompletedTask; // token não pode ser sobrescrito pelo que vem dos cookies - class
+                            return Task.CompletedTask;
                         }
 
                         if (string.IsNullOrEmpty(context.Request.Headers.Authorization)
