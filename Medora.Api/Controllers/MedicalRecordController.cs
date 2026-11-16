@@ -6,6 +6,7 @@ using Medora.Application.UseCases.MedicalRecords.GetByAppointment;
 using Medora.Application.UseCases.MedicalRecords.GetByPatient;
 using Medora.Application.UseCases.MedicalRecords.GetPdf;
 using Medora.Application.UseCases.MedicalRecords.SaveDraft;
+using Medora.Application.UseCases.MedicalRecords.Search;
 using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,8 @@ public class MedicalRecordController(
     GetMedicalRecordByPatientUseCase getByPatientUseCase,
     SaveMedicalRecordDraftUseCase saveDraftUseCase,
     FinalizeMedicalRecordUseCase finalizeUseCase,
-    GetMedicalRecordPdfUseCase getPdfUseCase
+    GetMedicalRecordPdfUseCase getPdfUseCase,
+    SearchMedicalRecordsUseCase searchUseCase
 ) : ControllerBase
 {
     // TODO: mesma coisa do DoctorScheduleController
@@ -62,6 +64,24 @@ public class MedicalRecordController(
         var records = await getByPatientUseCase.GetMedicalRecordsByPatientId(patientId, CurrentUserId);
 
         return Ok(records);
+    }
+
+    [HttpGet("api/medical-records/search")]
+    public async Task<ActionResult<SearchMedicalRecordsOutput>> Search([FromQuery] SearchMedicalRecordsRequest request, CancellationToken cancellationToken)
+    {
+        var output = await searchUseCase.Execute(
+            new SearchMedicalRecordsInput(
+                CurrentUserId,
+                request.Page,
+                request.PageSize,
+                request.Name,
+                request.Cpf,
+                request.Status,
+                request.DateFrom,
+                request.DateTo),
+            cancellationToken);
+
+        return Ok(output);
     }
 
     [HttpGet("api/medical-records/{id:long}/pdf")]
