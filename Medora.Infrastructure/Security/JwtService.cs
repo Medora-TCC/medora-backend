@@ -22,12 +22,16 @@ public class JwtService(IConfiguration config) : IJwtService
 
         var claims = new[]
         {
-            new Claim(ClaimTypes.NameIdentifier, userId),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new Claim(ClaimTypes.Role, role)
-        };
+        new Claim(ClaimTypes.NameIdentifier, userId),
+        new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+        new Claim(ClaimTypes.Role, role)
+    };
 
-        var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes),
+        var now = DateTime.UtcNow;
+
+        var token = new JwtSecurityToken(issuer, audience, claims,
+            notBefore: now,
+            expires: now.AddMinutes(expMinutes),
             signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);
@@ -45,12 +49,16 @@ public class JwtService(IConfiguration config) : IJwtService
 
         var claims = new[]
         {
-            new Claim(ClaimTypes.NameIdentifier, userId),
-            new Claim(ClaimTypes.Email, email),
-            new Claim("MfaScope", "Intermediate"),
-        };
+        new Claim(ClaimTypes.NameIdentifier, userId),
+        new Claim(ClaimTypes.Email, email),
+        new Claim("MfaScope", "Intermediate"),
+    };
 
-        var token = new JwtSecurityToken(issuer, audience, claims, expires: DateTime.Now.AddMinutes(expMinutes),
+        var now = DateTime.UtcNow;
+
+        var token = new JwtSecurityToken(issuer, audience, claims,
+            notBefore: now,
+            expires: now.AddMinutes(expMinutes),
             signingCredentials: creds);
 
         return new JwtSecurityTokenHandler().WriteToken(token);

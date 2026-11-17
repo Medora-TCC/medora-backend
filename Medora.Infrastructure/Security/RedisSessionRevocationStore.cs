@@ -1,35 +1,33 @@
-﻿using Medora.Application.Interfaces.Services.Security;
+﻿using System.Globalization;
+using Medora.Application.Interfaces.Data;
+using Medora.Application.Interfaces.Services.Security;
 using Microsoft.Extensions.Configuration;
-using StackExchange.Redis;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Medora.Infrastructure.Security;
 
 public class RedisSessionRevocationStore(
-    IConnectionMultiplexer redis,
-    IConfiguration configuration,
+    IRedisService redisService,
+    IConfiguration config,
     TimeProvider timeProvider) : ISessionRevocationStore
 {
+    private TimeSpan Ttl =>
+        TimeSpan.FromMinutes((int.TryParse(config["Jwt:AccessTokenExpirationMinutes"], out var minutes) ? minutes : 15) + 5);
+
     private static string Key(Guid userId) => $"session:revoked-before:{userId}";
 
     public async Task RevokeAllAsync(Guid userId)
     {
+        var key = Key(userId);
         var now = timeProvider.GetUtcNow().ToUnixTimeSeconds();
 
-        var accessTokenMinutes = configuration.GetValue("Jwt:AccessTokenExpirationMinutes", 60);
-
-        await redis.GetDatabase().StringSetAsync(
-            Key(userId),
-            now,
-            expiry: TimeSpan.FromMinutes(accessTokenMinutes));
+        await redisService.KeyDeleteAsync(key);
+        await redisService.SetAsync(key, now.ToString(CultureInfo.InvariantCulture), Ttl);
     }
 
     public async Task<DateTimeOffset?> GetRevokedBeforeAsync(Guid userId)
     {
-        var value = await redis.GetDatabase().StringGetAsync(Key(userId));
-        return value.HasValue && long.TryParse(value.ToString(), out var seconds)
+        var value = await redisService.GetAsync(Key(userId));
+        return long.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var seconds)
             ? DateTimeOffset.FromUnixTimeSeconds(seconds)
             : null;
     }
