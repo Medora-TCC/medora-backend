@@ -11,4 +11,6 @@ public interface IUserRepository
     Task UpdateTotpSecret(Guid userId, string newSecret, CancellationToken cancellationToken = default);
     Task UpdateVerifyEmail(Guid userId, CancellationToken cancellationToken);
     Task UpdatePassword(Guid userId, string newPassword, CancellationToken cancellationToken = default);
+
+    Task<User?> GetById(Guid id);
 }
