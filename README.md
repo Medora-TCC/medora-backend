@@ -7,6 +7,13 @@ Usar comando
 ```bash
 dotnet ef database update --project Medora.Infrastructure --startup-project Medora.Api --connection "Host=localhost;Port=10007;Database=medora;Username=admin;Password=admin_pwd"
 ```
+# Documenso (assinatura digital)
+O Documenso sobe com o banco vazio e o cadastro desligado. Depois do `up` do compose, rodar uma vez:
+```bash
+tools/documenso/criar-conta-dev.sh
+```
+O script cria a conta `assinatura@medora.local` (senha `medora_dev`) e o token de API que já está nos `appsettings`. Sem isso, o Worker recebe 401 do Documenso.
+
 # Testes
 Os testes sobem Postgres, Redis e RabbitMQ próprios pelo Testcontainers; o banco de desenvolvimento não é usado.
 
