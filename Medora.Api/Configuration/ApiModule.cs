@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
+using System.Security.Claims;
+using Medora.Application.Interfaces.Services.Security;
 
 namespace Medora.Api.Configuration;
 
