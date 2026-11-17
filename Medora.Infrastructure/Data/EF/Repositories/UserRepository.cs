@@ -36,4 +36,8 @@ public class UserRepository(AppDbContext context) : IUserRepository
             .ExecuteUpdateAsync(setter => setter
                 .SetProperty(u => u.HashedPassword, newPassword), cancellationToken);
     }
+
+    public Task<User?> GetById(Guid id) =>
+        context.Users.FirstOrDefaultAsync(u => u.Id == id);
+
 }
