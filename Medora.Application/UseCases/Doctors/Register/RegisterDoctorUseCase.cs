@@ -1,38 +1,39 @@
 ﻿using FluentValidation;
 using Medora.Application.Exceptions;
-using Medora.Application.Helpers;
 using Medora.Application.Interfaces.ApplicationServices.Communication;
-using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Interfaces.Services.Security;
-using Medora.Application.UseCases.Auth.Login;
+using Medora.Application.Messages;
 using Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using FluentValidation.Results;
-using System.Net.Http;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.Extensions.Logging;
 
 namespace Medora.Application.UseCases.Doctors.Register;
 
+/// <summary>
+/// Cadastro rápido e assíncrono: só valida, grava o médico como "verificação pendente" e enfileira a
+/// consulta ao conselho (que leva de 1 a 5 minutos) em QueueNames.DoctorRegistration. A verificação em si
+/// roda no worker: ver VerifyDoctorRegistrationUseCase.
+/// </summary>
 public class RegisterDoctorUseCase(
     IUserQueries userQueries,
-    ICouncilValidationService councilValidation,
     IDoctorRepository doctorRepository,
-    ISpecialtyQueries specialtyQueries,
     IHashService hashService,
     IRoleQueries roleQueries,
     IValidator<DoctorRegistration> validator,
     IUnitOfWork unit,
     IProfessionalRegistrationQueries professionalRegistrationQueries,
     IPersonQueries personQueries,
-    IEmailDispatcherService SendEmail,
+    IEmailDispatcherService sendEmail,
     IGeocodingService geocodingService,
-    TimeProvider timeProvider)
+    IMessageBus messageBus,
+    TimeProvider timeProvider,
+    ILogger<RegisterDoctorUseCase> logger)
 {
 
     public async Task<ResponseDoctor> Register(DoctorRegistration dto)
@@ -47,16 +48,12 @@ public class RegisterDoctorUseCase(
         if (await userQueries.GetUserCredentials(dto.Email) is not null)
             throw new ArgumentException("Esse Email ja está sendo usado, por favor utilize outro.");
 
-        var crmRqes = await councilValidation.ValidateCrmAndRqeAsync(
-            dto.Crm.Trim(),
-            dto.FullName.Trim(),
-            dto.CrmState.Trim());
+        var crmNumber = dto.Crm.Trim();
+        var crmState = dto.CrmState.Trim().ToUpperInvariant();
 
-        if (crmRqes is null)
-            throw new ArgumentException("Não foi possível validar o CRM, por favor verifique se o estado e o CRM e o seu nome estão corretos.");
-
-        if (!crmRqes.Situation)
-            throw new ArgumentException("Você não está apto para usar o nosso software, por favor arrume a sua situação no CFM");
+        // Falha rápida, só com o banco: o usuário descobre agora, e não minutos depois por e-mail.
+        if (await professionalRegistrationQueries.IsRegistrationAlreadyRegistered(crmNumber, crmState))
+            throw new ArgumentException("Esse CRM já está cadastrado, por favor utilize a sua conta.");
 
         var doctorRole = await roleQueries.GetByNameAsync("DOCTOR");
 
@@ -98,17 +95,20 @@ public class RegisterDoctorUseCase(
         }
         else
         {
+            var foreignerDto = dto.Foreigner
+                ?? throw new ArgumentException("Os dados de estrangeiro são obrigatórios para quem não é brasileiro.");
+
             Foreigner foreigner = new Foreigner
             {
                 PersonId = person.Id,
-                BirthCountry = dto!.Foreigner!.BirthCountry,
+                BirthCountry = foreignerDto.BirthCountry,
             };
 
             foreigner.SetPassportDetails(
-                dto.Foreigner.PassportNumber,
-                dto.Foreigner.PassportIssuerCountry,
-                dto.Foreigner.PassportIssueDate,
-                dto.Foreigner.PassportExpirationDate
+                foreignerDto.PassportNumber,
+                foreignerDto.PassportIssuerCountry,
+                foreignerDto.PassportIssueDate,
+                foreignerDto.PassportExpirationDate
                 );
 
             if (dto.Cpf is not null)
@@ -124,45 +124,27 @@ public class RegisterDoctorUseCase(
 
         }
 
+        var now = timeProvider.GetUtcNow().UtcDateTime;
+
+        // Ainda não verificado: Status = Pending, VerificationStatus = Pending e VerificationDate nula.
+        // LastQueuedVerificationAt marca "enfileirado agora"; se o publish abaixo falhar, o
+        // EnqueuePendingRegistrationsJob reenfileira quando esse horário ficar velho.
         var doctor = new Doctor
         {
             PersonId = person.Id,
             Person = person,
-            RqeDoctors = new List<RqeDoctor>()
+            RqeDoctors = new List<RqeDoctor>(),
+            Status = DoctorStatus.Pending,
+            VerificationStatus = VerificationStatus.Pending,
+            LastQueuedVerificationAt = now,
         };
-
-        var professionalRegistration = new ProfessionalRegistration();
-        List<ProfessionalRegistration> professionalRegistrations = new List<ProfessionalRegistration>();
         
-        professionalRegistration.SetRegistration(CouncilType.CRM, dto.Crm, dto.CrmState);
-        professionalRegistration.DoctorId = doctor.Id;
-        
-        List<CrmsResponse> crmsResponses = new List<CrmsResponse>
-        {
-            { new CrmsResponse (dto.CrmState,dto.Crm) }
-        };
-        professionalRegistrations.Add(professionalRegistration);
-        foreach (var crm in crmRqes.Crms)
-        {
-            var crmSplited = crm.Split("-");
+        doctor.MarkAwaitingFirstVerification();
 
-            string crmState = crmSplited[0].Trim();
-            string crmNumber = crmSplited[1].Trim();
-            if(await professionalRegistrationQueries.IsRegistrationAlreadyRegistered(crmNumber, crmState))
-            {
-                throw new ArgumentException("crm ja esta cadastrado, por favor use a sua conta");
-            }
-            professionalRegistration = new ProfessionalRegistration
-            {
-                DoctorId = doctor.Id,
-            };
-
-            professionalRegistration.SetRegistration(CouncilType.CRM, crmNumber, crmState);
-            professionalRegistrations.Add(professionalRegistration);
-            crmsResponses.Add(new CrmsResponse(crmState, crmNumber));
-        }
-
-        doctor.ProfessionalRegistration = professionalRegistrations;
+        // Só o CRM informado. Os demais CRMs e os RQEs entram quando o conselho confirmar (no worker).
+        var professionalRegistration = new ProfessionalRegistration { DoctorId = doctor.Id };
+        professionalRegistration.SetRegistration(CouncilType.CRM, crmNumber, crmState);
+        doctor.ProfessionalRegistration = new List<ProfessionalRegistration> { professionalRegistration };
 
         if (dto.Address is not null)
         {
@@ -216,46 +198,41 @@ public class RegisterDoctorUseCase(
             doctor.Address = address;
         }
 
-        // O CRM acabou de ser confirmado no conselho: essa é a primeira verificação do médico.
-        doctor.MarkCredentialsVerified(timeProvider.GetUtcNow().UtcDateTime);
-
         await doctorRepository.Register(doctor);
-
-        var specialtyNames = crmRqes.Rqes.Select(r => r.Split(";")[0].Trim()).ToList();
-
-        var specialtiesMap = await specialtyQueries.GetSpecialtiesIdsByNames(specialtyNames);
-
-        doctor.Status = DoctorStatus.Approved;
-
-        List<RqeResponse> rqesResponse = new List<RqeResponse>();
-        foreach (var rqe in crmRqes.Rqes)
-        {
-            var rqesSplited = rqe.Split(";");
-            string specialtyName = rqesSplited[0].Trim();
-            string rqeNumber = rqesSplited[1].Trim();
-
-            rqesResponse.Add(new RqeResponse(specialtyName,rqeNumber));
-
-            if (specialtiesMap.TryGetValue(specialtyName, out long specialtyId))
-            {
-                var rqeDoctor = new RqeDoctor { SpecialtyId = specialtyId };
-                rqeDoctor.SetRqeCode(rqeNumber);
-                
-                doctor.RqeDoctors.Add(rqeDoctor);
-                
-                doctor.Status = DoctorStatus.Approved;
-            }
-            else
-            {
-                doctor.Status = DoctorStatus.Pending;
-            }
-        }
-
         await unit.CommitAsync();
         
-        await SendEmail.SendVerificationEmailAsync(user.Id.ToString(), dto.Email, MfaAction.EmailVerification);
+        await TryEnqueueVerificationAsync(doctor.Id);
+        await TrySendVerificationEmailAsync(user.Id, dto.Email);
+
         return new ResponseDoctor(user.Id, doctor.Status);
-        
+    }
+
+    private async Task TryEnqueueVerificationAsync(Guid doctorId)
+    {
+        try
+        {
+            await messageBus.PublishBatchAsync(
+                QueueNames.DoctorRegistration,
+                new[] { new DoctorRegistrationVerificationMessage(Guid.NewGuid(), doctorId) },
+                CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex,
+                "Falha ao enfileirar a verificação do médico {DoctorId}. O EnqueuePendingRegistrationsJob vai reenfileirar",
+                doctorId);
+        }
+    }
+    private async Task TrySendVerificationEmailAsync(Guid userId, string email)
+    {
+        try
+        {
+            await sendEmail.SendVerificationEmailAsync(userId.ToString(), email, MfaAction.EmailVerification);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Cadastro do usuário {UserId} salvo, mas o e-mail de verificação falhou", userId);
+        }
     }
 
     private bool ValidateCpf(string cpf)

@@ -93,6 +93,10 @@ public class Doctor : IAuditable, ISoftDeletable
     public ICollection<ProfessionalRegistration> ProfessionalRegistration { get; set; } = new List<ProfessionalRegistration>();
 
     public ICollection<RqeDoctor> RqeDoctors { get; set; } = new List<RqeDoctor>();
+    
+    public bool AwaitingFirstVerification { get; private set; }
+    
+    public void MarkAwaitingFirstVerification() => AwaitingFirstVerification = true;
 
     /// <summary>
     /// Data da última confirmação bem-sucedida do CRM/RQE no conselho. Nula enquanto o médico nunca foi verificado.
@@ -126,6 +130,7 @@ public class Doctor : IAuditable, ISoftDeletable
         InconclusiveVerificationAttempts = 0;
         FirstInconclusiveVerificationAt = null;
         NextVerificationAttemptAt = null;
+        AwaitingFirstVerification = false;
     }
 
     /// <summary>

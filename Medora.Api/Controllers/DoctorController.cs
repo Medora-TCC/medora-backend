@@ -31,6 +31,7 @@ using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Medora.Application.UseCases.Doctors.RegistrationVerification;
 
 namespace Medora.Api.Controllers;
 
@@ -57,6 +58,7 @@ public class DoctorController(
     UpdateEducationUseCase updateEducationUseCase,
     RemoveEducationUseCase removeEducationUseCase,
     GetDoctorPublicPageUseCase getDoctorPublicPageUseCase,
+    GetVerificationStatusUseCase getVerificationStatusUseCase,
     TimeProvider timeProvider) : ControllerBase
 {
 
@@ -91,19 +93,23 @@ public class DoctorController(
         return Ok(output);
     }
 
-    [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> RegisterDoctor([FromBody] DoctorRegistration dto)
     {
-
         var doctorResponse = await registerDoctor.Register(dto);
+        return Accepted(new { Message = "Cadastro recebido! Estamos validando seu CRM.", Data = doctorResponse });
+    }
 
-        return Ok(new
-        {
-            Message = "Médico cadastrado com sucesso!",
-            Data = doctorResponse
-        });
+    [HttpGet("me/verification-status")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(DoctorVerificationStatusOutput), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetVerificationStatus(CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException();
+        var status = await getVerificationStatusUseCase.Execute(Guid.Parse(userId), ct);
+        return status is null ? NotFound() : Ok(status);
     }
 
     [ProducesResponseType(typeof(IReadOnlyList<DoctorNearbyOutput>), StatusCodes.Status200OK)]

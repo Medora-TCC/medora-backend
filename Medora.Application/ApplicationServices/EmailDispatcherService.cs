@@ -13,9 +13,9 @@ public class EmailDispatcherService(IRedisService redisService, IMessageBus mess
     public async Task SendVerificationEmailAsync(string userId, string email, MfaAction action)
     {
         var secureNumber = RandomNumberGenerator.GetInt32(0, 1_000_000);
-        
+
         var code = secureNumber.ToString("D6");
-        
+
         await redisService.SetAsync($"{action.ToValue()}:{userId}", code, TimeSpan.FromMinutes(15), CacheCondition.Always);
 
         await messageBus.PublishAsync("email_queue",
@@ -45,5 +45,54 @@ public class EmailDispatcherService(IRedisService redisService, IMessageBus mess
                     ["ip_address"] = ipAddress
                 })
             );
+    }
+
+    /// <summary>
+    /// Resultado positivo da primeira verificação do CRM. Com <paramref name="needsSpecialtyReview"/>,
+    /// o CRM foi confirmado mas há RQE aguardando revisão manual (o texto do e-mail muda).
+    /// </summary>
+    public async Task SendDoctorVerificationApprovedAsync(
+        string email, string doctorFullName, bool needsSpecialtyReview, string loginUrl)
+    {
+        var subject = needsSpecialtyReview
+            ? "Seu CRM foi confirmado - Medora"
+            : "Seu cadastro foi aprovado - Medora";
+
+        await messageBus.PublishAsync(QueueNames.Email,
+            new SendEmailMessage(email, subject, "DoctorVerificationApproved",
+                new Dictionary<string, string>
+                {
+                    ["doctor_name"] = FirstName(doctorFullName),
+                    // Scriban trata qualquer string não vazia como verdadeira: o template compara com "true".
+                    ["needs_specialty_review"] = needsSpecialtyReview ? "true" : "false",
+                    ["login_url"] = loginUrl
+                }));
+    }
+
+    /// <summary>
+    /// Resultado negativo da primeira verificação. <paramref name="reason"/> é exibido ao médico.
+    /// <paramref name="reviewUrl"/> é opcional: sem ele, o e-mail orienta a procurar o suporte.
+    /// </summary>
+    public async Task SendDoctorVerificationRejectedAsync(
+        string email, string doctorFullName, string reason, string? reviewUrl = null)
+    {
+        await messageBus.PublishAsync(QueueNames.Email,
+            new SendEmailMessage(email, "Não conseguimos confirmar seu cadastro - Medora", "DoctorVerificationRejected",
+                new Dictionary<string, string>
+                {
+                    ["doctor_name"] = FirstName(doctorFullName),
+                    ["reason"] = reason,
+                    // Sempre enviado (vazio = sem botão): o template testa review_url != "".
+                    ["review_url"] = reviewUrl ?? string.Empty
+                }));
+    }
+
+    private static string FirstName(string fullName)
+    {
+        var first = fullName
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault();
+
+        return string.IsNullOrEmpty(first) ? "doutor(a)" : first;
     }
 }

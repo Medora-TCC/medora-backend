@@ -1,6 +1,7 @@
 using Medora.Application.Configuration;
 using Medora.Application.Interfaces.Data;
 using Medora.Infrastructure.Configuration;
+using Medora.Worker;
 using Medora.Worker.Jobs.Configuration;
 using Medora.Worker.Observability;
 using Medora.Worker.Workers;
@@ -15,6 +16,8 @@ builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddHostedService<SignatureWorker>();
 builder.Services.AddHostedService<SignatureReconciliationWorker>();
 builder.Services.AddHostedService<DoctorVerificationWorker>();
+builder.Services.AddHostedService<DoctorRegistrationVerificationWorker>();
+
 
 builder.Services.AddSingleton<WorkerMetrics>();
 

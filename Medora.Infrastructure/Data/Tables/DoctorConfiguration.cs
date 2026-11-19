@@ -37,6 +37,9 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
         builder.Property(d => d.Languages)
             .HasColumnType("text[]");
 
+        builder.Property(d => d.AwaitingFirstVerification)
+            .HasDefaultValue(false);
+
         builder.Property(d => d.LastQueuedVerificationAt);
 
         builder.Property(d => d.InconclusiveVerificationAttempts);
