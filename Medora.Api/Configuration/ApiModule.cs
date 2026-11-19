@@ -1,12 +1,14 @@
 ﻿using FluentValidation;
+using Medora.Api.Filters;
+using Medora.Application.Interfaces.Services.Audit;
+using Medora.Application.Interfaces.Services.Security;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Application.UseCases.Doctors.Register;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
-using System.Text;
 using System.Security.Claims;
-using Medora.Application.Interfaces.Services.Security;
+using System.Text;
 
 namespace Medora.Api.Configuration;
 
@@ -15,6 +17,8 @@ public static class ApiModule
     public static void AddApiServices(this IServiceCollection services, IConfiguration config)
     {
         services.AddValidatorsFromAssemblyContaining<DoctorRegistrationValidator>();
+        services.AddScoped<IAuditActorContext, HttpAuditActorContext>();
+
 
         services.AddAuthentication(options =>
             {
