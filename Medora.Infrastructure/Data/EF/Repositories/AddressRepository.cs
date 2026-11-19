@@ -14,4 +14,15 @@ public class AddressRepository(AppDbContext context) : IAddressRepository
             .OrderBy(ad => ad.Id)
             .FirstOrDefaultAsync();
     }
+
+    public Task<Address?> GetForUpdateByDoctorIdAsync(Guid doctorId) =>
+        context.Set<Address>()
+            .Where(ad => ad.DoctorId == doctorId)
+            .OrderBy(ad => ad.Id)
+            .FirstOrDefaultAsync();
+
+    public async Task AddAsync(Address address)
+    {
+        await context.Set<Address>().AddAsync(address);
+    }
 }
