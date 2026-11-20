@@ -52,6 +52,9 @@ public static class AuditProcesses
     [Description("UpdateMedicalRecord")]
     public const string UpdateMedicalRecord = "UpdateMedicalRecord";
 
+    [Description("FinalizeMedicalRecord")]
+    public const string FinalizeMedicalRecord = "FinalizeMedicalRecord";
+
     [Description("IssuePrescription")]
     public const string IssuePrescription = "IssuePrescription";
 

@@ -20,6 +20,7 @@ public static class AuditRetentionPolicy
         [AuditProcesses.SignDocument] = MedicalAndLegal,
         [AuditProcesses.AcceptTelemedicineConsent] = MedicalAndLegal,
         [AuditProcesses.DataChange] = MedicalAndLegal,
+        [AuditProcesses.FinalizeMedicalRecord] = MedicalAndLegal,
     };
 
     /// <summary>

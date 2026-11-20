@@ -20,6 +20,8 @@ public class AuditRetentionWorker(
 {
     private static readonly TimeSpan Interval = TimeSpan.FromDays(1);
 
+    private static readonly TimeSpan WorkerLogsRetention = TimeSpan.FromDays(90);
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(Interval);
@@ -65,6 +67,15 @@ public class AuditRetentionWorker(
             if (deleted > 0)
                 deletedByRule[process ?? "General"] = deleted;
         }
+
+        var workerLogsCutoff = timeProvider.GetUtcNow() - WorkerLogsRetention;
+
+        var deletedWorkerLogs = await db.WorkerEventLogs
+    .Where(w => w.CreatedAt < workerLogsCutoff)
+    .ExecuteDeleteAsync(cancellationToken);
+
+        if (deletedWorkerLogs > 0)
+            deletedByRule["WorkerEventLogs"] = deletedWorkerLogs;
 
         if (deletedByRule.Count > 0)
         {

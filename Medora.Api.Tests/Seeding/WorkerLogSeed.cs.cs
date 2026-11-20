@@ -26,7 +26,6 @@ public static class WorkerLogSeed
 
         foreach (var doctorId in doctorIds)
         {
-            var correlationId = Guid.NewGuid().ToString("N");
             var at = now.AddDays(-faker.Random.Double(0.5, 7));
             var outcome = faker.Random.WeightedRandom(
                 ["succeeded", "retry-then-succeeded", "still-retrying", "failed"],
@@ -35,23 +34,23 @@ public static class WorkerLogSeed
             switch (outcome)
             {
                 case "succeeded":
-                    Add(db, at, WorkerEventType.VerificationSucceeded, "Information", doctorId, correlationId,
+                    Add(db, at, WorkerEventType.VerificationSucceeded, "Information", doctorId,
                         retryCount: 0, durationMs: faker.Random.Long(800, 4500));
                     break;
 
                 case "retry-then-succeeded":
-                    AddRetry(db, faker, at, doctorId, correlationId, attempt: 1);
-                    Add(db, at.AddHours(1), WorkerEventType.VerificationSucceeded, "Information", doctorId, correlationId,
+                    AddRetry(db, faker, at, doctorId, attempt: 1);
+                    Add(db, at.AddHours(1), WorkerEventType.VerificationSucceeded, "Information", doctorId,
                         retryCount: 1, durationMs: faker.Random.Long(1500, 6000));
                     break;
 
                 case "still-retrying":
                     for (var attempt = 1; attempt <= 3; attempt++)
-                        AddRetry(db, faker, at.AddHours((attempt - 1) * 6), doctorId, correlationId, attempt);
+                        AddRetry(db, faker, at.AddHours((attempt - 1) * 6), doctorId, attempt);
                     break;
 
                 case "failed":
-                    Add(db, at, WorkerEventType.VerificationFailed, "Error", doctorId, correlationId,
+                    Add(db, at, WorkerEventType.VerificationFailed, "Error", doctorId,
                         retryCount: 0, durationMs: faker.Random.Long(500, 2500),
                         exception: Thrown(new InvalidOperationException(
                             "O conselho retornou um registro com situação incompatível com o cadastro.")));
@@ -59,14 +58,13 @@ public static class WorkerLogSeed
             }
         }
 
-        // mensagem malformada: sem médico, testa os eventos que não estão ligados a ninguém
         Add(db, now.AddDays(-2), WorkerEventType.InvalidPayload, "Warning", doctorId: null,
-            Guid.NewGuid().ToString("N"), retryCount: 0, durationMs: 3);
+            retryCount: 0, durationMs: 3);
 
         await db.SaveChangesAsync();
     }
 
-    private static void AddRetry(AppDbContext db, Faker faker, DateTimeOffset at, Guid doctorId, string correlationId, int attempt)
+    private static void AddRetry(AppDbContext db, Faker faker, DateTimeOffset at, Guid doctorId, int attempt)
     {
         var properties = JsonSerializer.Serialize(new
         {
@@ -74,7 +72,7 @@ public static class WorkerLogSeed
             NextAttemptAt = at.AddHours(6),
         });
 
-        Add(db, at, WorkerEventType.VerificationRetryScheduled, "Warning", doctorId, correlationId,
+        Add(db, at, WorkerEventType.VerificationRetryScheduled, "Warning", doctorId,
             retryCount: attempt, durationMs: faker.Random.Long(20_000, 30_000),
             exception: Thrown(new HttpRequestException(
                 "O serviço de consulta do conselho está indisponível.", null, HttpStatusCode.ServiceUnavailable)),
@@ -83,10 +81,12 @@ public static class WorkerLogSeed
 
     private static void Add(
         AppDbContext db, DateTimeOffset createdAt, WorkerEventType type, string level,
-        Guid? doctorId, string correlationId, int retryCount, long durationMs,
+        Guid? doctorId, int retryCount, long durationMs,
         Exception? exception = null, string? properties = null)
     {
         var deliveryTag = (ulong)Random.Shared.NextInt64(1, 100_000);
+
+        var correlationId = Guid.NewGuid().ToString("N");
 
         var log = WorkerEventLog.Create(Source, type, level, doctorId, correlationId, deliveryTag,
             retryCount, durationMs, exception, properties);
