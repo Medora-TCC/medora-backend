@@ -83,14 +83,14 @@
                     </div>
 
                     <div class="body-content">
-                        <h2>Olá, {{ recipient_name | escape }}.</h2>
+                        <h2>Olá, {{ recipient_name | html.escape }}.</h2>
 
                         <p>A consulta abaixo no <strong>Medora</strong> foi <strong>cancelada</strong>:</p>
 
                         <div class="details">
-                            <p class="when">{{ appointment_datetime | escape }}</p>
-                            <p><strong>Paciente:</strong> {{ patient_name | escape }}</p>
-                            <p><strong>Médico(a):</strong> {{ doctor_name | escape }}</p>
+                            <p class="when">{{ appointment_datetime | html.escape }}</p>
+                            <p><strong>Paciente:</strong> {{ patient_name | html.escape }}</p>
+                            <p><strong>Médico(a):</strong> {{ doctor_name | html.escape }}</p>
                         </div>
 
                         <p>Este horário voltou a ficar disponível na agenda. Se o cancelamento não foi você quem pediu, entre em contato com o suporte.</p>

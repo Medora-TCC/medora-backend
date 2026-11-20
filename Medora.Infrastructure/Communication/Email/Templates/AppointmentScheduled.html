@@ -83,14 +83,14 @@
                     </div>
 
                     <div class="body-content">
-                        <h2>Olá, {{ recipient_name | escape }}.</h2>
+                        <h2>Olá, {{ recipient_name | html.escape }}.</h2>
 
                         <p>Sua consulta no <strong>Medora</strong> foi agendada. Seguem os detalhes:</p>
 
                         <div class="details">
-                            <p class="when">{{ appointment_datetime | escape }}</p>
-                            <p><strong>Paciente:</strong> {{ patient_name | escape }}</p>
-                            <p><strong>Médico(a):</strong> {{ doctor_name | escape }}</p>
+                            <p class="when">{{ appointment_datetime | html.escape }}</p>
+                            <p><strong>Paciente:</strong> {{ patient_name | html.escape }}</p>
+                            <p><strong>Médico(a):</strong> {{ doctor_name | html.escape }}</p>
                         </div>
 
                         <p>O horário exibido acima está no fuso do consultório. Se precisar cancelar, faça isso com pelo menos <strong>24 horas</strong> de antecedência.</p>
