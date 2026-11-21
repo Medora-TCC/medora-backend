@@ -454,6 +454,11 @@ namespace Medora.Infrastructure.Data.EF.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<int>("RegistrationCorrectionAttempts")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
@@ -466,6 +471,10 @@ namespace Medora.Infrastructure.Data.EF.Migrations
 
                     b.Property<DateTime?>("VerificationDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("VerificationRejectionReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("VerificationStatus")
                         .IsRequired()

@@ -131,6 +131,7 @@ public class Doctor : IAuditable, ISoftDeletable
         FirstInconclusiveVerificationAt = null;
         NextVerificationAttemptAt = null;
         AwaitingFirstVerification = false;
+        VerificationRejectionReason = null;
     }
 
     /// <summary>
@@ -145,6 +146,50 @@ public class Doctor : IAuditable, ISoftDeletable
         NextVerificationAttemptAt = VerificationRetrySchedule.NextAttemptAt(FirstInconclusiveVerificationAt.Value, now);
         VerificationStatus = VerificationStatus.Inconclusive;
     }
+    
+    public const int MaxRegistrationCorrectionAttempts = 5;
+ 
+    /// <summary>Motivo da última rejeição na verificação do CRM (o mesmo texto do e-mail). Nulo se não rejeitado.</summary>
+    public string? VerificationRejectionReason { get; private set; }
+    
+    /// <summary>Quantas vezes o médico reenviou o cadastro corrigido. Limita o uso (cada consulta ao CFM é cobrada).</summary>
+    public int RegistrationCorrectionAttempts { get; private set; }
+ 
+    public bool CanCorrectRegistration =>
+        Status == DoctorStatus.Rejected
+        && VerificationStatus == VerificationStatus.Completed
+        && RegistrationCorrectionAttempts < MaxRegistrationCorrectionAttempts;
+ 
+    public int CorrectionAttemptsLeft => Math.Max(0, MaxRegistrationCorrectionAttempts - RegistrationCorrectionAttempts);
+ 
+    /// <summary>Rejeição conclusiva, guardando o motivo para a tela de correção.</summary>
+    public void RegisterRejection(string reason, DateTime now)
+    {
+        RegisterConclusiveVerification(DoctorStatus.Rejected, now);
+        VerificationRejectionReason = reason;
+    }
+ 
+    /// <summary>
+    /// Reenvio do cadastro corrigido: volta para "verificação pendente" no fluxo de PRIMEIRA verificação
+    /// (AwaitingFirstVerification), que é o consumido pela fila doctor_registration_queue.
+    /// </summary>
+    public void ResubmitForVerification(DateTime now)
+    {
+        if (!CanCorrectRegistration)
+            throw new InvalidOperationException("O cadastro não está aguardando correção.");
+ 
+        RegistrationCorrectionAttempts++;
+        Status = DoctorStatus.Pending;
+        VerificationStatus = VerificationStatus.Pending;
+        VerificationDate = null;
+        VerificationRejectionReason = null;
+        AwaitingFirstVerification = true;
+        LastQueuedVerificationAt = now;
+        InconclusiveVerificationAttempts = 0;
+        FirstInconclusiveVerificationAt = null;
+        NextVerificationAttemptAt = null;
+    }
+
 
     public DateTime? DeletedAt { get ; set; }
     public DateTime CreatedAt { get; set; }

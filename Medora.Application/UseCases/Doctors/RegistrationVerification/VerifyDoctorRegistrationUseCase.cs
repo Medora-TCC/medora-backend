@@ -38,8 +38,6 @@ public class VerifyDoctorRegistrationUseCase(
     IEmailDispatcherService emailDispatcher,
     IUnitOfWork unit,
     TimeProvider clock,
-    IUserQueries userQueries,
-    IPersonQueries personQueries,
     ILogger<VerifyDoctorRegistrationUseCase> logger)
 {
     public async Task<RegistrationVerificationOutcome> Verify(Guid doctorId, CancellationToken ct)
@@ -149,7 +147,8 @@ public class VerifyDoctorRegistrationUseCase(
 
         foreach (var registration in additional)
             doctor.ProfessionalRegistration.Add(registration);
-        foreach (var rqeDoctor in rqeDoctors)
+        // Reenvio após correção: o médico pode já ter RQEs gravados; não duplicar a mesma especialidade.
+        foreach (var rqeDoctor in rqeDoctors.Where(n => doctor.RqeDoctors.All(e => e.SpecialtyId != n.SpecialtyId)))
             doctor.RqeDoctors.Add(rqeDoctor);
 
         doctor.RegisterConclusiveVerification(
@@ -189,10 +188,10 @@ public class VerifyDoctorRegistrationUseCase(
     private async Task<RegistrationVerificationOutcome> RejectAsync(
         Doctor doctor, string reason, DateTime now, string name, string email, CancellationToken ct)
     {
-        doctor.RegisterConclusiveVerification(DoctorStatus.Rejected, now);
+        doctor.RegisterRejection(reason, now);
         await unit.CommitAsync(ct);
 
-        await TryNotifyAsync(doctor.Id, () => emailDispatcher.SendDoctorVerificationRejectedAsync(email, name,  reason));
+        await TryNotifyAsync(doctor.Id, () => emailDispatcher.SendDoctorVerificationRejectedAsync(email, name,  reason, "http://localhost:5173/medico/conta/dados-profissionais"));
 
         return new RegistrationVerificationOutcome(RegistrationVerificationResult.Rejected, reason);
     }

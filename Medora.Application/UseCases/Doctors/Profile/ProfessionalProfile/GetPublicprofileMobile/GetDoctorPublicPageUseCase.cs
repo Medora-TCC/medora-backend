@@ -52,7 +52,7 @@ public class GetDoctorPublicPageUseCase(
             Educations: profile.Educations.Select(ToPublic).ToList(),
             Experiences: profile.Experiences.Select(ToPublic).ToList(),
             VerificationDate: header.VerificationDate,
-            VerificationBadge: CredentialVerification.BadgeAt(header.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
+            VerificationBadge: CredentialVerification.BadgeAt(timeProvider.GetUtcNow().UtcDateTime, header.VerificationDate));
     }
 
     public async Task<DoctorPublicPageResponse> ExecuteForOwner(Guid userId)

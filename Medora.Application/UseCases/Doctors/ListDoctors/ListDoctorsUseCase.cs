@@ -41,5 +41,5 @@ public class ListDoctorsUseCase(
             row.RatingCount,
             row.HasPhoto,
             row.VerificationDate,
-            CredentialVerification.BadgeAt(row.VerificationDate, now));
+            CredentialVerification.BadgeAt(now, row.VerificationDate));
 }

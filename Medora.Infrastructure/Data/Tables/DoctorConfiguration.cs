@@ -31,6 +31,12 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .HasMaxLength(50)
             .HasConversion<string>()
             .IsRequired();
+        
+        builder.Property(d => d.VerificationRejectionReason)
+            .HasMaxLength(500);
+
+        builder.Property(d => d.RegistrationCorrectionAttempts)
+            .HasDefaultValue(0);
 
         builder.Property(d => d.Bio)
             .HasMaxLength(2000);

@@ -13,7 +13,7 @@ public class CredentialVerificationTests
     [Fact]
     public void BadgeAt_NeverVerified_ReturnsNull()
     {
-        Assert.Null(CredentialVerification.BadgeAt(null, DaysAfter(0)));
+        Assert.Null(CredentialVerification.BadgeAt(DaysAfter(0), null, null));
     }
 
     [Fact]

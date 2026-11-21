@@ -26,5 +26,7 @@ public interface IDoctorVerificationRepository
     Task<IReadOnlyList<Guid>> ClaimRegistrationsToEnqueueAsync(
         int batchSize, DateTime now, DateTime staleCutOff, CancellationToken ct);
     
+    Task<Doctor?> GetForCorrectionAsync(Guid userId, CancellationToken ct);
+    
     Task<DoctorVerificationStatusOutput?> GetStatusAsync(Guid userId, CancellationToken ct);
 }

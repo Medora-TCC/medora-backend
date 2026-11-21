@@ -116,14 +116,21 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
             .Include(d => d.Person)
             .ThenInclude(p => p.User)
             .Include(d => d.ProfessionalRegistration)
+            .Include(d => d.RqeDoctors)   // para não duplicar RQEs quando o médico reenvia a correção
             .FirstOrDefaultAsync(d => d.Id == doctorId && d.AwaitingFirstVerification, ct);
+    
+    public Task<Doctor?> GetForCorrectionAsync(Guid userId, CancellationToken ct) =>
+        context.Doctors
+            .Include(d => d.Person)
+            .Include(d => d.ProfessionalRegistration)
+            .FirstOrDefaultAsync(d => d.Person.User.Id == userId, ct);
 
     public async Task<IReadOnlyList<Guid>> ClaimRegistrationsToEnqueueAsync(
         int batchSize, DateTime now, DateTime staleCutOff, CancellationToken ct)
     {
         var pending = VerificationStatus.Pending;
-        var pendingStatus = nameof(VerificationStatus.Pending);
-        var inconclusiveStatus = nameof(VerificationStatus.Inconclusive);
+        var pendingStatus = VerificationStatus.Pending.ToString();
+        var inconclusiveStatus = VerificationStatus.Inconclusive.ToString();
 
         await unitOfWork.BeginTransactionAsync(ct);
         
@@ -157,10 +164,27 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
         return ids;
     }
     
-    public Task<DoctorVerificationStatusOutput?> GetStatusAsync(Guid userId, CancellationToken ct) =>
-        context.Doctors
+    public async Task<DoctorVerificationStatusOutput?> GetStatusAsync(Guid userId, CancellationToken ct)
+    {
+        return await context.Doctors
             .AsNoTracking()
             .Where(d => d.Person.User.Id == userId)
-            .Select(d => new DoctorVerificationStatusOutput(d.Status, d.VerificationStatus, d.VerificationDate))
+            .Select(d => new DoctorVerificationStatusOutput(
+                d.Status,
+                d.VerificationStatus,
+                d.VerificationDate,
+                d.VerificationRejectionReason,
+                d.ProfessionalRegistration
+                    .Where(r => r.CouncilType == CouncilType.CRM)
+                    .Select(r => r.CouncilNumber).FirstOrDefault(),
+                d.ProfessionalRegistration
+                    .Where(r => r.CouncilType == CouncilType.CRM)
+                    .Select(r => r.CouncilState).FirstOrDefault(),
+                d.Person.FullName,
+                d.Status == DoctorStatus.Rejected
+                && d.VerificationStatus == VerificationStatus.Completed
+                && d.RegistrationCorrectionAttempts < Doctor.MaxRegistrationCorrectionAttempts,
+                Math.Max(0, Doctor.MaxRegistrationCorrectionAttempts - d.RegistrationCorrectionAttempts)))
             .FirstOrDefaultAsync(ct);
+    }
 }

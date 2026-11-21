@@ -284,7 +284,9 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                pr.""{nameof(ProfessionalRegistration.CouncilNumber)}"" AS ""{nameof(ProfessionalRegistrationItem.CouncilNumber)}"",
                pr.""{nameof(ProfessionalRegistration.CouncilState)}""  AS ""{nameof(ProfessionalRegistrationItem.CouncilState)}""
         FROM ""ProfessionalRegistrations"" pr
+        RIGHT JOIN ""Doctors"" d
         WHERE pr.""{nameof(ProfessionalRegistration.DoctorId)}"" = @DoctorId
+          AND d.""{nameof(Doctor.Status)}"" <> 2
           AND pr.""{nameof(ProfessionalRegistration.DeletedAt)}"" IS NULL
         ORDER BY pr.""{nameof(ProfessionalRegistration.Id)}""";
 

@@ -7,7 +7,13 @@ namespace Medora.Application.UseCases.Doctors.RegistrationVerification;
 public record DoctorVerificationStatusOutput(
     DoctorStatus DoctorStatus,
     VerificationStatus VerificationStatus,
-    DateTime? VerifiedAt);
+    DateTime? VerifiedAt,
+    string? RejectionReason,
+    string? Crm,
+    string? CrmState,
+    string? FullName,
+    bool CanCorrect,
+    int CorrectionAttemptsLeft);
 
 public record RegistrationRetrySchedule(int Attempts, DateTime FirstInconclusiveAt, DateTime? NextAttemptAt);
 
