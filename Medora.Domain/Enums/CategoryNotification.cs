@@ -13,5 +13,6 @@ public enum CategoryNotification
     AppointmentCanceled,
     AppointmentRescheduleNeeded,
     PaymentApproved,
-    PaymentRefunded
+    PaymentRefunded,
+    AppointmentCompleted
 }
