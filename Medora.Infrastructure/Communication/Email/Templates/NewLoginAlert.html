@@ -109,21 +109,15 @@
                         <table cellpadding="0" cellspacing="0">
                             <tr>
                                 <td class="label">Dispositivo/Navegador:</td>
-                                <td>{{ device_info | escape }}</td>
+                                <td>{{ device_info | html.escape }}</td>
                             </tr>
                             <tr>
                                 <td class="label">Data e Horário:</td>
-                                <td>{{ login_time | escape }}</td>
+                                <td>{{ login_time | html.escape }}</td>
                             </tr>
-                            <!-- 
-                             <tr>
-                                 <td class="label">Local aproximado:</td>
-                                 <td>{{ location | escape }}</td>
-                             </tr>
-                            -->
                             <tr>
                                 <td class="label">Endereço IP:</td>
-                                <td>{{ ip_address | escape }}</td>
+                                <td>{{ ip_address | html.escape }}</td>
                             </tr>
 
                         </table>

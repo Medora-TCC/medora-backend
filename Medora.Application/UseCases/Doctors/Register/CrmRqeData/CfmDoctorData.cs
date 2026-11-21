@@ -15,6 +15,7 @@ public class CfmDoctorData
 
     [JsonPropertyName("outras_inscricoes")]
     public string? OthersInscriptions { get; set; }
-
+    
+    [JsonPropertyName("inscricao")]
     public string? Inscription { get; set; }
 }

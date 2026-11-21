@@ -2,11 +2,24 @@
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
+using Medora.Application.UseCases.Doctors.Register.CrmRqeData;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Microsoft.Extensions.Logging;
 
 namespace Medora.Application.UseCases.Doctors.RegistrationVerification;
+
+public enum RegistrationVerificationResult
+{
+    /// <summary>Mensagem duplicada ou médico já processado: nada foi feito.</summary>
+    Skipped,
+    Approved,
+    /// <summary>Aprovado pelo conselho, mas com RQE sem especialidade mapeada: fica Pending para revisão.</summary>
+    PendingSpecialtyReview,
+    Rejected
+}
+
+public record RegistrationVerificationOutcome(RegistrationVerificationResult Result, string? Reason = null);
 
 /// <summary>
 /// Primeira verificação do médico recém-cadastrado: era o trecho "council + CRMs + RQEs + status"
@@ -29,15 +42,15 @@ public class VerifyDoctorRegistrationUseCase(
     IPersonQueries personQueries,
     ILogger<VerifyDoctorRegistrationUseCase> logger)
 {
-    public async Task Verify(Guid doctorId, CancellationToken ct)
+    public async Task<RegistrationVerificationOutcome> Verify(Guid doctorId, CancellationToken ct)
     {
         var doctor = await repository.GetForVerificationAsync(doctorId, ct);
 
 
         // Idempotência: a entrega do RabbitMQ é "pelo menos uma vez", e o reconciliador pode reenfileirar.
         if (doctor is null || doctor.VerificationStatus != VerificationStatus.Pending)
-            return;
-        
+            return new RegistrationVerificationOutcome(RegistrationVerificationResult.Skipped);
+
         var email = doctor.Person.User.Email;
         var name = doctor.Person.FullName;
 
@@ -46,33 +59,39 @@ public class VerifyDoctorRegistrationUseCase(
         var primary = doctor.ProfessionalRegistration.FirstOrDefault(r => r.CouncilType == CouncilType.CRM);
         if (primary is null)
         {
-            await RejectAsync(doctor, "Nenhum CRM foi informado no cadastro.", now, name, email, ct);
-            return;
+            return await RejectAsync(doctor, "Nenhum CRM foi informado no cadastro.", now, name, email, ct);
         }
 
         // Pode levar de 1 a 5 minutos. Qualquer exceção aqui (timeout, 5xx, 429...) sobe para o worker.
-        var crmRqes = await councilValidation.ValidateCrmAndRqeAsync(
+        var lookup = await councilValidation.LookupAsync(
             primary.CouncilNumber.Trim(),
             doctor.Person.FullName.Trim(),
             primary.CouncilState.Trim(),
             ct);
 
-        if (crmRqes is null)
+        switch (lookup.Status)
         {
-            await RejectAsync(doctor,
-                "Não foi possível validar o CRM. Verifique se o estado, o número do CRM e o seu nome estão corretos.",
-                now, name, email, ct);
-            return;
+            case CouncilLookupStatus.NotFound:
+                return await RejectAsync(doctor,
+                    "Não encontramos esse CRM no CFM. Verifique o número e o estado (UF) informados.",
+                    now, name, email, ct);
+
+            case CouncilLookupStatus.NameMismatch:
+                return await RejectAsync(doctor,
+                    "O nome informado não confere com o registrado no CFM para este CRM. " +
+                    "Informe seu nome completo exatamente como consta no CFM.",
+                    now, name, email, ct);
         }
+
+        var crmRqes = lookup.Data!;
 
         if (!crmRqes.Situation)
         {
-            await RejectAsync(doctor,
-                "Seu registro não está regular no CFM. Regularize sua situação e tente novamente.",
+            return await RejectAsync(doctor,
+                BuildNotRegularReason(lookup.Situation, crmRqes.Crms),
                 now, name, email, ct);
-            return;
         }
-        
+
         var known = doctor.ProfessionalRegistration
             .Select(r => (Number: r.CouncilNumber.Trim(), State: r.CouncilState.Trim().ToUpperInvariant()))
             .ToHashSet();
@@ -86,23 +105,22 @@ public class VerifyDoctorRegistrationUseCase(
 
             var state = parts[0].ToUpperInvariant();
             var number = parts[1];
-            
+
             if (!known.Add((number, state)))
                 continue;
 
             if (await professionalRegistrationQueries.IsRegistrationAlreadyRegistered(number, state))
             {
-                await RejectAsync(doctor,
+                return await RejectAsync(doctor,
                     "Um dos seus registros profissionais já está vinculado a outra conta. Use a sua conta existente.",
                     now, name, email, ct);
-                return;
             }
 
             var registration = new ProfessionalRegistration { DoctorId = doctor.Id };
             registration.SetRegistration(CouncilType.CRM, number, state);
             additional.Add(registration);
         }
-        
+
         var rqes = crmRqes.Rqes
             .Select(TryParseRqe)
             .Where(r => r is not null)
@@ -133,14 +151,18 @@ public class VerifyDoctorRegistrationUseCase(
             doctor.ProfessionalRegistration.Add(registration);
         foreach (var rqeDoctor in rqeDoctors)
             doctor.RqeDoctors.Add(rqeDoctor);
-        
+
         doctor.RegisterConclusiveVerification(
             needsSpecialtyReview ? DoctorStatus.Pending : DoctorStatus.Approved, now);
 
         await unit.CommitAsync(ct);
-        
+
 
         await TryNotifyAsync(doctor.Id, () => emailDispatcher.SendDoctorVerificationApprovedAsync(email, name, needsSpecialtyReview, "https://localhost:5173/login"));
+
+        return new RegistrationVerificationOutcome(needsSpecialtyReview
+            ? RegistrationVerificationResult.PendingSpecialtyReview
+            : RegistrationVerificationResult.Approved);
     }
 
     /// <summary>
@@ -164,12 +186,15 @@ public class VerifyDoctorRegistrationUseCase(
             doctor.NextVerificationAttemptAt);
     }
 
-    private async Task RejectAsync(Doctor doctor, string reason, DateTime now, string name, string email, CancellationToken ct)
+    private async Task<RegistrationVerificationOutcome> RejectAsync(
+        Doctor doctor, string reason, DateTime now, string name, string email, CancellationToken ct)
     {
         doctor.RegisterConclusiveVerification(DoctorStatus.Rejected, now);
         await unit.CommitAsync(ct);
 
         await TryNotifyAsync(doctor.Id, () => emailDispatcher.SendDoctorVerificationRejectedAsync(email, name,  reason));
+
+        return new RegistrationVerificationOutcome(RegistrationVerificationResult.Rejected, reason);
     }
 
     private async Task TryNotifyAsync(Guid doctorId, Func<Task> notify)
@@ -182,6 +207,18 @@ public class VerifyDoctorRegistrationUseCase(
         {
             logger.LogError(ex, "Verificação do médico {DoctorId} concluída, mas a notificação falhou", doctorId);
         }
+    }
+
+    // Um CRM "Transferido" é comum: o médico está ativo em outra UF. Nesse caso orientamos a usar o CRM atual.
+    private static string BuildNotRegularReason(string? situation, IEnumerable<string> activeCrms)
+    {
+        var current = activeCrms.Select(c => c.Replace('-', '/')).ToList();
+
+        if (string.Equals(situation, "Transferido", StringComparison.OrdinalIgnoreCase) && current.Count > 0)
+            return $"Seu CRM informado foi transferido. Informe o CRM atual: {string.Join(", ", current)}.";
+
+        var label = string.IsNullOrWhiteSpace(situation) ? "" : $" (situação no CFM: {situation})";
+        return $"Seu registro não está regular no CFM{label}. Regularize sua situação e tente novamente.";
     }
 
     private static (string Specialty, string Code)? TryParseRqe(string entry)

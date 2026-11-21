@@ -9,4 +9,10 @@ public interface ICouncilValidationService
         string name,
         string uf,
         CancellationToken cancellationToken = default);
+
+    Task<CouncilLookupResult> LookupAsync(
+        string inscription,
+        string name,
+        string uf,
+        CancellationToken cancellationToken = default);
 }

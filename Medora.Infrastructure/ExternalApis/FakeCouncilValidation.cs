@@ -51,6 +51,11 @@ public class FakeCouncilValidation : ICouncilValidationService
 #pragma warning restore CS8604 // Possible null reference argument.
     }
 
+    public Task<CouncilLookupResult> LookupAsync(string inscription, string name, string uf, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
     private CrmRqeResponse? TreatedJsonCrmRqe(CfmDoctorData data)
     {
         var specialties = data.Specialties![0]!.Split(",");
