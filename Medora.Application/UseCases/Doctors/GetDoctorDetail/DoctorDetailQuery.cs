@@ -18,4 +18,5 @@ public record DoctorDetailQuery(
     decimal? RatingAverage,
     long RatingCount,
     bool HasPhoto,
+    long? PhotoVersion,
     DateTime? VerificationDate);

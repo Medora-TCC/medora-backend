@@ -1,4 +1,4 @@
-using Medora.Application.Helpers;
+﻿using Medora.Application.Helpers;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +7,7 @@ namespace Medora.Infrastructure.Data.EF;
 
 /// <summary>
 /// Gera os avisos do paciente (sino do app e push) a partir do que muda ao salvar: consulta confirmada,
-/// cancelada ou a remarcar, e reembolso. Fica num lugar só para nenhum caminho (médico, prazo expirado,
+/// cancelada, a remarcar ou concluída, e reembolso. Fica num lugar só para nenhum caminho (médico, prazo expirado,
 /// bloqueio de agenda, webhook) esquecer de avisar.
 /// </summary>
 internal static class PatientNotifications
@@ -24,7 +24,8 @@ internal static class PatientNotifications
             .Where(e => e.Property(a => a.Status).IsModified
                         && !Equals(e.Property(a => a.Status).OriginalValue, e.Property(a => a.Status).CurrentValue))
             .Select(e => e.Entity)
-            .Where(a => a.Status is AppointmentStatus.Confirmed or AppointmentStatus.Canceled or AppointmentStatus.RescheduleNeeded)
+            .Where(a => a.Status is AppointmentStatus.Confirmed or AppointmentStatus.Canceled or AppointmentStatus.RescheduleNeeded
+                        or AppointmentStatus.Completed)
             .ToList();
 
         var refunds = db.ChangeTracker.Entries<Payment>()
@@ -88,6 +89,16 @@ internal static class PatientNotifications
                         "Consulta precisa ser remarcada",
                         $"O horário de {when} com {contact.DoctorName} não vai acontecer. Escolha um novo horário no app.",
                         CategoryNotification.AppointmentRescheduleNeeded,
+                        appointment.Id));
+                    break;
+
+                // o paciente fica sabendo que já pode avaliar o médico (o botão aparece no histórico)
+                case AppointmentStatus.Completed:
+                    db.Notifications.Add(Notification.ForUser(
+                        contact.PatientUserId,
+                        "Consulta concluída",
+                        $"Como foi sua consulta com {contact.DoctorName}? Avalie o atendimento no app.",
+                        CategoryNotification.AppointmentCompleted,
                         appointment.Id));
                     break;
             }

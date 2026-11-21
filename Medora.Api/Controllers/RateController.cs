@@ -1,4 +1,5 @@
 ﻿using Medora.Application.UseCases.Rates.GetAverageRate;
+using Medora.Application.UseCases.Rates.GetMyRatings;
 using Medora.Application.UseCases.Rates.RateUpdateOrRegister;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,8 +14,20 @@ namespace Medora.Api.Controllers;
 [Produces("application/json")]
 public class RateController(
     UpdateOrRegisterRateUseCase updateOrRegisterRateUseCase,
-    GetAverageRateByUserIdUseCase rateByUserId) : ControllerBase
+    GetAverageRateByUserIdUseCase rateByUserId,
+    GetMyRatingsUseCase getMyRatingsUseCase) : ControllerBase
 {
+    [HttpGet("me/ratings")]
+    [Authorize(Policy = "Patient")]
+    [ProducesResponseType(typeof(IReadOnlyList<MyRatingOutput>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyRatings()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await getMyRatingsUseCase.Execute(Guid.Parse(userId)));
+    }
+
     [HttpPut("me/ratings/{doctorId:guid}")]
     [Authorize(Policy = "Patient")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

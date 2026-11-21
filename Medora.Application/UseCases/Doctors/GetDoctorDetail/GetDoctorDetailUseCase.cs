@@ -29,6 +29,7 @@ public class GetDoctorDetailUseCase(
             row.RatingAverage,
             row.RatingCount,
             row.HasPhoto,
+            row.PhotoVersion,
             row.VerificationDate,
             CredentialVerification.BadgeAt(row.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
     }

@@ -22,7 +22,7 @@ public class ProfilePhotoUseCase(
     public async Task Upload(Guid userId, Stream content, long sizeBytes)
     {
         if (sizeBytes <= 0 || sizeBytes > ProfilePhoto.MaxSizeBytes)
-            throw new ArgumentException("A foto precisa ter até 5 MB.");
+            throw new ArgumentException(ProfilePhoto.SizeMessage);
 
         using var buffer = new MemoryStream();
         await content.CopyToAsync(buffer);
