@@ -31,11 +31,20 @@ public class DoctorConfiguration : IEntityTypeConfiguration<Doctor>
             .HasMaxLength(50)
             .HasConversion<string>()
             .IsRequired();
+        
+        builder.Property(d => d.VerificationRejectionReason)
+            .HasMaxLength(500);
+
+        builder.Property(d => d.RegistrationCorrectionAttempts)
+            .HasDefaultValue(0);
 
         builder.Property(d => d.Bio)
             .HasMaxLength(2000);
         builder.Property(d => d.Languages)
             .HasColumnType("text[]");
+
+        builder.Property(d => d.AwaitingFirstVerification)
+            .HasDefaultValue(false);
 
         builder.Property(d => d.LastQueuedVerificationAt);
 

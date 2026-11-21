@@ -6,4 +6,6 @@ public interface IEmailDispatcherService
 {
     Task SendVerificationEmailAsync(string userId, string email, MfaAction action);
     Task SendNewLoginEmailAlert(string userEmail, string? deviceInfo, string? ipAddress);
+    Task SendDoctorVerificationApprovedAsync(string email, string doctorFullName, bool needsSpecialtyReview, string loginUrl);
+    Task SendDoctorVerificationRejectedAsync(string email, string doctorFullName, string reason, string? reviewUrl = null);
 }

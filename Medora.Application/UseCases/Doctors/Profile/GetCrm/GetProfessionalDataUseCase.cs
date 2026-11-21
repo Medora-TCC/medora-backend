@@ -22,6 +22,6 @@ public class GetProfessionalDataUseCase(IDoctorQueries doctorQueries, TimeProvid
             doctor.Status,
             registrations,
             doctor.VerificationDate,
-            CredentialVerification.BadgeAt(doctor.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
+            CredentialVerification.BadgeAt(timeProvider.GetUtcNow().UtcDateTime, doctor.VerificationDate, doctor.Status  ));
     }
 }

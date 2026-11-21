@@ -18,10 +18,13 @@ public static class CredentialVerification
     /// <summary>
     /// Selo do médico no instante <paramref name="now"/>. Nulo quando ele nunca foi verificado.
     /// </summary>
-    public static VerificationBadge? BadgeAt(DateTime? verifiedAt, DateTime now)
+    public static VerificationBadge? BadgeAt(DateTime now, DateTime? verifiedAt, DoctorStatus? status = null )
     {
         if (verifiedAt is not { } date)
             return null;
+        
+        if(status == DoctorStatus.Rejected)
+            return VerificationBadge.Suspended;
 
         var elapsed = now - date;
 

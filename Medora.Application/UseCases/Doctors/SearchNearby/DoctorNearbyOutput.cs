@@ -21,5 +21,5 @@ public sealed record DoctorNearbyOutput(
         row.DistanceMeters,
         row.AddressSummary,
         row.VerificationDate,
-        CredentialVerification.BadgeAt(row.VerificationDate, now));
+        CredentialVerification.BadgeAt(now, row.VerificationDate));
 }

@@ -32,6 +32,8 @@ using Medora.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Medora.Application.UseCases.Doctors.CorrectRegistration;
+using Medora.Application.UseCases.Doctors.RegistrationVerification;
 
 namespace Medora.Api.Controllers;
 
@@ -58,6 +60,8 @@ public class DoctorController(
     UpdateEducationUseCase updateEducationUseCase,
     RemoveEducationUseCase removeEducationUseCase,
     GetDoctorPublicPageUseCase getDoctorPublicPageUseCase,
+    GetVerificationStatusUseCase getVerificationStatusUseCase,
+    CorrectDoctorRegistrationUseCase correctRegistration,
     GetDoctorAddressUseCase getDoctorAddressUseCase,
     UpdateDoctorAddressUseCase updateDoctorAddressUseCase,
     TimeProvider timeProvider) : ControllerBase
@@ -94,19 +98,42 @@ public class DoctorController(
         return Ok(output);
     }
 
-    [ProducesResponseType(typeof(DoctorRegistration), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status202Accepted)]
     [AllowAnonymous]
     [HttpPost]
     public async Task<IActionResult> RegisterDoctor([FromBody] DoctorRegistration dto)
     {
-
         var doctorResponse = await registerDoctor.Register(dto);
+        return Accepted(new { Message = "Cadastro recebido! Estamos validando seu CRM.", Data = doctorResponse });
+    }
 
-        return Ok(new
-        {
-            Message = "Médico cadastrado com sucesso!",
-            Data = doctorResponse
-        });
+    [HttpGet("me/verification-status")]
+    [Authorize(Roles = "DOCTOR")]
+    public async Task<IActionResult> GetVerificationStatus(CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? throw new UnauthorizedAccessException();
+ 
+        var status = await getVerificationStatusUseCase.Execute(Guid.Parse(userId), ct);
+ 
+        return status is null ? NotFound() : Ok(status);
+    }
+ 
+    /// <summary>
+    /// Corrige o CRM (e, se necessário, o nome) de um cadastro rejeitado e reenfileira a verificação.
+    /// 202: o resultado sai por e-mail e aparece em GET me/verification-status.
+    /// </summary>
+    [HttpPost("me/verification/correction")]
+    [Authorize(Roles = "DOCTOR")]
+    public async Task<IActionResult> CorrectRegistration(
+        [FromBody] CorrectRegistrationInput request, CancellationToken ct)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? throw new UnauthorizedAccessException();
+ 
+        var response = await correctRegistration.Execute(Guid.Parse(userId), request, ct);
+ 
+        return Accepted(response);
     }
 
     [ProducesResponseType(typeof(IReadOnlyList<DoctorNearbyOutput>), StatusCodes.Status200OK)]

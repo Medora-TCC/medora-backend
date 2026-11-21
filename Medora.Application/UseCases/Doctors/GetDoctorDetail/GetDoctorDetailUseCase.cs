@@ -31,7 +31,7 @@ public class GetDoctorDetailUseCase(
             row.HasPhoto,
             row.PhotoVersion,
             row.VerificationDate,
-            CredentialVerification.BadgeAt(row.VerificationDate, timeProvider.GetUtcNow().UtcDateTime));
+            CredentialVerification.BadgeAt(timeProvider.GetUtcNow().UtcDateTime, row.VerificationDate));
     }
 
     private static DoctorAddressOutput? ToAddress(DoctorDetailQuery row) =>

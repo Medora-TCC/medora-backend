@@ -1,0 +1,131 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastro aprovado</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        table {
+            border-collapse: collapse;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+        .header {
+            background-color: #4F46E5; /* Cor principal da sua marca */
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            color: #ffffff;
+            margin: 0;
+            font-size: 24px;
+        }
+        .body-content {
+            padding: 40px 30px;
+            color: #333333;
+            line-height: 1.6;
+        }
+        .body-content h2 {
+            font-size: 20px;
+            color: #111827;
+            margin-top: 0;
+        }
+        .status-icon {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .status-icon span {
+            display: inline-block;
+            width: 56px;
+            height: 56px;
+            line-height: 56px;
+            border-radius: 50%;
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+        }
+        .button-container {
+            text-align: center;
+            margin: 35px 0;
+        }
+        .footer {
+            background-color: #f9fafb;
+            padding: 20px 30px;
+            text-align: center;
+            font-size: 13px;
+            color: #6B7280;
+            border-top: 1px solid #e5e7eb;
+        }
+        .footer a {
+            color: #4F46E5;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #f4f7f6;">
+    <tr>
+        <td align="center">
+            <div class="container">
+                <div class="header">
+                    <h1>Medora</h1>
+                </div>
+
+                <div class="body-content">
+                    {{ if needs_specialty_review }}
+                    <div class="status-icon">
+                        <span style="background-color: #FEF3C7; color: #B45309;">&#8987;</span>
+                    </div>
+
+                    <h2>Olá, {{ doctor_name | html.escape }}! Seu CRM foi confirmado</h2>
+
+                    <p>Validamos o seu registro no CRM. Falta apenas uma etapa: nossa equipe precisa revisar manualmente uma ou mais especialidades (RQE) do seu cadastro.</p>
+
+                    <div style="background-color: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 16px 20px; margin: 25px 0; color: #92400E;">
+                        <strong>O que acontece agora?</strong><br>
+                        Você não precisa fazer nada. Avisaremos por e-mail assim que a revisão for concluída.
+                    </div>
+
+                    <div class="button-container">
+                        <a href="{{ login_url }}" style="display: inline-block; background-color: #4F46E5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 16px; padding: 14px 32px; border-radius: 8px;">Acompanhar meu cadastro</a>
+                    </div>
+                    {{ else }}
+                    <div class="status-icon">
+                        <span style="background-color: #DCFCE7; color: #15803D;">&#10003;</span>
+                    </div>
+
+                    <h2>Olá, {{ doctor_name | html.escape }}! Seu cadastro foi aprovado</h2>
+
+                    <p>Confirmamos o seu registro no CRM e a sua conta no <strong>Medora</strong> já está liberada. Você pode entrar agora e configurar o seu perfil profissional.</p>
+
+                    <div class="button-container">
+                        <a href="{{ login_url }}" style="display: inline-block; background-color: #4F46E5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 16px; padding: 14px 32px; border-radius: 8px;">Acessar o Medora</a>
+                    </div>
+                    {{ end }}
+
+                    <p>Se você não se cadastrou no Medora, entre em contato com o nosso suporte.</p>
+                </div>
+
+                <div class="footer">
+                    <p>Precisa de ajuda? Entre em contato com o nosso suporte através do email <a href="mailto:contatomedora@gmail.com">contatomedora@gmail.com</a>.</p>
+                    <p>&copy; {{ date.now.year }} {{ app_name }}. Todos os direitos reservados.</p>
+                </div>
+            </div>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
