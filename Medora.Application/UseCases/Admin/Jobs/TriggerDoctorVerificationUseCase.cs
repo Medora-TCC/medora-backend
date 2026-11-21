@@ -4,22 +4,29 @@ using Medora.Application.Messages;
 namespace Medora.Application.UseCases.Admin.Jobs;
 
 /// <summary>
-/// Pede ao Worker que rode agora o job de verificação dos médicos, sem esperar o agendamento de hora em hora.
-/// A API só publica o pedido; quem roda o job (e grava o resultado no log do worker) é o Worker.
+/// Pede ao Worker que rode agora, sem esperar o agendamento, os dois jobs de verificação dos médicos:
+/// a primeira verificação dos cadastros novos e a reverificação de quem já foi verificado.
+/// A API só publica os pedidos; quem roda os jobs (e grava o resultado no log do worker) é o Worker.
 /// </summary>
 public class TriggerDoctorVerificationUseCase(IMessageBus messageBus, TimeProvider clock)
 {
+    private static readonly string[] Jobs =
+    [
+        WorkerJobs.EnqueuePendingRegistrations,
+        WorkerJobs.EnqueueExpiredVerifications
+    ];
+
     public async Task<JobTriggerResponse> Execute(Guid requestedBy, CancellationToken ct)
     {
-        var message = new TriggerJobMessage(
-            Guid.NewGuid(),
-            WorkerJobs.EnqueueExpiredVerifications,
-            Force: true,
-            requestedBy,
-            clock.GetUtcNow().UtcDateTime);
+        var correlationId = Guid.NewGuid();
+        var requestedAt = clock.GetUtcNow().UtcDateTime;
 
-        await messageBus.PublishAsync(QueueNames.JobTrigger, message, ct);
+        var messages = Jobs
+            .Select(job => new TriggerJobMessage(Guid.NewGuid(), correlationId, job, Force: true, requestedBy, requestedAt))
+            .ToList();
 
-        return new JobTriggerResponse(message.MessageId, message.JobName, message.RequestedAt);
+        await messageBus.PublishBatchAsync(QueueNames.JobTrigger, messages, ct);
+
+        return new JobTriggerResponse(correlationId, Jobs, requestedAt);
     }
 }

@@ -129,7 +129,7 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
             .FirstOrDefaultAsync(d => d.Id == doctorId && d.AwaitingFirstVerification, ct);
 
     public async Task<IReadOnlyList<Guid>> ClaimRegistrationsToEnqueueAsync(
-        int batchSize, DateTime now, DateTime staleCutOff, CancellationToken ct)
+        int batchSize, DateTime now, DateTime staleCutOff, bool includeNeverQueued, CancellationToken ct)
     {
         var pending = VerificationStatus.Pending;
         var pendingStatus = nameof(VerificationStatus.Pending);
@@ -144,9 +144,11 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
                              WHERE "AwaitingFirstVerification" = TRUE
                                  AND (
                                      ("VerificationStatus" = {inconclusiveStatus} AND "NextVerificationAttemptAt" <= {now})
-                                     OR ("VerificationStatus" = {pendingStatus} AND "LastQueuedVerificationAt" < {staleCutOff})
+                                     OR ("VerificationStatus" = {pendingStatus} AND (
+                                         "LastQueuedVerificationAt" < {staleCutOff}
+                                         OR ({includeNeverQueued} AND "LastQueuedVerificationAt" IS NULL)))
                                  )
-                             ORDER BY COALESCE("NextVerificationAttemptAt", "LastQueuedVerificationAt")
+                             ORDER BY COALESCE("NextVerificationAttemptAt", "LastQueuedVerificationAt") NULLS FIRST
                              LIMIT {batchSize}
                              FOR UPDATE SKIP LOCKED
                              """)

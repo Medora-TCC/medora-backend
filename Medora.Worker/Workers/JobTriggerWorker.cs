@@ -69,6 +69,12 @@ public class JobTriggerWorker(
                 return;
             }
 
+            // Grava antes de disparar: o job roda em outra thread e pode terminar (e gravar o JobCompleted)
+            // antes de TriggerJob voltar, o que deixaria o log fora de ordem.
+            logger.LogInformation("{WorkerKey} Disparando job {JobName} a pedido de {RequestedBy}",
+                WorkerKey, message.JobName, message.RequestedBy);
+            await AuditAsync(WorkerEventType.JobTriggered, "Information", message, ea.DeliveryTag);
+
             var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
             await scheduler.TriggerJob(
                 new JobKey(message.JobName),
@@ -76,13 +82,9 @@ public class JobTriggerWorker(
                 {
                     [WorkerJobs.ForceKey] = message.Force,
                     [WorkerJobs.RequestedByKey] = message.RequestedBy.ToString(),
-                    [WorkerJobs.CorrelationIdKey] = message.MessageId.ToString("N")
+                    [WorkerJobs.CorrelationIdKey] = message.CorrelationId.ToString("N")
                 },
                 cancellationToken);
-
-            logger.LogInformation("{WorkerKey} Job {JobName} disparado manualmente por {RequestedBy}",
-                WorkerKey, message.JobName, message.RequestedBy);
-            await AuditAsync(WorkerEventType.JobTriggered, "Information", message, ea.DeliveryTag);
 
             await channel.SafeAckAsync(logger, WorkerKey, ea.DeliveryTag);
         }
@@ -117,7 +119,7 @@ public class JobTriggerWorker(
             : JsonSerializer.Serialize(new { message.JobName, message.Force, message.RequestedBy, message.RequestedAt });
 
         await audit.WriteAsync(
-            WorkerEventLog.Create(SourceName, type, level, null, message?.MessageId.ToString("N"), deliveryTag,
+            WorkerEventLog.Create(SourceName, type, level, null, message?.CorrelationId.ToString("N"), deliveryTag,
                 exception: ex, properties: properties),
             CancellationToken.None);
     }

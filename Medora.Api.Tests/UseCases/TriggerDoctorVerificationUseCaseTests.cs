@@ -16,7 +16,7 @@ public class TriggerDoctorVerificationUseCaseTests
     private static readonly DateTime Now = new(2026, 11, 21, 12, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task Trigger_PublishesForcedJobRequestForTheAdmin()
+    public async Task Trigger_PublishesForcedRequestForBothVerificationJobs()
     {
         var bus = new FakeBus();
         var adminId = Guid.NewGuid();
@@ -24,14 +24,47 @@ public class TriggerDoctorVerificationUseCaseTests
 
         var response = await useCase.Execute(adminId, CancellationToken.None);
 
-        var (queue, payload) = Assert.Single(bus.Published);
-        var message = Assert.IsType<TriggerJobMessage>(payload);
-        Assert.Equal(QueueNames.JobTrigger, queue);
-        Assert.Equal(WorkerJobs.EnqueueExpiredVerifications, message.JobName);
-        Assert.True(message.Force);
-        Assert.Equal(adminId, message.RequestedBy);
-        Assert.Equal(message.MessageId, response.RequestId);
+        var messages = bus.Published.Select(p => Assert.IsType<TriggerJobMessage>(p.Message)).ToList();
+        Assert.All(bus.Published, p => Assert.Equal(QueueNames.JobTrigger, p.Queue));
+        Assert.Equal(
+            [WorkerJobs.EnqueuePendingRegistrations, WorkerJobs.EnqueueExpiredVerifications],
+            messages.Select(m => m.JobName));
+        Assert.All(messages, m =>
+        {
+            Assert.True(m.Force);
+            Assert.Equal(adminId, m.RequestedBy);
+            Assert.Equal(response.RequestId, m.CorrelationId);
+        });
+        Assert.Equal(2, messages.Select(m => m.MessageId).Distinct().Count());
+        Assert.Equal(messages.Select(m => m.JobName), response.JobNames);
         Assert.Equal(Now, response.RequestedAt);
+    }
+
+    [Fact]
+    public async Task ScheduledRegistrationRun_WaitsTenMinutesAndSkipsNeverQueued()
+    {
+        var repository = new FakeRepository();
+
+        await CreateRegistrations(repository).ExecuteAsync(force: false, CancellationToken.None);
+
+        var call = repository.RegistrationCalls[0];
+        Assert.Equal(Now.AddMinutes(-10), call.StaleCutoff);
+        Assert.False(call.IncludeNeverQueued);
+    }
+
+    [Fact]
+    public async Task ManualRegistrationRun_DoesNotWaitAndReturnsHowManyWereEnqueued()
+    {
+        var repository = new FakeRepository(registrations: [Guid.NewGuid()]);
+        var bus = new FakeBus();
+
+        var total = await CreateRegistrations(repository, bus).ExecuteAsync(force: true, CancellationToken.None);
+
+        var call = repository.RegistrationCalls[0];
+        Assert.Equal(Now, call.StaleCutoff);
+        Assert.True(call.IncludeNeverQueued);
+        Assert.Equal(1, total);
+        Assert.Equal(QueueNames.DoctorRegistration, Assert.Single(bus.Published).Queue);
     }
 
     [Fact]
@@ -62,7 +95,7 @@ public class TriggerDoctorVerificationUseCaseTests
     [Fact]
     public async Task ManualRun_ReturnsHowManyWereEnqueued()
     {
-        var repository = new FakeRepository([Guid.NewGuid(), Guid.NewGuid()]);
+        var repository = new FakeRepository(expired: [Guid.NewGuid(), Guid.NewGuid()]);
         var bus = new FakeBus();
 
         var total = await CreateEnqueue(repository, bus).ExecuteAsync(force: true, CancellationToken.None);
@@ -74,6 +107,9 @@ public class TriggerDoctorVerificationUseCaseTests
 
     private static EnqueueExpiredVerificationUseCase CreateEnqueue(FakeRepository repository, FakeBus? bus = null) =>
         new(repository, bus ?? new FakeBus(), new FixedClock(Now), NullLogger<EnqueueExpiredVerificationUseCase>.Instance);
+
+    private static EnqueuePendingRegistrationsUseCase CreateRegistrations(FakeRepository repository, FakeBus? bus = null) =>
+        new(repository, bus ?? new FakeBus(), new FixedClock(Now), NullLogger<EnqueuePendingRegistrationsUseCase>.Instance);
 
     private sealed class FixedClock(DateTime now) : TimeProvider
     {
@@ -99,15 +135,27 @@ public class TriggerDoctorVerificationUseCaseTests
     }
 
     // Devolve o lote informado na primeira chamada e vazio depois, como o banco faz após marcar os médicos.
-    private sealed class FakeRepository(IReadOnlyCollection<Guid>? firstBatch = null) : IDoctorVerificationRepository
+    private sealed class FakeRepository(
+        IReadOnlyCollection<Guid>? expired = null,
+        IReadOnlyList<Guid>? registrations = null) : IDoctorVerificationRepository
     {
         public List<(DateTime CutoffDate, DateTime StaleCutoff, bool IncludeNeverQueued)> Calls { get; } = [];
+
+        public List<(DateTime StaleCutoff, bool IncludeNeverQueued)> RegistrationCalls { get; } = [];
 
         public Task<IReadOnlyCollection<Guid>> GetExpiredDoctorVerification(int batchSize, DateTime cutoffDate,
             DateTime staleCutoff, DateTime now, bool includeNeverQueued, CancellationToken ct)
         {
             Calls.Add((cutoffDate, staleCutoff, includeNeverQueued));
-            IReadOnlyCollection<Guid> batch = Calls.Count == 1 && firstBatch is not null ? firstBatch : [];
+            IReadOnlyCollection<Guid> batch = Calls.Count == 1 && expired is not null ? expired : [];
+            return Task.FromResult(batch);
+        }
+
+        public Task<IReadOnlyList<Guid>> ClaimRegistrationsToEnqueueAsync(int batchSize, DateTime now,
+            DateTime staleCutOff, bool includeNeverQueued, CancellationToken ct)
+        {
+            RegistrationCalls.Add((staleCutOff, includeNeverQueued));
+            IReadOnlyList<Guid> batch = RegistrationCalls.Count == 1 && registrations is not null ? registrations : [];
             return Task.FromResult(batch);
         }
 
@@ -122,10 +170,6 @@ public class TriggerDoctorVerificationUseCaseTests
             throw new NotSupportedException();
 
         public Task<Doctor?> GetForVerificationAsync(Guid doctorId, CancellationToken ct) =>
-            throw new NotSupportedException();
-
-        public Task<IReadOnlyList<Guid>> ClaimRegistrationsToEnqueueAsync(int batchSize, DateTime now,
-            DateTime staleCutOff, CancellationToken ct) =>
             throw new NotSupportedException();
 
         public Task<DoctorVerificationStatusOutput?> GetStatusAsync(Guid userId, CancellationToken ct) =>
