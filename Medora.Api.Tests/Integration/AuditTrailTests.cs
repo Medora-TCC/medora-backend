@@ -228,10 +228,10 @@ public class AuditTrailTests : IntegrationTestBase
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             db.AuditEntries.AddRange(
-                new AuditEntry { OccurredAtUtc = now.AddYears(-2), Endpoint = $"{marker}-geral-vencido", Result = AuditResult.Success },
-                new AuditEntry { OccurredAtUtc = now.AddYears(-3), Process = AuditProcesses.Login, Endpoint = $"{marker}-login-vencido", Result = AuditResult.Success },
-                new AuditEntry { OccurredAtUtc = now.AddYears(-3), Process = AuditProcesses.ViewMedicalRecord, Endpoint = $"{marker}-prontuario", Result = AuditResult.Success },
-                new AuditEntry { OccurredAtUtc = now.AddMonths(-6), Endpoint = $"{marker}-geral-recente", Result = AuditResult.Success });
+    new AuditEntry { OccurredAtUtc = now.AddYears(-6), Endpoint = $"{marker}-geral-vencido", Result = AuditResult.Success },
+            new AuditEntry { OccurredAtUtc = now.AddYears(-6), Process = AuditProcesses.Login, Endpoint = $"{marker}-login-vencido", Result = AuditResult.Success },
+            new AuditEntry { OccurredAtUtc = now.AddYears(-6), Process = AuditProcesses.ViewMedicalRecord, Endpoint = $"{marker}-prontuario", Result = AuditResult.Success },
+            new AuditEntry { OccurredAtUtc = now.AddYears(-3), Endpoint = $"{marker}-geral-recente", Result = AuditResult.Success });
             await db.SaveChangesAsync();
         }
 

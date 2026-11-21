@@ -70,6 +70,8 @@ public static class SeedData
         await ScenarioSeed.SeedScenarioDoctorsAsync(db);
         await ScenarioSeed.SeedForeignDoctorAsync(db);
         await ScenarioSeed.SeedPublicProfilesAsync(db);
+        //await ScenarioSeed.SeedAdminAsync(db);
+        await WorkerLogSeed.SeedWorkerLogsAsync(db);
         // antes do retorno abaixo: um banco que já tem dados também recebe o termo novo
         var telemedicineTerm = await SeedTelemedicineTermAsync(db);
 

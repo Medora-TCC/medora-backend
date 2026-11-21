@@ -1,7 +1,13 @@
 ﻿using FluentValidation;
+using Medora.Api.Filters;
+using Medora.Application.Interfaces.Services.Audit;
+using Medora.Application.Interfaces.Services.Security;
+using Medora.Application.Interfaces.Services.Security;
 using Medora.Application.UseCases.Doctors.Register;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using System.Security.Claims;
+using System.Security.Claims;
 using System.Text;
 
 namespace Medora.Api.Configuration;
@@ -11,6 +17,8 @@ public static class ApiModule
     public static void AddApiServices(this IServiceCollection services, IConfiguration config)
     {
         services.AddValidatorsFromAssemblyContaining<DoctorRegistrationValidator>();
+        services.AddScoped<IAuditActorContext, HttpAuditActorContext>();
+
 
         services.AddAuthentication(options =>
             {
@@ -34,7 +42,7 @@ public static class ApiModule
                     ValidAudience = validAudience,
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret))
                 };
-                
+
                 options.Events = new JwtBearerEvents
                 {
                     OnMessageReceived = context =>
@@ -44,16 +52,29 @@ public static class ApiModule
                             context.HttpContext.Request.Path.StartsWithSegments("/hubs"))
                         {
                             context.Token = accessToken;
-                            return Task.CompletedTask; // token não pode ser sobrescrito pelo que vem dos cookies - class
+                            return Task.CompletedTask;
                         }
-                        
+
                         if (string.IsNullOrEmpty(context.Request.Headers.Authorization)
                             && context.Request.Cookies.ContainsKey("mfa_token"))
                         {
                             context.Token = context.Request.Cookies["mfa_token"];
                         }
                         return Task.CompletedTask;
-                    }
+                    },
+
+                    OnTokenValidated = async context =>
+                    {
+                        var userIdClaim = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                        if (!Guid.TryParse(userIdClaim, out var userId))
+                            return;
+
+                        var store = context.HttpContext.RequestServices.GetRequiredService<ISessionRevocationStore>();
+                        var revokedBefore = await store.GetRevokedBeforeAsync(userId);
+
+                        if (revokedBefore is not null && context.SecurityToken.ValidFrom < revokedBefore.Value.UtcDateTime)
+                            context.Fail("Sessão encerrada.");
+                    },
                 };
             });
     }

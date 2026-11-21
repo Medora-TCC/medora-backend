@@ -1,6 +1,7 @@
 using Medora.Application.Configuration;
 using Medora.Application.Interfaces.Data;
 using Medora.Infrastructure.Configuration;
+using Medora.Worker;
 using Medora.Worker.Jobs.Configuration;
 using Medora.Worker.Observability;
 using Medora.Worker.Workers;

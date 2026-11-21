@@ -32,10 +32,7 @@ public class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddleware> logg
 
             try
             {
-                if (audit?.Critical == true)
-                    await auditService.RecordNowAsync(entry, CancellationToken.None);
-                else
-                    await auditService.EnqueueAsync(entry, CancellationToken.None);
+                await auditService.RecordNowAsync(entry, CancellationToken.None);
             }
             catch (Exception ex)
             {
@@ -58,7 +55,7 @@ public class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddleware> logg
             OccurredAtUtc = DateTime.UtcNow,
             TraceId = Activity.Current?.TraceId.ToString() ?? context.TraceIdentifier,
 
-            UserId = Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId) ? userId : null,
+            UserId = ResolveUserId(context),
             Role = context.User.FindFirstValue(ClaimTypes.Role),
 
             IpAddress = context.Connection.RemoteIpAddress?.ToString(),
@@ -87,4 +84,14 @@ public class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddleware> logg
 
     private static string? Truncate(string? value, int maxLength) =>
         string.IsNullOrEmpty(value) ? null : value.Length <= maxLength ? value : value[..maxLength];
+
+    private static Guid? ResolveUserId(HttpContext context)
+    {
+        if (Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
+            return userId;
+
+        return context.Items.TryGetValue(AuditItemKeys.UserId, out var actor) && actor is Guid actorId
+            ? actorId
+            : null;
+    }
 }

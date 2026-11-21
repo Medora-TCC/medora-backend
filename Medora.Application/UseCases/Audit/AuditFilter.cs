@@ -13,5 +13,8 @@ public record AuditFilter(
     string? ResourceType, 
     string? ResourceId, 
     AuditResult? Result,
+    string? TraceId,
+    string? Endpoint,
+    string? HttpMethod,
     int Page, 
     int PageSize);
