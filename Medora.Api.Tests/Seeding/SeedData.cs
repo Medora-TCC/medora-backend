@@ -22,6 +22,42 @@ public static class SeedData
         await SeedRolesAsync(db);
     }
 
+    /// <summary>
+    /// Deixa vigente o termo de consentimento da teleconsulta (<see cref="TelemedicineConsentTermText"/>).
+    /// Se o vigente tiver outro texto (ex.: o provisório de antes), ele é invalidado e o novo entra no lugar;
+    /// o antigo continua no banco porque os aceites registram qual texto o paciente aceitou.
+    /// </summary>
+    public static async Task<ConsentTerm> SeedTelemedicineTermAsync(AppDbContext db)
+    {
+        var current = await db.ConsentTerms
+            .Where(t => t.Type == ConsentTermType.Telemedicine && t.InvalidatedAt == null)
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+
+        var upToDate = current.FirstOrDefault(t =>
+            t.Title == TelemedicineConsentTermText.Title &&
+            t.Content == TelemedicineConsentTermText.Content.Trim() &&
+            t.Version == TelemedicineConsentTermText.Version);
+
+        foreach (var outdated in current.Where(t => t != upToDate))
+            outdated.InvalidateTerm();
+
+        if (upToDate is null)
+        {
+            upToDate = new ConsentTerm();
+            upToDate.SetConsentTerm(
+                title: TelemedicineConsentTermText.Title,
+                content: TelemedicineConsentTermText.Content,
+                version: TelemedicineConsentTermText.Version,
+                type: ConsentTermType.Telemedicine);
+
+            await db.ConsentTerms.AddAsync(upToDate);
+        }
+
+        await db.SaveChangesAsync();
+        return upToDate;
+    }
+
 
     /// <summary>
     /// Essentials + dados fake completos (médicos, pacientes, consultas).
@@ -34,6 +70,10 @@ public static class SeedData
         await ScenarioSeed.SeedScenarioDoctorsAsync(db);
         await ScenarioSeed.SeedForeignDoctorAsync(db);
         await ScenarioSeed.SeedPublicProfilesAsync(db);
+        //await ScenarioSeed.SeedAdminAsync(db);
+        await WorkerLogSeed.SeedWorkerLogsAsync(db);
+        // antes do retorno abaixo: um banco que já tem dados também recebe o termo novo
+        var telemedicineTerm = await SeedTelemedicineTermAsync(db);
 
         if (await db.Appointments.AnyAsync())
         {
@@ -49,22 +89,6 @@ public static class SeedData
         var doctors = new List<Doctor>();
         for (var i = 0; i < 5; i++)
             doctors.Add(new DoctorFaker(doctorRole).Generate());
-
-        var telemedicineTerm = await db.ConsentTerms
-            .FirstOrDefaultAsync(t => t.Type == ConsentTermType.Telemedicine && t.Version == "1.0");
-        
-        if (telemedicineTerm is null)
-        {
-            telemedicineTerm = new ConsentTerm();
-            telemedicineTerm.SetConsentTerm(
-                title: "Termo de Consentimento para Telemedicina",
-                content: "Texto do termo de consentimento livre e esclarecido para teleconsulta.",
-                version: "1.0",
-                type: ConsentTermType.Telemedicine);
-
-            await db.ConsentTerms.AddAsync(telemedicineTerm);
-            await db.SaveChangesAsync();
-        }
 
         // Preço da teleconsulta definido pelo médico; o último fica sem preço de propósito (cai no valor padrão da configuração)
         var teleconsultationPrices = new[] { 120m, 150m, 200m, 250m };

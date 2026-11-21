@@ -16,6 +16,7 @@ public class MedicalRecordQueries(ISqlConnectionFactory connectionFactory) : IMe
         const string sql = $@"
         SELECT
             mr.""{nameof(MedicalRecord.Id)}""          AS ""{nameof(PatientMedicalRecordOutput.Id)}"",
+            mr.""{nameof(MedicalRecord.AppointmentId)}"" AS ""{nameof(PatientMedicalRecordOutput.AppointmentId)}"",
             mr.""{nameof(MedicalRecord.ContentJson)}"" AS ""{nameof(PatientMedicalRecordOutput.JsonContent)}"",
             mr.""{nameof(MedicalRecord.CreatedAt)}""   AS ""{nameof(PatientMedicalRecordOutput.DateCreated)}"",
             mr.""{nameof(MedicalRecord.IsFinalized)}"" AS ""{nameof(PatientMedicalRecordOutput.IsFinalized)}"",
@@ -55,6 +56,7 @@ public class MedicalRecordQueries(ISqlConnectionFactory connectionFactory) : IMe
 
         SELECT
             mr.""{nameof(MedicalRecord.Id)}""            AS ""MedicalRecordId"",
+            mr.""{nameof(MedicalRecord.AppointmentId)}"" AS ""AppointmentId"",
             mr.""{nameof(MedicalRecord.ContentJson)}""::text AS ""JsonContent"",
             a.""{nameof(Appointment.StartDateTime)}""    AS ""Date"",
             mr.""{nameof(MedicalRecord.IsFinalized)}""   AS ""IsFinalized"",
@@ -88,7 +90,7 @@ public class MedicalRecordQueries(ISqlConnectionFactory connectionFactory) : IMe
         var items = rows
             .Select(r => new MedicalRecordSearchItemOutput(
                 new SearchPatientOutput(r.PatientId, r.PatientName, r.BirthDate, r.Sex, r.Cpf),
-                new SearchMedicalRecordSummaryOutput(r.MedicalRecordId, r.JsonContent, r.Date, r.IsFinalized, IsDeleted: false)))
+                new SearchMedicalRecordSummaryOutput(r.MedicalRecordId, r.AppointmentId, r.JsonContent, r.Date, r.IsFinalized, IsDeleted: false)))
             .ToList();
 
         return new MedicalRecordSearchPage(items, (int)total);
@@ -100,6 +102,7 @@ public class MedicalRecordQueries(ISqlConnectionFactory connectionFactory) : IMe
     private sealed class SearchRow
     {
         public long MedicalRecordId { get; set; }
+        public long AppointmentId { get; set; }
         public string JsonContent { get; set; } = string.Empty;
         public DateTime Date { get; set; }
         public bool IsFinalized { get; set; }

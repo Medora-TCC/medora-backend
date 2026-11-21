@@ -2,6 +2,7 @@
 using Medora.Application.Interfaces.Data.Dapper;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.UseCases.Rates.GetAverageRate;
+using Medora.Application.UseCases.Rates.GetMyRatings;
 using Medora.Domain.Models;
 
 namespace Medora.Infrastructure.Data.Dapper.Queries;
@@ -23,6 +24,22 @@ public class RateQueries(ISqlConnectionFactory connectionFactory) : IRateQueries
             AND r.""{nameof(Rate.DeletedAt)}"" IS NULL";
 
         return await connection.QuerySingleAsync<RatesAverageAndTotalResponse>(sql, new { UserId = userId });
+    }
+
+    public async Task<IReadOnlyList<MyRatingOutput>> GetPatientRatesAsync(Guid userId)
+    {
+        using var connection = connectionFactory.CreateConnection();
+
+        const string sql = $@"
+            SELECT r.""{nameof(Rate.DoctorId)}""  AS ""{nameof(MyRatingOutput.DoctorId)}"",
+                   r.""{nameof(Rate.RatePoint)}"" AS ""{nameof(MyRatingOutput.RatePoint)}""
+            FROM ""Rates"" r
+            INNER JOIN ""Patients"" pa ON pa.""{nameof(Patient.Id)}"" = r.""{nameof(Rate.PatientId)}""
+            INNER JOIN ""People"" p ON p.""{nameof(Person.Id)}"" = pa.""{nameof(Patient.PersonId)}""
+            WHERE p.""{nameof(Person.UserId)}"" = @UserId
+              AND r.""{nameof(Rate.DeletedAt)}"" IS NULL";
+
+        return (await connection.QueryAsync<MyRatingOutput>(sql, new { UserId = userId })).AsList();
     }
 
 }

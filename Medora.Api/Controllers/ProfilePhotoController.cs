@@ -19,7 +19,7 @@ public class ProfilePhotoController(ProfilePhotoUseCase profilePhoto) : Controll
             ? userId
             : throw new UnauthorizedAccessException();
 
-    /// <summary>Envia ou troca a foto do usuário logado (JPG ou PNG, até 5 MB). Os metadados (EXIF/GPS) são removidos.</summary>
+    /// <summary>Envia ou troca a foto do usuário logado (JPG ou PNG, até 15 MB). Os metadados (EXIF/GPS) são removidos.</summary>
     [HttpPut]
     [RequestSizeLimit(ProfilePhoto.MaxSizeBytes + 64 * 1024)]
     [Consumes("multipart/form-data")]

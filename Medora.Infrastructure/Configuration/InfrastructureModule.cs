@@ -8,10 +8,13 @@ using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Services;
 using Medora.Application.Interfaces.Services.Audit;
+using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Interfaces.Services.Documents;
 using Medora.Application.Interfaces.Services.Security;
 using Medora.Application.Interfaces.Services.Signatures;
+using Medora.Application.Interfaces.Services.Signatures;
 using Medora.Infrastructure.Audit;
+using Medora.Infrastructure.Communication.Push;
 using Medora.Infrastructure.Data.Dapper;
 using Medora.Infrastructure.Data.Dapper.Queries;
 using Medora.Infrastructure.Data.EF;
@@ -20,16 +23,14 @@ using Medora.Infrastructure.Documents;
 using Medora.Infrastructure.ExternalApis;
 using Medora.Infrastructure.ExternalApis.Documenso;
 using Medora.Infrastructure.ExternalApis.Payments;
+using Medora.Infrastructure.Logger;
 using Medora.Infrastructure.Security;
 using Medora.Infrastructure.Signatures;
 using Medora.Infrastructure.Storage;
-using Medora.Application.Interfaces.Services.Signatures;
-using Medora.Infrastructure.Logger;
-using Medora.Application.Interfaces.Services.Communication;
-using Medora.Infrastructure.Communication.Push;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Polly;
@@ -89,6 +90,10 @@ public static class InfrastructureModule
         services.AddScoped<IAuditService, AuditService>();
         services.AddHostedService<AuditBackgroundWorker>();
         services.AddHostedService<AuditRetentionWorker>();
+        services.AddScoped<ISessionRevocationStore, RedisSessionRevocationStore>();
+        services.AddSingleton<AuditQueue>();
+        services.AddHostedService<AuditBackgroundWorker>();
+        services.TryAddScoped<IAuditActorContext, NoOpAuditActorContext>();
     }
 
     private static void AddPaymentGateway(this IServiceCollection services, IConfiguration configuration)

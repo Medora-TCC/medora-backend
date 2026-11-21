@@ -9,6 +9,7 @@ public record SearchPatientOutput(
 
 public record SearchMedicalRecordSummaryOutput(
     long Id,
+    long AppointmentId,
     string JsonContent,
     DateTime Date,
     bool IsFinalized,

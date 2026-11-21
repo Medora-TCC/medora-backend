@@ -8,11 +8,8 @@ using System.Text;
 
 namespace Medora.Infrastructure.Audit;
 
-public class AuditService(AuditQueue queue, IServiceScopeFactory scopeFactory) : IAuditService
+public class AuditService(IServiceScopeFactory scopeFactory) : IAuditService
 {
-    public ValueTask EnqueueAsync(AuditEntry entry, CancellationToken cancellationToken = default) =>
-        queue.Writer.WriteAsync(entry, cancellationToken);
-
     public async Task RecordNowAsync(AuditEntry entry, CancellationToken cancellationToken = default)
     {
         using var scope = scopeFactory.CreateScope();

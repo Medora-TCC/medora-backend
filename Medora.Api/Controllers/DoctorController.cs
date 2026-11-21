@@ -12,6 +12,7 @@ using Medora.Application.UseCases.Doctors.Profile.Formation.RemoveEducationUseCa
 using Medora.Application.UseCases.Doctors.Profile.Formation.UpdateEducationUseCase;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm;
 using Medora.Application.UseCases.Doctors.Profile.GetCrm.Dtos;
+using Medora.Application.UseCases.Doctors.Profile.OfficeAddress;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData;
 using Medora.Application.UseCases.Doctors.Profile.PersonalData.Dtos;
 using Medora.Application.UseCases.Doctors.Profile.ProfessionalProfile.GetProfessionalProfile;
@@ -61,6 +62,8 @@ public class DoctorController(
     GetDoctorPublicPageUseCase getDoctorPublicPageUseCase,
     GetVerificationStatusUseCase getVerificationStatusUseCase,
     CorrectDoctorRegistrationUseCase correctRegistration,
+    GetDoctorAddressUseCase getDoctorAddressUseCase,
+    UpdateDoctorAddressUseCase updateDoctorAddressUseCase,
     TimeProvider timeProvider) : ControllerBase
 {
 
@@ -266,6 +269,32 @@ public class DoctorController(
 
         await updatePassportUseCase.Execute(Guid.Parse(userId), request);
         return NoContent();
+    }
+
+    [HttpGet("me/address")]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(DoctorAddressResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> GetAddress()
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        var address = await getDoctorAddressUseCase.Execute(Guid.Parse(userId));
+        return address is null ? NoContent() : Ok(address);
+    }
+
+    [HttpPut("me/address")]
+    [Audit(AuditProcesses.UpdatePersonalData)]
+    [Authorize(Roles = "DOCTOR")]
+    [ProducesResponseType(typeof(DoctorAddressResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateAddress([FromBody] DoctorAddressRequest request)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier)
+            ?? throw new UnauthorizedAccessException();
+
+        return Ok(await updateDoctorAddressUseCase.Execute(Guid.Parse(userId), request));
     }
 
     [HttpGet("me/public-profile")]
