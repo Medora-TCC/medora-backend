@@ -16,6 +16,7 @@ builder.Services.AddHostedService<EmailWorker>();
 builder.Services.AddHostedService<SignatureWorker>();
 builder.Services.AddHostedService<SignatureReconciliationWorker>();
 builder.Services.AddHostedService<DoctorVerificationWorker>();
+builder.Services.AddHostedService<JobTriggerWorker>();
 
 builder.Services.AddSingleton<WorkerMetrics>();
 

@@ -8,5 +8,7 @@ public enum WorkerEventType
     VerificationFailed,
     VerificationCancelled,
     InvalidPayload,
-    JobFailed
+    JobFailed,
+    JobTriggered,
+    JobCompleted
 }

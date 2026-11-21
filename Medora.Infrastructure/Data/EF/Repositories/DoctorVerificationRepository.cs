@@ -13,6 +13,7 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
         DateTime cutoffDate,
         DateTime staleCutoff,
         DateTime now,
+        bool includeNeverQueued,
         CancellationToken ct)
     {
         var pending = VerificationStatus.Pending;
@@ -23,6 +24,7 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
 
         // Entra no lote quem tem verificação vencida (30 dias) e não está em reagendamento, ou quem está em
         // reagendamento após um inconclusivo e já passou da hora da próxima tentativa.
+        // includeNeverQueued (disparo manual) também pega quem está Pending sem nunca ter sido enfileirado.
         var ids = await context.Database
             .SqlQuery<Guid>($"""
                              SELECT "Id" AS "Value"
@@ -34,7 +36,9 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
                                  )
                                  AND (
                                      "VerificationStatus" <> {pendingStatus}
-                                     OR ("VerificationStatus" = {pendingStatus} AND "LastQueuedVerificationAt" < {staleCutoff})
+                                     OR ("VerificationStatus" = {pendingStatus} AND (
+                                         "LastQueuedVerificationAt" < {staleCutoff}
+                                         OR ({includeNeverQueued} AND "LastQueuedVerificationAt" IS NULL)))
                                  )
                              ORDER BY COALESCE("NextVerificationAttemptAt", "VerificationDate") NULLS FIRST
                              LIMIT {batchSize}
@@ -42,8 +46,12 @@ public class DoctorVerificationRepository(AppDbContext context, IUnitOfWork unit
                              """)
             .ToListAsync(ct);
 
+        // Fecha a transação mesmo sem lote: aberta, ela engoliria o próximo SaveChanges do mesmo DbContext.
         if (ids.Count == 0)
+        {
+            await unitOfWork.RollbackAsync(ct);
             return [];
+        }
 
         await context.Doctors
             .Where(d => ids.Contains(d.Id))

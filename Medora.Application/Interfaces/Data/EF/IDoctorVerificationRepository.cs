@@ -10,6 +10,7 @@ public interface IDoctorVerificationRepository
         DateTime cutoffDate,
         DateTime staleCutoff,
         DateTime now,
+        bool includeNeverQueued,
         CancellationToken ct);
 
     Task<DoctorVerificationData?> GetVerificationDataAsync(Guid id, CancellationToken ct);

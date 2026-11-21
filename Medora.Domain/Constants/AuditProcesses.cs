@@ -129,4 +129,7 @@ public static class AuditProcesses
 
     [Description("Encerrou as sessões de um usuário")]
     public const string RevokeUserSessions = "RevokeUserSessions";
+
+    [Description("Disparou a verificação dos médicos pendentes")]
+    public const string TriggerDoctorVerification = "TriggerDoctorVerification";
 }

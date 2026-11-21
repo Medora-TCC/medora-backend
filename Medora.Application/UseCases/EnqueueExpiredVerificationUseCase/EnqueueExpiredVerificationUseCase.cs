@@ -23,17 +23,24 @@ public class EnqueueExpiredVerificationUseCase(
     private const int DaysForStaleVerification = -7;
 
 
-    public async Task ExecuteAsync(CancellationToken ct)
+    /// <summary>
+    /// Enfileira as verificações vencidas e devolve quantos médicos foram para a fila.
+    /// </summary>
+    /// <param name="force">
+    /// Disparo manual pelo admin: não espera os 7 dias para reenfileirar quem está Pending
+    /// e também pega quem ficou Pending sem nunca ter sido enfileirado.
+    /// </param>
+    public async Task<int> ExecuteAsync(bool force, CancellationToken ct)
     {
         var now = clock.GetUtcNow().UtcDateTime;
         var cutOff = now.AddDays(DaysForExpiratedVerification);
-        var staleCutOff = now.AddDays(DaysForStaleVerification);
+        var staleCutOff = force ? now : now.AddDays(DaysForStaleVerification);
 
         var total = 0;
 
         while (true)
         {
-            var ids = await repository.GetExpiredDoctorVerification(BatchSize, cutOff, staleCutOff, now, ct);
+            var ids = await repository.GetExpiredDoctorVerification(BatchSize, cutOff, staleCutOff, now, force, ct);
 
             if (!ids.Any()) break;
 
@@ -45,5 +52,7 @@ public class EnqueueExpiredVerificationUseCase(
         }
 
         logger.LogInformation("{Total}, verificações enfileiradas para verificação", total);
+
+        return total;
     }
 }

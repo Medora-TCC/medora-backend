@@ -19,6 +19,9 @@ public class MessageTopologyService(IConnection connection) : IMessageTopologySe
         // (Doctors.NextVerificationAttemptAt) e reenfileirada pelo job periódico.
         await DeclareWithDlqAsync(channel, QueueNames.VerificationExpired, ct: ct);
 
+        // Pedidos de execução manual de jobs (vindos do admin). Sem retry: um pedido inválido vai para a DLQ.
+        await DeclareWithDlqAsync(channel, QueueNames.JobTrigger, ct: ct);
+
         await DeclareWithDlqAsync(channel, QueueNames.Email,
             retryDelayMs: EmailRetryDelayMs,
             dlqTtlMs: EmailDlqTtlMs, ct: ct);
