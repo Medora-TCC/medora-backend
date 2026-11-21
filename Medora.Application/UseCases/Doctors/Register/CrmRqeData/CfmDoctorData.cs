@@ -5,7 +5,7 @@ namespace Medora.Application.UseCases.Doctors.Register.CrmRqeData;
 public class CfmDoctorData
 {
     [JsonPropertyName("nome")]
-    public string? Nome { get; set; }
+    public string? Name { get; set; }
 
     [JsonPropertyName("especialidade_lista")]
     public List<string?>? Specialties { get; set; }

@@ -1,3 +1,4 @@
+using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Medora.Application.Interfaces.Data;
@@ -64,11 +65,14 @@ public static class InfrastructureModule
         services.Scan(scan => scan
             .FromAssemblies(typeof(InfrastructureModule).Assembly)
             .AddClasses(classes => classes.Where(type =>
-                type.Name.EndsWith("Queries")
-                || type.Name.EndsWith("Repository")
-                || type.Name.EndsWith("Service")
-                || type.Name.EndsWith("Publisher")
-                && type != typeof(IMessageTopologyService)))
+                // Typed client com pipeline de resiliência: registrado em ConfigureVerificationApiHttpClient.
+                // Se o Scan o registrasse de novo, ele ganharia (último registro vence) e receberia um HttpClient
+                // padrão, com Timeout de 100 s e sem Polly.
+                type != typeof(CouncilValidationService)
+                && (type.Name.EndsWith("Queries")
+                    || type.Name.EndsWith("Repository")
+                    || type.Name.EndsWith("Service")
+                    || type.Name.EndsWith("Publisher"))))
             .AsImplementedInterfaces(@interface => @interface.Namespace?.StartsWith("Medora") == true)
             .WithScopedLifetime());
 
@@ -267,14 +271,25 @@ public static class InfrastructureModule
         services.AddScoped<ISignatureProvider, DocumensoSignatureProvider>();
     }
 
-    private static readonly TimeSpan AttemptTimeout = TimeSpan.FromSeconds(45);
-    private static readonly TimeSpan TotalTimeout = TimeSpan.FromSeconds(150);
+    // A consulta ao conselho (InfoSimples) leva de 1 a 5 min.
+    private const int DefaultAttemptTimeoutSeconds = 360; // 6 min por tentativa
+    private const int DefaultTotalTimeoutSeconds = 480;   // 8 min no total; deve ficar abaixo do StaleAfter (10 min) do reconciliador
 
     private static void ConfigureVerificationApiHttpClient(this IServiceCollection services,
         IConfiguration configuration)
     {
+        var attemptTimeout = TimeSpan.FromSeconds(
+            configuration.GetValue("InfoSimples:AttemptTimeoutSeconds", DefaultAttemptTimeoutSeconds));
+        var totalTimeout = TimeSpan.FromSeconds(
+            configuration.GetValue("InfoSimples:TotalTimeoutSeconds", DefaultTotalTimeoutSeconds));
+
+        if (attemptTimeout <= TimeSpan.Zero || totalTimeout <= attemptTimeout)
+            throw new InvalidOperationException(
+                "InfoSimples: AttemptTimeoutSeconds deve ser > 0 e TotalTimeoutSeconds deve ser maior que ele.");
+
         services.AddHttpClient<ICouncilValidationService, CouncilValidationService>(client =>
             {
+                // Quem limita o tempo é o pipeline do Polly abaixo.
                 client.Timeout = Timeout.InfiniteTimeSpan;
             })
             .AddResilienceHandler("infosimples", builder =>
@@ -282,7 +297,7 @@ public static class InfrastructureModule
                 builder.AddTimeout(new HttpTimeoutStrategyOptions
                 {
                     Name = "infosimples-total-timeout",
-                    Timeout = TotalTimeout
+                    Timeout = totalTimeout
                 });
 
                 builder.AddRetry(new HttpRetryStrategyOptions
@@ -292,7 +307,14 @@ public static class InfrastructureModule
                     Delay = TimeSpan.FromSeconds(2),
                     BackoffType = DelayBackoffType.Exponential,
                     UseJitter = true,
-                    ShouldRetryAfterHeader = true
+                    ShouldRetryAfterHeader = true,
+                    // Retenta falha rápida (5xx, 408, 429, rede), mas NÃO estouro de timeout: cada tentativa
+                    // lenta pode levar 6 min numa API paga, e o reagendamento gravado no banco já cobre esse caso.
+                    ShouldHandle = args => ValueTask.FromResult(
+                        args.Outcome.Exception is HttpRequestException ||
+                        args.Outcome.Result is { StatusCode: >= HttpStatusCode.InternalServerError
+                                                   or HttpStatusCode.RequestTimeout
+                                                   or HttpStatusCode.TooManyRequests })
                 });
 
                 builder.AddCircuitBreaker(new HttpCircuitBreakerStrategyOptions
@@ -307,7 +329,7 @@ public static class InfrastructureModule
                 builder.AddTimeout(new HttpTimeoutStrategyOptions
                 {
                     Name = "infosimples-attempt-timeout",
-                    Timeout = AttemptTimeout
+                    Timeout = attemptTimeout
                 });
             });
     }
