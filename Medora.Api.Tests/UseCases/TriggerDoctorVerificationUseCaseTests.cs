@@ -3,8 +3,10 @@ using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.Services.Communication;
 using Medora.Application.Messages;
 using Medora.Application.UseCases.Admin.Jobs;
+using Medora.Application.UseCases.Doctors.RegistrationVerification;
 using Medora.Application.UseCases.EnqueueExpiredVerificationUseCase;
 using Medora.Domain.Enums;
+using Medora.Domain.Models;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Medora.Api.Tests.UseCases;
@@ -117,6 +119,16 @@ public class TriggerDoctorVerificationUseCaseTests
 
         public Task<InconclusiveVerificationResult?> SaveInconclusiveResultAsync(Guid doctorId, DateTime now,
             CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<Doctor?> GetForVerificationAsync(Guid doctorId, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<Guid>> ClaimRegistrationsToEnqueueAsync(int batchSize, DateTime now,
+            DateTime staleCutOff, CancellationToken ct) =>
+            throw new NotSupportedException();
+
+        public Task<DoctorVerificationStatusOutput?> GetStatusAsync(Guid userId, CancellationToken ct) =>
             throw new NotSupportedException();
     }
 }

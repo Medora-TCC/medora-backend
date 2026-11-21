@@ -1,5 +1,7 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.RegularExpressions;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.UseCases.Doctors.Register.CrmRqeData;
@@ -27,12 +29,18 @@ public class CouncilValidationService(
                       ?? throw new InvalidOperationException("InfoSimples:BaseUrl não configurado.");
         var token = configuration["InfoSimples:Token"]
                     ?? throw new InvalidOperationException("InfoSimples:Token não configurado.");
+        
+        var remoteTimeout = configuration.GetValue("InfoSimples:RemoteTimeoutSeconds", 300);
 
-        var url = $"{baseUrl}?token={Uri.EscapeDataString(token)}" +
-                  $"&inscricao={Uri.EscapeDataString(inscription)}" +
-                  $"&uf={Uri.EscapeDataString(uf)}";
+        using var content = new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["token"] = token,
+            ["inscricao"] = inscription,
+            ["uf"] = uf,
+            ["timeout"] = remoteTimeout.ToString(CultureInfo.InvariantCulture)
+        });
 
-        using var response = await httpClient.GetAsync(url, cancellationToken);
+        using var response = await httpClient.PostAsync(baseUrl, content, cancellationToken);
 
         if (response.StatusCode == HttpStatusCode.NotFound)
             return null;
@@ -41,8 +49,9 @@ public class CouncilValidationService(
 
         var apiResponse = await response.Content
             .ReadFromJsonAsync<CfmApiResponse>(JsonOptions, cancellationToken);
-
-        var data = apiResponse?.Data?.FirstOrDefault();
+        
+        var data = (apiResponse?.Data ?? [])
+            .FirstOrDefault(d => SameInscription(d.Inscription, inscription) && SameName(d.Name, name));
 
         return data is null ? null : TreatedJsonCrmRqe(data);
     }
@@ -67,8 +76,33 @@ public class CouncilValidationService(
 
         return new CrmRqeResponse(crms, rqes, isValid);
     }
-    
+
     private static readonly Regex RqeRegex =
         new(@"^(?<nome>.*?)\s*-\s*RQE\s*N[º°o]\.?\s*:?\s*(?<rqe>\w+)\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    private static bool SameInscription(string? a, string? b) =>
+        Digits(a).TrimStart('0') == Digits(b).TrimStart('0');
+
+    private static string Digits(string? s) => new((s ?? "").Where(char.IsDigit).ToArray());
+
+    private static readonly HashSet<string> NameParticles = ["DE", "DA", "DO", "DAS", "DOS", "E"];
+
+    private static string NormalizeName(string? s)
+    {
+        var chars = (s ?? "").Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+            .Select(c => char.IsLetter(c) ? char.ToUpperInvariant(c) : ' ')
+            .ToArray();
+
+        return string.Join(' ', new string(chars)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => !NameParticles.Contains(p)));
+    }
+
+    private static bool SameName(string? a, string? b)
+    {
+        var na = NormalizeName(a);
+        return na.Length > 0 && na == NormalizeName(b);
+    }
 }

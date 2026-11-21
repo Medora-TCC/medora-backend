@@ -1,8 +1,4 @@
 ﻿using Medora.Domain.Enums;
-using Medora.Domain.Models;
-using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Text.Json.Serialization;
 
 namespace Medora.Application.UseCases.Doctors.Register.RegistrationsDtos;

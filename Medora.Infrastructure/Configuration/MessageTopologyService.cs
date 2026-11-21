@@ -7,7 +7,7 @@ namespace Medora.Infrastructure.Configuration;
 public class MessageTopologyService(IConnection connection) : IMessageTopologyService
 {
     public const int EmailRetryDelayMs = 30_000;
-    private const int EmailDlqTtlMs = 24 * 60 * 60 * 1000; 
+    private const int EmailDlqTtlMs = 24 * 60 * 60 * 1000;
 
     public static string RetryQueueOf(string queue) => $"{queue}.retry";
 
@@ -18,6 +18,7 @@ public class MessageTopologyService(IConnection connection) : IMessageTopologySe
         // Sem fila de retry: após um resultado inconclusivo, a nova tentativa é agendada no banco
         // (Doctors.NextVerificationAttemptAt) e reenfileirada pelo job periódico.
         await DeclareWithDlqAsync(channel, QueueNames.VerificationExpired, ct: ct);
+        await DeclareWithDlqAsync(channel, QueueNames.DoctorRegistration, ct: ct);
 
         // Pedidos de execução manual de jobs (vindos do admin). Sem retry: um pedido inválido vai para a DLQ.
         await DeclareWithDlqAsync(channel, QueueNames.JobTrigger, ct: ct);
