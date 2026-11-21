@@ -2,6 +2,7 @@
 
 public record PatientMedicalRecordOutput(
     long Id,
+    long AppointmentId,
     string JsonContent,
     DateTime DateCreated,
     bool IsFinalized,
