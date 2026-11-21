@@ -177,6 +177,10 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                   ratings."RatingCount",
                                   EXISTS (SELECT 1 FROM "ProfilePhotos" ph
                                           WHERE ph."UserId" = p."UserId") AS "HasPhoto",
+                                  (SELECT (EXTRACT(EPOCH FROM ph."UpdatedAt") * 1000)::bigint
+                                   FROM "ProfilePhotos" ph
+                                   WHERE ph."UserId" = p."UserId"
+                                   LIMIT 1) AS "PhotoVersion",
                                   d."VerificationDate"
                            FROM "Doctors" d
                            INNER JOIN "People" p
@@ -247,6 +251,10 @@ public class DoctorQueries(ISqlConnectionFactory connectionFactory) : IDoctorQue
                                   ratings."RatingCount",
                                   EXISTS (SELECT 1 FROM "ProfilePhotos" ph
                                           WHERE ph."UserId" = p."UserId") AS "HasPhoto",
+                                  (SELECT (EXTRACT(EPOCH FROM ph."UpdatedAt") * 1000)::bigint
+                                   FROM "ProfilePhotos" ph
+                                   WHERE ph."UserId" = p."UserId"
+                                   LIMIT 1) AS "PhotoVersion",
                                   d."VerificationDate"
                            FROM "Doctors" d
                            INNER JOIN "People" p

@@ -40,6 +40,7 @@ public class ListDoctorsUseCase(
             row.RatingAverage,
             row.RatingCount,
             row.HasPhoto,
+            row.PhotoVersion,
             row.VerificationDate,
             CredentialVerification.BadgeAt(row.VerificationDate, now));
 }

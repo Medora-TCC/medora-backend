@@ -13,4 +13,5 @@ public record DoctorListItemQuery(
     decimal? RatingAverage,
     long RatingCount,
     bool HasPhoto,
+    long? PhotoVersion,
     DateTime? VerificationDate);
