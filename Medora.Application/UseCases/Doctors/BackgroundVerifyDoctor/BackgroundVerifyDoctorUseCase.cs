@@ -4,6 +4,7 @@ using Medora.Application.Dtos.Verification;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Domain.Enums;
+using Medora.Application.UseCases.Doctors;
 
 namespace Medora.Application.UseCases.Doctors.BackgroundVerifyDoctor;
 
@@ -89,7 +90,8 @@ public class BackgroundVerifyDoctorUseCase(
             return false;
         }
 
-        var specialty = NormalizeName(entry[..index]);
+        // Traduz o nome do CFM para o da tabela, senão "CIRURGIA GERAL" nunca confere com "CIRURGIÃO GERAL".
+        var specialty = NormalizeName(CfmSpecialtyNames.ToTableName(entry[..index]));
         var code = NormalizeRqe(entry[(index + 1)..]);
 
         rqe = (specialty, code);

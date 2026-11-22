@@ -119,30 +119,50 @@ public class VerifyDoctorRegistrationUseCase(
             additional.Add(registration);
         }
 
+        // O CFM usa o nome oficial ("CIRURGIA GERAL"); a tabela, o do profissional ("CIRURGIÃO GERAL").
         var rqes = crmRqes.Rqes
             .Select(TryParseRqe)
             .Where(r => r is not null)
-            .Select(r => r!.Value)
+            .Select(r => (Specialty: CfmSpecialtyNames.ToTableName(r!.Value.Specialty), r.Value.Code))
             .ToList();
 
-        var specialtiesMap = await specialtyQueries.GetSpecialtiesIdsByNames(
+        var found = await specialtyQueries.GetSpecialtiesIdsByNames(
             rqes.Select(r => r.Specialty).Distinct().ToList());
+        var specialtiesMap = found
+            .GroupBy(kv => CfmSpecialtyNames.Normalize(kv.Key))
+            .ToDictionary(g => g.Key, g => g.First().Value);
 
-        var needsSpecialtyReview = false;
+        // Especialidade reconhecida pelo CFM que ainda não está na tabela: cria em vez de perder o RQE.
+        // (Antes o médico ficava Pending esperando uma revisão manual que não existe.)
+        var newSpecialties = new Dictionary<string, Specialty>();
+        const bool needsSpecialtyReview = false;
         var rqeDoctors = new List<RqeDoctor>();
 
         foreach (var (specialty, code) in rqes)
         {
-            if (specialtiesMap.TryGetValue(specialty, out long specialtyId))
+            var key = CfmSpecialtyNames.Normalize(specialty);
+            RqeDoctor rqeDoctor;
+
+            if (specialtiesMap.TryGetValue(key, out long specialtyId))
             {
-                var rqeDoctor = new RqeDoctor { SpecialtyId = specialtyId };
-                rqeDoctor.SetRqeCode(code);
-                rqeDoctors.Add(rqeDoctor);
+                rqeDoctor = new RqeDoctor { SpecialtyId = specialtyId };
             }
             else
             {
-                needsSpecialtyReview = true;
+                if (!newSpecialties.TryGetValue(key, out var created))
+                {
+                    created = new Specialty();
+                    created.SetName(specialty);
+                    newSpecialties[key] = created;
+                    logger.LogInformation("Especialidade {Specialty} criada a partir do CFM para o médico {DoctorId}",
+                        created.Name, doctor.Id);
+                }
+
+                rqeDoctor = new RqeDoctor { Specialty = created };
             }
+
+            rqeDoctor.SetRqeCode(code);
+            rqeDoctors.Add(rqeDoctor);
         }
 
         foreach (var registration in additional)
@@ -157,7 +177,7 @@ public class VerifyDoctorRegistrationUseCase(
         await unit.CommitAsync(ct);
 
 
-        await TryNotifyAsync(doctor.Id, () => emailDispatcher.SendDoctorVerificationApprovedAsync(email, name, needsSpecialtyReview, "https://localhost:5173/login"));
+        await TryNotifyAsync(doctor.Id, () => emailDispatcher.SendDoctorVerificationApprovedAsync(email, name, needsSpecialtyReview, "http://localhost:5173/login"));
 
         return new RegistrationVerificationOutcome(needsSpecialtyReview
             ? RegistrationVerificationResult.PendingSpecialtyReview

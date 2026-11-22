@@ -19,6 +19,10 @@ public class CouncilValidationService(
         PropertyNameCaseInsensitive = true
     };
 
+    // Códigos do campo "code" da resposta (documentação da API de consultas da Infosimples).
+    private const int SuccessCode = 200;
+    private const int NoDataCode = 612;
+
     // Mantido para quem só precisa do dado (ex.: reverificação periódica): nulo = não confirmado.
     public async Task<CrmRqeResponse?> ValidateCrmAndRqeAsync(
         string inscription,
@@ -61,6 +65,16 @@ public class CouncilValidationService(
 
         var apiResponse = await response.Content
             .ReadFromJsonAsync<CfmApiResponse>(JsonOptions, cancellationToken);
+
+        // A Infosimples responde HTTP 200 até quando a consulta falha; o resultado vem no "code".
+        // 612 = a fonte não retornou dados (CRM não existe). Os outros (605 timeout, 615 fonte fora do ar,
+        // 618 sobrecarga...) não dizem nada sobre o médico: sobem como falha transitória e o worker
+        // agenda nova tentativa, em vez de recusar o cadastro.
+        if (apiResponse?.Code == NoDataCode)
+            return new CouncilLookupResult(CouncilLookupStatus.NotFound);
+
+        if (apiResponse is null || apiResponse.Code != SuccessCode)
+            throw new HttpRequestException($"Infosimples respondeu o código {apiResponse?.Code} na consulta ao CFM.");
 
         // Só aceita o registro que realmente é do médico: mesma inscrição e mesmo nome.
         // Antes pegava o primeiro resultado sem conferir nada (aprovava o CRM de outra pessoa).
@@ -108,8 +122,9 @@ public class CouncilValidationService(
     private static readonly Regex OtherInscriptionRegex =
         new(@"^(?<uf>[A-Za-z]{2})\s*[/-]\s*(?<num>\w+)\s*\((?<status>[^)]+)\)\s*$", RegexOptions.Compiled);
 
+    // O CFM real escreve "CIRURGIA GERAL - RQE N.: 15967"; aceita também "Nº", "N°" e "No".
     private static readonly Regex RqeRegex =
-        new(@"^(?<nome>.*?)\s*-\s*RQE\s*N[º°o]\.?\s*:?\s*(?<rqe>\w+)\s*$",
+        new(@"^(?<nome>.*?)\s*-\s*RQE\s*N\s*[º°o.]?\s*\.?\s*:?\s*(?<rqe>\w+)\s*$",
             RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // ---- Conferência de identidade ----
