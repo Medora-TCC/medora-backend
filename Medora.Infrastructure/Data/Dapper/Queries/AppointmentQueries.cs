@@ -70,6 +70,10 @@ public class AppointmentQueries(ISqlConnectionFactory connectionFactory) : IAppo
                           a."TimeZoneId" AS "TimeZoneId",
                           a."DoctorId" AS "DoctorId",
                           dp."FullName" AS "DoctorName",
+                          (SELECT (EXTRACT(EPOCH FROM ph."UpdatedAt") * 1000)::bigint
+                           FROM "ProfilePhotos" ph
+                           WHERE ph."UserId" = dp."UserId"
+                           LIMIT 1) AS "DoctorPhotoVersion",
                           COUNT(*) OVER() AS "TotalCount"
                    FROM "Appointments" a
                    LEFT JOIN "TeleAppointments" b ON a."Id" = b."AppointmentId"

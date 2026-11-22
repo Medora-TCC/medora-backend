@@ -36,6 +36,7 @@ public class GetPatientAppointmentsUseCase(
             row.Status,
             row.Type,
             row.DoctorId,
-            row.DoctorName);
+            row.DoctorName,
+            row.DoctorPhotoVersion);
     }
 }

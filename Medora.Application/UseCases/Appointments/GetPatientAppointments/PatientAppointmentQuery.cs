@@ -12,4 +12,5 @@ public record PatientAppointmentQuery(
     string TimeZoneId,
     Guid DoctorId,
     string DoctorName,
+    long? DoctorPhotoVersion,
     long TotalCount);

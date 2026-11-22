@@ -21,14 +21,19 @@ public class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddleware> logg
 
         var startedAt = Stopwatch.GetTimestamp();
 
+        // a rota é lida antes: quando a requisição dá erro, o UseExceptionHandler limpa o endpoint e
+        // a auditoria ficava "(sem rota)" e sem o processo (ex.: login com senha errada)
+        var endpoint = context.GetEndpoint() as RouteEndpoint;
+
         try
         {
             await next(context);
         }
         finally
         {
-            var audit = context.GetEndpoint()?.Metadata.GetMetadata<AuditAttribute>();
-            var entry = BuildEntry(context, audit, Stopwatch.GetElapsedTime(startedAt));
+            endpoint ??= context.GetEndpoint() as RouteEndpoint;
+            var audit = endpoint?.Metadata.GetMetadata<AuditAttribute>();
+            var entry = BuildEntry(context, endpoint, audit, Stopwatch.GetElapsedTime(startedAt));
 
             try
             {
@@ -45,7 +50,7 @@ public class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddleware> logg
         HttpMethods.IsOptions(context.Request.Method) ||
         IgnoredPrefixes.Any(prefix => context.Request.Path.StartsWithSegments(prefix));
 
-    private static AuditEntry BuildEntry(HttpContext context, AuditAttribute? audit, TimeSpan elapsed)
+    private static AuditEntry BuildEntry(HttpContext context, RouteEndpoint? endpoint, AuditAttribute? audit, TimeSpan elapsed)
     {
         var statusCode = context.Response.StatusCode;
         var exception = context.Items[AuditItemKeys.Exception] as Exception;
@@ -62,7 +67,8 @@ public class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddleware> logg
             UserAgent = Truncate(context.Request.Headers.UserAgent.ToString(), 512),
 
             HttpMethod = context.Request.Method,
-            Endpoint = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(sem rota)",
+            // sem rota (404 de caminho que não existe): guarda o caminho pedido, sem a query string
+            Endpoint = endpoint?.RoutePattern.RawText ?? Truncate(context.Request.Path.Value, 256) ?? "(sem rota)",
             Process = audit?.Process,
             ResourceType = audit?.ResourceType,
             ResourceId = audit?.ResourceIdRouteKey is { } key ? context.GetRouteValue(key)?.ToString() : null,

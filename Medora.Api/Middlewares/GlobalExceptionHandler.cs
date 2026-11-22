@@ -50,6 +50,13 @@ public class GlobalExceptionHandler(
             problemDetails.Type = "unauthorized";
             problemDetails.Detail = "Você não tem permissão para acessar este recurso";
         }
+        else if (exception is AccountInactiveException)
+        {
+            problemDetails.Status = StatusCodes.Status403Forbidden;
+            problemDetails.Title = "Conta desativada";
+            problemDetails.Type = "account_inactive";
+            problemDetails.Detail = "Esta conta foi desativada. Fale com o suporte do Medora.";
+        }
         else if (exception is MfaValidationFailureException)
         {
             problemDetails.Status = StatusCodes.Status403Forbidden;

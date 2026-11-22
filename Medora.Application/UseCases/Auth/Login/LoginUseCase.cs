@@ -23,7 +23,7 @@ public class LoginUseCase(
             throw new UnauthorizedAccessException();
         
         if (!credentials.IsActive)
-            throw new UnauthorizedAccessException();
+            throw new AccountInactiveException();
 
         if (!await trustedDeviceService.VerifyTrustedDeviceAsync(credentials.Id, input.DeviceId))
         {
