@@ -13,7 +13,9 @@ public record SearchMedicalRecordSummaryOutput(
     string JsonContent,
     DateTime Date,
     bool IsFinalized,
-    bool IsDeleted);
+    bool IsDeleted,
+    // receita mais recente da consulta (null = sem receita); o PDF sai em api/prescriptions/{publicId}/pdf
+    Guid? PrescriptionPublicId);
 
 public record MedicalRecordSearchItemOutput(
     SearchPatientOutput PatientSummary,

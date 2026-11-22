@@ -15,7 +15,8 @@ public class GetDoctorDashboardUseCase(
     IDoctorQueries doctorQueries,
     IAppointmentQueries appointmentQueries,
     IRateQueries rateQueries,
-    IPaymentQueries paymentQueries)
+    IPaymentQueries paymentQueries,
+    IMedicalRecordQueries medicalRecordQueries)
 {
     private const int UpcomingAppointmentsLimit = 3;
     private const int PendingMedicalRecordsLimit = 3;
@@ -59,9 +60,11 @@ public class GetDoctorDashboardUseCase(
         var activeTeleTask = appointmentQueries.GetActiveTeleconsultation(
             doctor.DoctorId, nowUtc, endOfTodayUtc);
 
-        // TODO: pendingRecordsTask       (PendingMedicalRecordsLimit)
+        var pendingRecordsTask = medicalRecordQueries.GetPendingByDoctor(
+            doctor.DoctorId, PendingMedicalRecordsLimit);
 
-        await Task.WhenAll(upcomingTask, rateTask, monthRevenueTask, pendingConfirmationTask, todayCountTask, activeTeleTask);
+        await Task.WhenAll(upcomingTask, rateTask, monthRevenueTask, pendingConfirmationTask, todayCountTask,
+            activeTeleTask, pendingRecordsTask);
 
 #pragma warning disable CS8601 // Possible null reference assignment.
         var upcoming = upcomingTask.Result
@@ -85,6 +88,6 @@ public class GetDoctorDashboardUseCase(
             Rate: rateTask.Result,
             UpcomingAppointments: upcoming,
             ActiveTeleconsultation: activeTeleTask.Result,  
-            PendingMedicalRecords: new PendingMedicalRecordsBlock(0, [])); // TODO
+            PendingMedicalRecords: pendingRecordsTask.Result);
     }
 }

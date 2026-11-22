@@ -32,7 +32,6 @@ public class DoctorRegistrationValidator : AbstractValidator<DoctorRegistration>
             .WithMessage("É necessário ter 18 anos ou mais para se cadastrar.");
 
         RuleFor(d => d.Sex).IsInEnum().WithMessage("Sexo inválido.");
-        RuleFor(d => d.Race).IsInEnum().WithMessage("Raça/cor inválida.");
 
         RuleFor(d => d.Nationality)
             .NotEmpty().WithMessage("A nacionalidade é obrigatória.")

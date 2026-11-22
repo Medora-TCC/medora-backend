@@ -16,7 +16,6 @@ public record RegisterPatient
 
     public required Sex Sex {  get; init; }
 
-    public required Race Race { get; init; }
 
     public required string Nationality { get; init; }
 

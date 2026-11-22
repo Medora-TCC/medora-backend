@@ -1,13 +1,14 @@
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Medora.Application.Interfaces.Services.Communication;
+using Medora.Application.Interfaces.Services.Storage;
 using Medora.Application.Messages;
 using MimeKit;
 using Scriban;
 
 namespace Medora.Infrastructure.Communication.Email;
 
-public class MailPitEmailService : IEmailService
+public class MailPitEmailService(IFileStorageService storage) : IEmailService
 {
     private const string Host = "localhost";
     private const int Port = 10008;
@@ -30,6 +31,13 @@ public class MailPitEmailService : IEmailService
         message.Subject = data.Subject;
 
         var bodyBuilder = new BodyBuilder { HtmlBody = htmlBody };
+
+        foreach (var attachment in data.Attachments ?? [])
+        {
+            var content = await storage.DownloadFileAsync(attachment.BucketName, attachment.ObjectKey);
+            bodyBuilder.Attachments.Add(attachment.FileName, content, ContentType.Parse(attachment.ContentType));
+        }
+
         message.Body = bodyBuilder.ToMessageBody();
 
         await SendAsync(message);

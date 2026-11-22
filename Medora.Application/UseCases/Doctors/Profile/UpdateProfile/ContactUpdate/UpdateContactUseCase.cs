@@ -15,7 +15,7 @@ public class UpdateContactUseCase(IPersonRepository personRepository, IUnitOfWor
 
         person.UpdateContact(
             request.Phone, request.Phone2, request.SocialName,
-            request.Gender, request.Race, request.TimeZoneId);
+            request.Gender, request.TimeZoneId);
 
         await unitOfWork.CommitAsync();
     }

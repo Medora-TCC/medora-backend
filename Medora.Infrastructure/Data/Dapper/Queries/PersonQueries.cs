@@ -42,7 +42,6 @@ public class PersonQueries(ISqlConnectionFactory connectionFactory) : IPersonQue
                p.""{nameof(Person.Phone2)}""          AS ""{nameof(PersonalDataRow.Phone2)}"",
                p.""{nameof(Person.SocialName)}""      AS ""{nameof(PersonalDataRow.SocialName)}"",
                p.""{nameof(Person.Gender)}""          AS ""{nameof(PersonalDataRow.Gender)}"",
-               p.""{nameof(Person.Race)}""            AS ""{nameof(PersonalDataRow.Race)}"",
                p.""{nameof(Person.TimeZoneId)}""      AS ""{nameof(PersonalDataRow.TimeZoneId)}"",
 
                p.""{nameof(Person.IsMotherUnknown)}"" AS ""{nameof(PersonalDataRow.IsMotherUnknown)}"",

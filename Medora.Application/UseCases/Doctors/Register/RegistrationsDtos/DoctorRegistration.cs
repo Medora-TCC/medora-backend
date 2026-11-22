@@ -12,7 +12,6 @@ public record DoctorRegistration
 
     public required DateOnly BirthDate { get; init; }
     public required Sex Sex { get; init; }
-    public required Race Race { get; init; }
     public required string Phone { get; init; }
 
     [JsonPropertyName("cpf")]

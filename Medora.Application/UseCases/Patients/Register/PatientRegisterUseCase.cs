@@ -63,7 +63,7 @@ public class PatientRegisterUseCase(
             FullName = dto.FullName,
             BirthDate = DateOnly.FromDateTime(dto.BirthDate),
             Sex = dto.Sex,
-            Race = dto.Race,
+            Race = Race.None, // raça/cor saiu do cadastro: fica sempre indefinida
             Phone = dto.Phone,
             User = user,
         };

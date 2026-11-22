@@ -1,4 +1,5 @@
 using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
@@ -11,7 +12,8 @@ public sealed class CapturePaymentUseCase(
     IPaymentGateway gateway,
     IUnitOfWork unitOfWork,
     IAppointmentStateService stateService,
-    IAppointmentRepository appointmentRepository)
+    IAppointmentRepository appointmentRepository,
+    IEmailDispatcherService emailDispatcher)
 {
     /// <summary>
     /// Captures an authorized appointment payment and confirms the appointment.
@@ -37,5 +39,7 @@ public sealed class CapturePaymentUseCase(
         payment.Capture();
         stateService.Confirm(appointment);
         await unitOfWork.CommitAsync();
+
+        await emailDispatcher.SendAppointmentConfirmedAsync(appointment.Id, appointment.TimeZoneId);
     }
 }

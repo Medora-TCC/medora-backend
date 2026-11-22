@@ -10,5 +10,4 @@ public record UpdateContactRequest(
     string? Phone2,
     string? SocialName,
     string? Gender,
-    Race Race,
     string? TimeZoneId);
