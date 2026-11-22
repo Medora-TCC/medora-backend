@@ -16,7 +16,6 @@ public record PersonalDataResponse(
     string? Phone2,
     string? SocialName,
     string? Gender,
-    Race Race,
     string? TimeZoneId,
     bool? IsMotherUnknown,
     string? MothersName,

@@ -35,7 +35,6 @@ public class GetPersonalDataUseCase(IPersonQueries personQueries)
             Phone2: row.Phone2,
             SocialName: row.SocialName,
             Gender: row.Gender,
-            Race: row.Race,
             TimeZoneId: row.TimeZoneId,
             IsMotherUnknown: row.IsMotherUnknown,
             MothersName: row.MothersName,

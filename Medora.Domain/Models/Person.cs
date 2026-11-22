@@ -100,7 +100,7 @@ public class Person : ISoftDeletable, IAuditable
         }
     }
 
-    public void UpdateContact(string phone, string? phone2, string? socialName, string? gender, Race race, string? timeZoneId)
+    public void UpdateContact(string phone, string? phone2, string? socialName, string? gender, string? timeZoneId)
     {
         if (string.IsNullOrWhiteSpace(phone))
             throw new ArgumentException("O telefone é obrigatório.");
@@ -112,7 +112,6 @@ public class Person : ISoftDeletable, IAuditable
         Phone2 = string.IsNullOrWhiteSpace(phone2) ? null : OnlyDigits(phone2);
         SocialName = string.IsNullOrWhiteSpace(socialName) ? null : socialName.Trim();
         Gender = string.IsNullOrWhiteSpace(gender) ? null : gender.Trim();
-        Race = race;
 
         TimeZoneId = string.IsNullOrWhiteSpace(timeZoneId)
             ? DoctorSchedule.DefaultTimeZoneId

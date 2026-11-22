@@ -74,7 +74,7 @@ public class RegisterDoctorUseCase(
             FullName = dto.FullName,
             BirthDate = dto.BirthDate,
             Sex = dto.Sex,
-            Race = dto.Race,
+            Race = Race.None, // raça/cor saiu do cadastro: fica sempre indefinida
             Phone = dto.Phone,
             User = user,
         };

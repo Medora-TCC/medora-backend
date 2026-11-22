@@ -18,7 +18,6 @@ public record PersonalDataRow
     public string? Phone2 { get; init; }
     public string? SocialName { get; init; }
     public string? Gender { get; init; }
-    public Race Race { get; init; }
     public string? TimeZoneId { get; init; }
 
     public bool? IsMotherUnknown { get; init; }
