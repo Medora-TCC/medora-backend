@@ -2,6 +2,7 @@ using FluentValidation;
 using Medora.Application.Caching;
 using Medora.Application.Exceptions;
 using Medora.Application.Helpers;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
@@ -19,7 +20,8 @@ public class ChangeAppointmentStatusUseCase(
     IMessageBus messageBus,
     IUnitOfWork unitOfWork,
     DoctorAvailabilityCache availabilityCache,
-    SettlePaymentOnCancellationUseCase settlePayment)
+    SettlePaymentOnCancellationUseCase settlePayment,
+    IEmailDispatcherService emailDispatcher)
 {
     private static readonly TimeSpan PatientNotice = TimeSpan.FromHours(24);
     private static readonly TimeSpan DoctorNotice = TimeSpan.FromHours(72);
@@ -66,6 +68,9 @@ public class ChangeAppointmentStatusUseCase(
 
         if (input.Change is AppointmentStatusChange.Canceled)
             await AnnounceCancellation(appointment.Id, appointment.DoctorId, appointment.StartDateTime, appointment.TimeZoneId);
+
+        if (input.Change is AppointmentStatusChange.Confirmed)
+            await emailDispatcher.SendAppointmentConfirmedAsync(appointment.Id, appointment.TimeZoneId);
     }
 
     private static void EnsureIs(bool allowed, string message)

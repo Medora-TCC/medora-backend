@@ -12,6 +12,8 @@ using Medora.Application.UseCases.Doctors.Verification;
 using Medora.Application.Caching;
 using Medora.Application.Interfaces.Data;
 using Medora.Application.UseCases.Payments;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
+using Medora.Application.UseCases.Signatures.CollectSignature;
 using Medora.Domain.Enums;
 using Medora.Domain.Models;
 using Medora.Infrastructure.ExternalApis.Payments;
@@ -36,6 +38,7 @@ public class TeleconsultationConfirmationUseCaseTests
         Assert.Equal(PaymentStatus.Captured, world.Payment.Status);
         Assert.Equal(AppointmentStatus.Confirmed, world.Appointment.Status);
         Assert.Equal(1, world.UnitOfWork.Commits);
+        Assert.Single(world.Emails.ConfirmedAppointments);
     }
 
     [Fact]
@@ -101,6 +104,7 @@ public class TeleconsultationConfirmationUseCaseTests
         Assert.Equal(PaymentStatus.Authorized, world.Payment.Status);
         Assert.Equal(AppointmentStatus.AwaitingConfirmation, world.Appointment.Status);
         Assert.Equal(0, world.UnitOfWork.Commits);
+        Assert.Empty(world.Emails.ConfirmedAppointments);
     }
 
     private sealed class World
@@ -109,6 +113,7 @@ public class TeleconsultationConfirmationUseCaseTests
         public required Appointment Appointment { get; init; }
         public required Payment Payment { get; init; }
         public required CountingUnitOfWork UnitOfWork { get; init; }
+        public required StubEmailDispatcher Emails { get; init; }
 
         public static async Task<World> CreateAsync(
             Guid? loggedDoctorId = null,
@@ -134,6 +139,7 @@ public class TeleconsultationConfirmationUseCaseTests
 
             var unitOfWork = new CountingUnitOfWork();
             var repository = new StubRepository(appointment, payment);
+            var emails = new StubEmailDispatcher();
             var expire = new ExpireUnconfirmedTeleconsultationsUseCase(
                 repository,
                 new SettlePaymentOnCancellationUseCase(gateway, repository),
@@ -143,12 +149,12 @@ public class TeleconsultationConfirmationUseCaseTests
             var useCase = new TeleconsultationConfirmationUseCase(
                 new CurrentDoctorHelper(new StubDoctorQueries(loggedDoctorId ?? DoctorId)),
                 repository,
-                new CapturePaymentUseCase(gateway, unitOfWork, states, repository),
+                new CapturePaymentUseCase(gateway, unitOfWork, states, repository, emails),
                 new CancelPaymentAuthorizationUseCase(gateway, unitOfWork, states, repository),
                 expire,
                 new FixedTime(now ?? DateTimeOffset.UtcNow));
 
-            return new World { UseCase = useCase, Appointment = appointment, Payment = payment, UnitOfWork = unitOfWork };
+            return new World { UseCase = useCase, Appointment = appointment, Payment = payment, UnitOfWork = unitOfWork, Emails = emails };
         }
     }
 
@@ -233,6 +239,24 @@ public class TeleconsultationConfirmationUseCaseTests
 
         public Task<List<Appointment>> GetAwaitingConfirmationPastDeadlineAsync(DateTimeOffset authorizedBefore, DateTimeOffset now) =>
             throw new NotSupportedException();
+    }
+
+    /// <summary>Guarda as consultas que receberam o aviso de confirmada; os outros emails não entram aqui.</summary>
+    private sealed class StubEmailDispatcher : IEmailDispatcherService
+    {
+        public List<long> ConfirmedAppointments { get; } = [];
+
+        public Task SendAppointmentConfirmedAsync(long appointmentId, string timeZoneId)
+        {
+            ConfirmedAppointments.Add(appointmentId);
+            return Task.CompletedTask;
+        }
+
+        public Task SendVerificationEmailAsync(string userId, string email, MfaAction action) => throw new NotSupportedException();
+        public Task SendNewLoginEmailAlert(string userEmail, string? deviceInfo, string? ipAddress) => throw new NotSupportedException();
+        public Task SendDoctorVerificationApprovedAsync(string email, string doctorFullName, bool needsSpecialtyReview, string loginUrl) => throw new NotSupportedException();
+        public Task SendDoctorVerificationRejectedAsync(string email, string doctorFullName, string reason, string? reviewUrl = null) => throw new NotSupportedException();
+        public Task SendPrescriptionSignedAsync(PrescriptionEmailRecipient recipient, string bucketName, string signedObjectKey) => throw new NotSupportedException();
     }
 }
 

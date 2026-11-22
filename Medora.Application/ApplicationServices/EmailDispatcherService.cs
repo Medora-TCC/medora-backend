@@ -1,4 +1,8 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using Medora.Application.Helpers;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
+using Medora.Application.UseCases.Signatures.CollectSignature;
 using Medora.Application.Common.Extensions;
 using Medora.Application.Interfaces.ApplicationServices.Communication;
 using Medora.Application.Interfaces.Data;
@@ -8,7 +12,7 @@ using Medora.Domain.Enums;
 
 namespace Medora.Application.ApplicationServices;
 
-public class EmailDispatcherService(IRedisService redisService, IMessageBus messageBus) : IEmailDispatcherService
+public class EmailDispatcherService(IRedisService redisService, IMessageBus messageBus, IAppointmentQueries appointmentQueries) : IEmailDispatcherService
 {
     public async Task SendVerificationEmailAsync(string userId, string email, MfaAction action)
     {
@@ -84,6 +88,54 @@ public class EmailDispatcherService(IRedisService redisService, IMessageBus mess
                     ["reason"] = reason,
                     // Sempre enviado (vazio = sem botão): o template testa review_url != "".
                     ["review_url"] = reviewUrl ?? string.Empty
+                }));
+    }
+
+    /// <summary>
+    /// Receita assinada: vai para o paciente com o PDF selado em anexo e o código de acesso
+    /// (o _secretCode da especificação), que ele mostra na farmácia junto com o QR Code.
+    /// </summary>
+    public async Task SendPrescriptionSignedAsync(
+        PrescriptionEmailRecipient recipient, string bucketName, string signedObjectKey)
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(
+            string.IsNullOrWhiteSpace(recipient.TimeZoneId) ? "America/Sao_Paulo" : recipient.TimeZoneId);
+
+        var expiration = TimeZoneInfo.ConvertTime(new DateTimeOffset(recipient.ExpirationDate, TimeSpan.Zero), timeZone);
+
+        await messageBus.PublishAsync(QueueNames.Email,
+            new SendEmailMessage(recipient.PatientEmail, "Sua receita está pronta - Medora", "PrescriptionSigned",
+                new Dictionary<string, string>
+                {
+                    ["patient_name"] = FirstName(recipient.PatientName),
+                    ["doctor_name"] = recipient.DoctorName,
+                    ["appointment_datetime"] = ScheduleTime.FormatLocal(
+                        new DateTimeOffset(recipient.AppointmentStart, TimeSpan.Zero), timeZone),
+                    ["expiration_date"] = expiration.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    ["secret_code"] = recipient.SecretCode
+                },
+                [new EmailAttachment(bucketName, signedObjectKey,
+                    $"receita-{recipient.PublicId.ToString()[..8]}.pdf", "application/pdf")]));
+    }
+
+    /// <summary>
+    /// O médico confirmou a consulta (pela agenda ou, na teleconsulta paga, capturando o pagamento).
+    /// Só o paciente recebe: quem confirmou foi o médico.
+    /// </summary>
+    public async Task SendAppointmentConfirmedAsync(long appointmentId, string timeZoneId)
+    {
+        var timeZone = TimeZoneInfo.FindSystemTimeZoneById(
+            string.IsNullOrWhiteSpace(timeZoneId) ? "America/Sao_Paulo" : timeZoneId);
+
+        foreach (var contact in await appointmentQueries.GetNotificationContacts([appointmentId]))
+            await messageBus.PublishAsync(QueueNames.Email,
+            new SendEmailMessage(contact.PatientEmail, "Consulta confirmada - Medora", "AppointmentConfirmed",
+                new Dictionary<string, string>
+                {
+                    ["recipient_name"] = FirstName(contact.PatientName),
+                    ["appointment_datetime"] = ScheduleTime.FormatLocal(
+                        new DateTimeOffset(DateTime.SpecifyKind(contact.StartDateTime, DateTimeKind.Utc)), timeZone),
+                    ["doctor_name"] = contact.DoctorName
                 }));
     }
 

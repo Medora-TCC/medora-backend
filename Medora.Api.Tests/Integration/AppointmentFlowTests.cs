@@ -1,4 +1,5 @@
 using FluentValidation;
+using Medora.Application.ApplicationServices;
 using Medora.Application.Caching;
 using Medora.Application.Exceptions;
 using Medora.Application.Helpers;
@@ -112,7 +113,8 @@ public class AppointmentFlowTests : IntegrationTestBase
             new RecordingMessageBus(_published),
             new UnitOfWork(context),
             Cache,
-            new SettlePaymentOnCancellationUseCase(new FakePaymentGateway("success"), new AppointmentRepository(context)));
+            new SettlePaymentOnCancellationUseCase(new FakePaymentGateway("success"), new AppointmentRepository(context)),
+            new EmailDispatcherService(_redis, new RecordingMessageBus(_published), new AppointmentQueries(Sql)));
 
     private GetPatientAppointmentsUseCase Listing() =>
         new(new GetPatientAppointmentsInputValidator(),
@@ -324,6 +326,18 @@ public class AppointmentFlowTests : IntegrationTestBase
             Change(patientOnly ? _patientUserId : _doctorUserId, appointmentId, change));
 
         Assert.Equal(expected, await StatusOf(appointmentId));
+
+        // só a confirmação avisa alguém, e só o paciente (quem confirmou foi o médico)
+        if (change is AppointmentStatusChange.Confirmed)
+        {
+            var email = Assert.Single(_published);
+            Assert.Equal("AppointmentConfirmed", email.TemplateName);
+            Assert.Equal(_patientEmail, email.To);
+        }
+        else
+        {
+            Assert.Empty(_published);
+        }
     }
 
     [Fact]

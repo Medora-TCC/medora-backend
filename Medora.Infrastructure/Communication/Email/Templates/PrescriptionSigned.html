@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sua receita está pronta</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #F8FAFC;
+            margin: 0;
+            padding: 0;
+            -webkit-font-smoothing: antialiased;
+        }
+        table {
+            border-collapse: collapse;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        .header {
+            background-color: #2563EB;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            color: #FFFFFF;
+            margin: 0;
+            font-size: 24px;
+        }
+        .body-content {
+            padding: 40px 30px;
+            text-align: left;
+            color: #475569;
+            line-height: 1.6;
+        }
+        .body-content h2 {
+            font-size: 20px;
+            color: #1E293B;
+            margin-top: 0;
+        }
+        .details {
+            margin: 30px 0;
+            background-color: #EFF6FF;
+            border: 1px solid #E2E8F0;
+            border-radius: 8px;
+            padding: 20px 25px;
+        }
+        .details p {
+            margin: 6px 0;
+            color: #1E293B;
+        }
+        .code {
+            margin: 24px 0;
+            text-align: center;
+        }
+        .code span {
+            display: inline-block;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 24px;
+            font-weight: bold;
+            letter-spacing: 4px;
+            color: #1E40AF;
+            background-color: #EFF6FF;
+            border: 1px dashed #93C5FD;
+            border-radius: 8px;
+            padding: 12px 20px;
+        }
+        .footer {
+            background-color: #F1F5F9;
+            padding: 20px 30px;
+            text-align: center;
+            font-size: 13px;
+            color: #64748B;
+            border-top: 1px solid #E2E8F0;
+        }
+        .footer a {
+            color: #2563EB;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: #F8FAFC;">
+        <tr>
+            <td align="center">
+                <div class="container">
+                    <div class="header">
+                        <h1>Medora</h1>
+                    </div>
+
+                    <div class="body-content">
+                        <h2>Olá, {{ patient_name | html.escape }}.</h2>
+
+                        <p>A receita da sua consulta foi assinada digitalmente e está <strong>anexada a este email</strong> em PDF.</p>
+
+                        <div class="details">
+                            <p><strong>Médico(a):</strong> {{ doctor_name | html.escape }}</p>
+                            <p><strong>Consulta:</strong> {{ appointment_datetime | html.escape }}</p>
+                            <p><strong>Válida até:</strong> {{ expiration_date | html.escape }}</p>
+                        </div>
+
+                        <p>Na farmácia, apresente o PDF (o QR Code fica no documento) e informe este código de acesso:</p>
+
+                        <div class="code"><span>{{ secret_code | html.escape }}</span></div>
+
+                        <p>Guarde o código com você e não o compartilhe com outras pessoas: ele libera o acesso à sua receita.</p>
+                    </div>
+
+                    <div class="footer">
+                        <p>Precisa de ajuda? Entre em contato com o nosso suporte através do email <a href="mailto:contatomedora@gmail.com">contatomedora@gmail.com</a>.</p>
+                        <p>&copy; {{ date.now.year }} Medora. Todos os direitos reservados.</p>
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

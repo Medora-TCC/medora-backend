@@ -1,5 +1,7 @@
 using Medora.Application.Dtos.Storage;
 using Medora.Application.Exceptions;
+using Medora.Application.Interfaces.ApplicationServices.Communication;
+using Medora.Application.Interfaces.Data.Dapper.Queries;
 using Medora.Application.Interfaces.Data.EF;
 using Medora.Application.Interfaces.ExternalApis;
 using Medora.Application.Interfaces.Services.Storage;
@@ -19,6 +21,8 @@ public class CollectSignatureUseCase(
     ISignatureProvider provider,
     IFileStorageService storage,
     IUnitOfWork unitOfWork,
+    IMedicalRecordQueries medicalRecordQueries,
+    IEmailDispatcherService emailDispatcher,
     ILogger<CollectSignatureUseCase> logger)
 {
     /// <returns><c>true</c> quando o documento está assinado e registrado.</returns>
@@ -108,7 +112,34 @@ public class CollectSignatureUseCase(
 
         logger.LogInformation("Assinatura {Id} selada. Resumo do assinado: {Hash}.", signature.Id, signed.Hash);
 
+        // só quem acabou de selar chega aqui (já assinada volta lá em cima), então o email sai uma vez
+        if (signature.PrescriptionId is { } prescriptionId)
+            await NotifyPatientAsync(prescriptionId, signature.BucketName, signedKey);
+
         return true;
+    }
+
+    /// <summary>Manda a receita assinada ao paciente. Falha no email não desfaz a assinatura.</summary>
+    private async Task NotifyPatientAsync(long prescriptionId, string bucketName, string signedKey)
+    {
+        try
+        {
+            var recipient = await medicalRecordQueries.GetPrescriptionEmailRecipient(prescriptionId);
+
+            if (recipient is null)
+            {
+                logger.LogWarning("Receita {PrescriptionId} assinada sem paciente para avisar; email não enviado.", prescriptionId);
+                return;
+            }
+
+            await emailDispatcher.SendPrescriptionSignedAsync(recipient, bucketName, signedKey);
+
+            logger.LogInformation("Email da receita {PublicId} enfileirado para o paciente.", recipient.PublicId);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "Falha ao enfileirar o email da receita {PrescriptionId}.", prescriptionId);
+        }
     }
 
     public async Task<bool> ExecuteByIdempotencyKeyAsync(string idempotencyKey, CancellationToken cancellationToken)
