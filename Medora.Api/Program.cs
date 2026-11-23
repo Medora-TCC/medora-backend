@@ -67,6 +67,9 @@ builder.Services.AddAuthorization(options =>
             .RequireClaim("MfaScope", "Intermediate"));
 });
 
+// Tentativas de codigo (MFA) por IP a cada 5 min. Em dev da para subir em RateLimits:MfaPerWindow.
+var mfaPermitLimit = builder.Configuration.GetValue<int?>("RateLimits:MfaPerWindow") ?? 8;
+
 builder.Services.AddRateLimiter(options =>
 {
     options.AddPolicy("Global", httpContext =>
@@ -124,7 +127,7 @@ builder.Services.AddRateLimiter(options =>
             partitionKey: ip,
             factory: _ => new SlidingWindowRateLimiterOptions
             {
-                PermitLimit = 8,
+                PermitLimit = mfaPermitLimit,
                 Window = TimeSpan.FromMinutes(5),
                 SegmentsPerWindow = 3,
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
