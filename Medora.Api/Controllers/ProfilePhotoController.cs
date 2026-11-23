@@ -46,7 +46,7 @@ public class ProfilePhotoController(ProfilePhotoUseCase profilePhoto) : Controll
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetOwn() =>
-        Image(await profilePhoto.GetOwn(CurrentUserId), isPublic: false);
+        Image(await profilePhoto.GetOwn(CurrentUserId), PhotoCache.None);
 
     /// <summary>Foto do médico, para a busca e o perfil no app.</summary>
     [HttpGet("/api/v1/Doctor/{doctorId:guid}/photo")]
@@ -54,19 +54,28 @@ public class ProfilePhotoController(ProfilePhotoUseCase profilePhoto) : Controll
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetDoctorPhoto(Guid doctorId) =>
-        Image(await profilePhoto.GetDoctorPhoto(doctorId), isPublic: true);
+        Image(await profilePhoto.GetDoctorPhoto(doctorId), PhotoCache.Public);
 
     /// <summary>Foto do paciente: só ele e os médicos que o atendem.</summary>
     [HttpGet("/api/v1/patients/{patientId:guid}/photo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetPatientPhoto(Guid patientId) =>
-        Image(await profilePhoto.GetPatientPhoto(CurrentUserId, patientId), isPublic: false);
+        Image(await profilePhoto.GetPatientPhoto(CurrentUserId, patientId), PhotoCache.Private);
 
-    private FileContentResult Image(ProfilePhotoFile photo, bool isPublic)
+    private enum PhotoCache { None, Private, Public }
+
+    private FileContentResult Image(ProfilePhotoFile photo, PhotoCache cache)
     {
-        // a foto do paciente não fica em cache compartilhado (proxy, CDN)
-        Response.Headers.CacheControl = $"{(isPublic ? "public" : "private")}, max-age={CacheSeconds}";
+        // A foto do próprio usuário sai sempre pela mesma URL (/profile-photo) para qualquer conta: em cache, o
+        // celular mostraria a foto da conta anterior depois de trocar de login. A do paciente não fica em cache
+        // compartilhado (proxy, CDN).
+        Response.Headers.CacheControl = cache switch
+        {
+            PhotoCache.None => "private, no-store",
+            PhotoCache.Private => $"private, max-age={CacheSeconds}",
+            _ => $"public, max-age={CacheSeconds}"
+        };
 
         Response.Headers.LastModified = photo.UpdatedAt.ToUniversalTime().ToString("R");
 
