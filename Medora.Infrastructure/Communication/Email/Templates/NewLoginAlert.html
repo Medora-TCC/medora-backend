@@ -101,9 +101,9 @@
                 </div>
 
                 <div class="body-content">
-                    <h2>Olá, {{ user_name | escape }}</h2>
+                    <h2>Olá, {{ user_name | html.escape }}</h2>
 
-                    <p>Identificamos um novo login na sua conta <strong>{{ usermail | escape }}</strong> do <strong>Medora</strong> através de um dispositivo ou local que ainda não havíamos registrado:</p>
+                    <p>Identificamos um novo login na sua conta <strong>{{ usermail | html.escape }}</strong> do <strong>Medora</strong> através de um dispositivo ou local que ainda não havíamos registrado:</p>
 
                     <div class="info-card">
                         <table cellpadding="0" cellspacing="0">
@@ -131,7 +131,7 @@
 
                 <div class="footer">
                     <p>Precisa de ajuda? Entre em contato com o nosso suporte através do email <a href="mailto:contatomedora@gmail.com">contatomedora@gmail.com</a>.</p>
-                    <p>&copy; {{ date.now.year }} {{ app_name | escape }}. Todos os direitos reservados.</p>
+                    <p>&copy; {{ date.now.year }} {{ app_name | html.escape }}. Todos os direitos reservados.</p>
                 </div>
             </div>
         </td>
